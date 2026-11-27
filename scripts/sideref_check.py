@@ -2,7 +2,7 @@
 """Check an outside builder's side ref before anything else reads or merges it.
 
 Usage:
-    python3 bin/sideref_check.py <repo> <gate-commit> <side-ref> --gate-files [<file>...]
+    python3 scripts/sideref_check.py <repo> <gate-commit> <side-ref> --gate-files [<file>...]
 
 In the builder-written flow (no gate commit) pass the base commit and no gate files.
 

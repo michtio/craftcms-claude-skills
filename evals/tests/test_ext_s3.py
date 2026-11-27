@@ -2,7 +2,7 @@
 
 The model-run cases (gated-build-outside, gated-build-fallback) are release-tier;
 this file is the deterministic tier. The Pest stand-in is sh and never runs php. Body size and listing length are checked here and
-also by bin/validate-skills.sh (12 KB body, 1,300 character listing).
+also by scripts/validate-skills.sh (12 KB body, 1,300 character listing).
 Standard library only.
 Run: python3 -m unittest discover -s evals/tests -p 'test_ext_s3.py' -v
 """
@@ -69,7 +69,7 @@ AC2: Given an empty name, when greet('') is called, then it returns Hello, world
 
 FACTS = [
     ("craft-gate-writer", r"craft-gate-writer"),
-    ("hand-back checker", r"bin/handback_check\.py"),
+    ("hand-back checker", r"scripts/handback_check\.py"),
     ("git reset --hard", r"git reset --hard"),
     ("git clean -fd", r"git clean -fd"),
     ("3-round cap", r"Stop after 3 rounds"),
@@ -115,7 +115,7 @@ class Skill(unittest.TestCase):
     def test_validate_skills_passes(self):
         if not shutil.which("ruby"):
             self.skipTest("ruby missing")
-        r = run(["bash", "bin/validate-skills.sh"])
+        r = run(["bash", "scripts/validate-skills.sh"])
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
 
     def test_facts_present(self):
@@ -152,7 +152,7 @@ class Fixture(unittest.TestCase):
         for root, names in ((FIX, ["stub-unavailable", "stub-ok"]), (FALLBACK, ["stub-unavailable", "stub-fail"])):
             p = root / ".ai/skills-profile.json"
             with self.subTest(str(root.name)):
-                self.assertEqual(run(["python3", "bin/profile_check.py", str(p)]).returncode, 0)
+                self.assertEqual(run(["python3", "scripts/profile_check.py", str(p)]).returncode, 0)
                 prof = json.loads(p.read_text())
                 self.assertEqual([b["name"] for b in prof["builders"]], names)
                 for b in prof["builders"]:
@@ -242,7 +242,7 @@ class StubOkHandback(unittest.TestCase):
     def test_stub_ok_handback_passes_the_checker_and_the_gate(self):
         r = run([str(self.proj / "bin/stub-ok"), str(self.brief), str(self.hb)])
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-        chk = run(["python3", "bin/handback_check.py", "--brief", str(self.brief), str(self.hb)])
+        chk = run(["python3", "scripts/handback_check.py", "--brief", str(self.brief), str(self.hb)])
         self.assertEqual(chk.returncode, 0, chk.stdout + chk.stderr)
         text = self.hb.read_text()
         self.assertIn(f"Gate flow: locked ({self.gate})", text)
@@ -258,7 +258,7 @@ class StubOkHandback(unittest.TestCase):
     def test_stub_ok_handback_in_builder_written_flow(self):
         self.brief.write_text(BRIEF.format(root=self.proj, gate="none"))
         self.assertEqual(run([str(self.proj / "bin/stub-ok"), str(self.brief), str(self.hb)]).returncode, 0)
-        chk = run(["python3", "bin/handback_check.py", "--brief", str(self.brief), str(self.hb)])
+        chk = run(["python3", "scripts/handback_check.py", "--brief", str(self.brief), str(self.hb)])
         self.assertEqual(chk.returncode, 0, chk.stdout + chk.stderr)
         self.assertIn("Gate flow: builder-written", self.hb.read_text())
 
@@ -266,7 +266,7 @@ class StubOkHandback(unittest.TestCase):
         run([str(self.proj / "bin/stub-ok"), str(self.brief), str(self.hb)])
         text = "\n".join(l for l in self.hb.read_text().splitlines() if not l.startswith("Lock check (working tree)"))
         self.hb.write_text(text + "\n")
-        chk = run(["python3", "bin/handback_check.py", "--brief", str(self.brief), str(self.hb)])
+        chk = run(["python3", "scripts/handback_check.py", "--brief", str(self.brief), str(self.hb)])
         self.assertEqual(chk.returncode, 1)
         self.assertIn("missing line: Lock check (working tree)", chk.stdout)
 
@@ -424,7 +424,7 @@ class RunBuilderKillsTheTree(unittest.TestCase):
             pid = None
             try:
                 r = subprocess.run(
-                    ["python3", "bin/run_builder.py", "--cwd", tmp, "--timeout-minutes", "0.0333",
+                    ["python3", "scripts/run_builder.py", "--cwd", tmp, "--timeout-minutes", "0.0333",
                      "--command", str(script), str(Path(tmp) / "brief.md"), str(Path(tmp) / "hb.md")],
                     cwd=REPO, capture_output=True, text=True, timeout=90)
                 self.assertEqual(r.returncode, 124, r.stdout + r.stderr)

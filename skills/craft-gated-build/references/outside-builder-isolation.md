@@ -13,7 +13,7 @@ Every git command you run in the real repository during this procedure adds `-c 
 1. **Throwaway clone.** Make it outside the project, under the work folder, at `<base>`:
 
    ```
-   python3 <pack>/bin/make_clone.py <project root> <base> <work>/clone-<name>
+   python3 <pack>/scripts/make_clone.py <project root> <base> <work>/clone-<name>
    ```
 
    It runs `git clone --no-local` with no template hooks, checks out a `gated-build` branch at `<base>`, sets both the fetch and the push URL of `origin` to a dead URL (`/dev/null/no-push`: a path under `/dev/null` can never exist, so a push from the clone fails), removes the reflogs and turns reflog writes off, and verifies that no string naming the real project remains in the clone's git folder outside `objects/`. It prints the clone's path; `<clone>` below is that path. Exit 1: no clone, report it and go to the next builder.
@@ -24,7 +24,7 @@ Every git command you run in the real repository during this procedure adds `-c 
 3. **Snapshot, before each builder run.** Before calling each builder (first run and every fix round), hash the real repository's `.git/config`, `.git/hooks/` and `.git/info/`, the git folder's `HEAD`, `commondir`, `gitdir` and `config.worktree` files, `.git` itself (its type), each submodule git folder's config, hooks and info under `.git/modules/`, and the working-tree folders `.ddev/`, `.claude/` and `.vibe/`, keeping saved copies:
 
    ```
-   python3 <pack>/bin/repo_guard.py snapshot <project root> "$(mktemp -d)"
+   python3 <pack>/scripts/repo_guard.py snapshot <project root> "$(mktemp -d)"
    ```
 
    Note the `snapshot folder:` and `snapshot digest:` lines it prints in your own notes, never in a file: the builder runs as you and could rewrite the snapshot folder, and the digest is what proves the saved copies are yours. The script finds the git folders the way git does (a `.git` file's gitdir line, a `commondir` file) and fixes those paths in the manifest. Exit 2 when `.git` is a symlink: the project cannot use this procedure until `.git` is a real folder; build with `craft-feature-builder` (section 8) and say why.
@@ -32,7 +32,7 @@ Every git command you run in the real repository during this procedure adds `-c 
 5. **Guard check, after every exit and before any git command.** Whatever the exit code, including 3 and a timeout, compare by reading files before you run git in the real repository:
 
    ```
-   python3 <pack>/bin/repo_guard.py check <project root> <snapshot folder> --digest <digest> --restore
+   python3 <pack>/scripts/repo_guard.py check <project root> <snapshot folder> --digest <digest> --restore
    ```
 
    Exit 0: unchanged, go on. Exit 1: the builder failed, whatever its own exit code. The script names every changed path and restores it from the saved copies (it never follows a symlink a builder planted, and creates each restored file with `O_EXCL | O_NOFOLLOW`, so a symlink planted at the target makes the restore fail instead of writing through it). When `.git` itself changed type (a folder became a file or a symlink) it restores nothing, since a restore would write through the builder's `.git`. Record `<name> (changed the real repository)`, tell the user which paths changed and whether they were restored; when the script restored nothing, or says the snapshot does not match the digest or the restore is incomplete, tell the user to restore those paths by hand and stop the slice until they have. Otherwise delete the clone and go to the next builder.
@@ -51,7 +51,7 @@ Every git command you run in the real repository during this procedure adds `-c 
 7. **Fetch into the side ref.** Bring the clone's HEAD into the real repository as `refs/gated-build/<slice>`, with every object checked. Never pull, never check out the side ref. A fetch updates a ref, and hooks defined in config fire on ref updates, so run the guard check right before it and fetch only on its exit 0:
 
    ```
-   python3 <pack>/bin/repo_guard.py check <project root> <snapshot folder> --digest <digest> --restore
+   python3 <pack>/scripts/repo_guard.py check <project root> <snapshot folder> --digest <digest> --restore
    GIT_NO_LAZY_FETCH=1 git -C <project root> -c core.fsmonitor=false -c core.hooksPath=/dev/null -c fetch.fsckObjects=true \
      fetch -q --no-tags --no-recurse-submodules --no-write-fetch-head <clone> +HEAD:refs/gated-build/<slice>
    ```
@@ -59,16 +59,16 @@ Every git command you run in the real repository during this procedure adds `-c 
 8. **Side ref check, then hand-back check.**
 
    ```
-   python3 <pack>/bin/sideref_check.py <project root> <base> refs/gated-build/<slice> --gate-files <gate files>
+   python3 <pack>/scripts/sideref_check.py <project root> <base> refs/gated-build/<slice> --gate-files <gate files>
    ```
 
    In the builder-written flow pass `--gate-files` with no files. What it rejects is listed under [The side ref check](#the-side-ref-check).
 
-   Exit 1 disqualifies the builder: record `<name> (side ref check failed: <its lines>)`, do not read the diff, delete the side ref and the clone, next builder. Exit 2 is a wrong call: fix it and rerun. Exit 0: run the hand-back check, `python3 <pack>/bin/handback_check.py --brief <work>/brief-<name>.md <work>/handback-<name>.md`; exit 1 or 2 is a round with its messages.
+   Exit 1 disqualifies the builder: record `<name> (side ref check failed: <its lines>)`, do not read the diff, delete the side ref and the clone, next builder. Exit 2 is a wrong call: fix it and rerun. Exit 0: run the hand-back check, `python3 <pack>/scripts/handback_check.py --brief <work>/brief-<name>.md <work>/handback-<name>.md`; exit 1 or 2 is a round with its messages.
 9. **Checker on the side ref, then merge.** Size and review the side-ref diff, not HEAD (SKILL.md section 6): `git -C <project root> diff --numstat <base>..refs/gated-build/<slice>` for changed lines and `git -C <project root> diff --no-ext-diff --no-textconv <base>..refs/gated-build/<slice>` for what `craft-review-checker` reads, both with the two `-c` options. Add to the checker's brief, as sensitive paths that are always reported: hook-runner and tool configuration (`lefthook.yml`, `grumphp.yml`, `captainhook.json`, `.pre-commit-config.yaml`, `.lfsconfig`, `composer.json` scripts, `package.json` scripts), editor folders (`.vscode/`, `.idea/`) and anything under the project's `core.hooksPath` folder. Critical findings are a round. Only after the checker passes, run the guard check again, right before the merge, and merge only on its exit 0:
 
    ```
-   python3 <pack>/bin/repo_guard.py check <project root> <snapshot folder> --digest <digest> --restore
+   python3 <pack>/scripts/repo_guard.py check <project root> <snapshot folder> --digest <digest> --restore
    git merge --ff-only refs/gated-build/<slice>
    ```
 
@@ -89,7 +89,7 @@ A round goes to the same builder in the same clone: append `## Findings (round <
 The script uses git plumbing only (no checkout, hook, filter, textconv, external diff or fsmonitor) and fails, naming each path and the reason, when:
 
 - the side ref does not descend from `<base>`;
-- it touches a protected path. At the top level: any `.git*` name, `.github/`, `.husky/`, `.vscode/`, `.idea/`, `.mcp.json`, `.envrc`, `.lfsconfig`, `.pre-commit-config.yaml`, `captainhook.json`, `grumphp.yml`, `lefthook.yml` or `.yaml` (with or without a leading dot, and the `-local` variants). At any depth: `CLAUDE.md`, `CLAUDE.local.md`, `AGENTS.md`, `.gitattributes`, `.gitmodules`, and the folders `.git/`, `.claude/`, `.vibe/` and `.ddev/`. And anything under the real repository's `core.hooksPath` folder, read with `git config --file` and no includes. Names compare case-insensitively;
+- it touches a protected path. At the top level: any `.git*` name, `.github/`, `.husky/`, `.vscode/`, `.idea/`, `.mcp.json`, `.envrc`, `.lfsconfig`, `.pre-commit-config.yaml`, `captainhook.json`, `grumphp.yml` (and `.dist`), `lefthook.yml` or `lefthook.yaml` (also with a leading dot and as `lefthook-local`), the mise files (`mise.toml`, `.mise.toml`, `mise.local.toml`, `.mise.local.toml`, `.config/mise.toml`, `.config/mise.local.toml`, `.config/mise/`) and `.tool-versions`. At any depth: `CLAUDE.md`, `CLAUDE.local.md`, `AGENTS.md`, `.gitattributes`, `.gitmodules`, and the folders `.git/`, `.claude/`, `.vibe/` and `.ddev/`. And anything under the real repository's `core.hooksPath` folder, read with `git config --file` and no includes. Names compare case-insensitively;
 - it adds or changes a symlink (mode 120000) or gitlink (mode 160000);
 - a gate file's blob differs from the gate commit or is missing under its exact name.
 

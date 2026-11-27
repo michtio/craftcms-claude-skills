@@ -2,7 +2,7 @@
 """Make an outside builder's throwaway clone of the real repository at the gate commit.
 
 Usage:
-    python3 bin/make_clone.py <repo> <gate-commit> <dest>
+    python3 scripts/make_clone.py <repo> <gate-commit> <dest>
 
 Clones <repo> into <dest> (which must not exist) with `git clone --no-local`,
 no template (so no template hooks), hooks and fsmonitor off, and checks out a

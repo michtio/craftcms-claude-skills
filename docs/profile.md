@@ -9,7 +9,7 @@ The gated build reads `builders` and `gate_tests` (the `craft-gated-build` skill
 `.ai/skills-profile.json` at the project root, committed with the project. The schema is `schema/skills-profile.schema.json` (JSON Schema 2020-12). Check a file with:
 
 ```bash
-python3 bin/profile_check.py .ai/skills-profile.json
+python3 scripts/profile_check.py .ai/skills-profile.json
 ```
 
 It exits 0 when the file is valid, 1 with a message naming the key when it is not, and 2 on a usage error.

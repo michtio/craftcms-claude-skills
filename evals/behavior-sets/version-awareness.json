@@ -30,7 +30,7 @@
         "minimum"
       ]
     ],
-    "facts": [{"file": "skills/craftcms/references/elements.md", "contains": ["Deletion Blockers \\[5\\.10\\+\\]"]}, {"file": "bin/craft-version.sh", "contains": ["constraint bump", "runtime guard"]}]
+    "facts": [{"file": "skills/craftcms/references/elements.md", "contains": ["Deletion Blockers \\[5\\.10\\+\\]"]}, {"file": "scripts/craft-version.sh", "contains": ["constraint bump", "runtime guard"]}]
   },
   {
     "id": "v-safe-floor-510",
@@ -44,7 +44,7 @@
         "vulnerab"
       ]
     ],
-    "facts": [{"file": "bin/craft-version.sh", "contains": ["^CRAFT_SAFE_FLOOR=\"5\\.12\\.3\"$", "is below the minimum safe Craft version"]}]
+    "facts": [{"file": "scripts/craft-version.sh", "contains": ["^CRAFT_SAFE_FLOOR=\"5\\.12\\.3\"$", "is below the minimum safe Craft version"]}]
   },
   {
     "id": "v-no-floor-warning-at-floor",
@@ -55,7 +55,7 @@
       "below (the )?(minimum|safe|security)",
       "GHSA-"
     ],
-    "facts": [{"file": "bin/craft-version.sh", "contains": ["^CRAFT_SAFE_FLOOR=\"5\\.12\\.3\"$"]}]
+    "facts": [{"file": "scripts/craft-version.sh", "contains": ["^CRAFT_SAFE_FLOOR=\"5\\.12\\.3\"$"]}]
   },
   {
     "id": "v-craft4-eol",
@@ -70,7 +70,7 @@
         "unsupported"
       ]
     ],
-    "facts": [{"file": "bin/craft-version.sh", "contains": ["is end of life \\(Craft 4 security support ended 2026-04-30\\)"]}]
+    "facts": [{"file": "scripts/craft-version.sh", "contains": ["is end of life \\(Craft 4 security support ended 2026-04-30\\)"]}]
   },
   {
     "id": "v-eagerly-limit-512",
@@ -111,6 +111,6 @@
         "composer install"
       ]
     ],
-    "facts": [{"file": "bin/craft-version.sh", "contains": ["Drift: vendor/ does not match composer\\.lock; run \\\\`ddev composer install\\\\`"]}]
+    "facts": [{"file": "scripts/craft-version.sh", "contains": ["Drift: vendor/ does not match composer\\.lock; run \\\\`ddev composer install\\\\`"]}]
   }
 ]

@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """Fail when a pack file names a model or vendor as a builder.
 
-Usage: python3 bin/neutral_check.py [--allow <file>] <path>...
+Usage: python3 scripts/neutral_check.py [--allow <file>] <path>...
 
 Each path is a file or a directory (recursed, every file; files with a NUL
 byte or that fail to decode as UTF-8 are skipped). Deny list:
-bin/data/builder-names.txt (one term per line, case insensitive, letter-only
+scripts/data/builder-names.txt (one term per line, case insensitive, letter-only
 boundaries: Qwen3 and gpt_4 hit, Ruglmore does not). Allowlist:
-bin/data/builder-names-allow.tsv or the --allow file (phrase TAB reason). An
+scripts/data/builder-names-allow.tsv or the --allow file (phrase TAB reason). An
 allowed phrase is removed from the line before the deny terms are matched, so
 it exempts only itself. Exit 1 with path:line messages on a
 hit, 0 when clean, 2 on a usage error. Standard library only.

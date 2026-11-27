@@ -1,10 +1,10 @@
 name: skills-validation
 
 # Runs every deterministic quality gate of the pack through one command,
-# bin/check.sh, the same command maintainers run locally: SKILL.md frontmatter
+# scripts/check.sh, the same command maintainers run locally: SKILL.md frontmatter
 # and listing cap, the version-detection golden tests, version-tag lint, Craft
 # symbols and tables checked against the craftcms/cms source index
-# (bin/data/craft-source-index.tsv), behaviour-case fact assertions and the
+# (scripts/data/craft-source-index.tsv), behaviour-case fact assertions and the
 # lexical routing baseline. No model calls and no network: AI evals run only
 # at release time, locally (evals/README.md).
 
@@ -13,7 +13,7 @@ on:
     paths:
       - 'skills/**'
       - 'agents/**'
-      - 'bin/**'
+      - 'scripts/**'
       - 'hooks/**'
       - 'evals/**'
       - '.github/workflows/skills-validation.yml'
@@ -21,7 +21,7 @@ on:
     paths:
       - 'skills/**'
       - 'agents/**'
-      - 'bin/**'
+      - 'scripts/**'
       - 'hooks/**'
       - 'evals/**'
       - '.github/workflows/skills-validation.yml'
@@ -31,10 +31,10 @@ permissions:
 
 jobs:
   check:
-    name: bin/check.sh
+    name: scripts/check.sh
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
 
       - name: All deterministic gates
-        run: sh bin/check.sh
+        run: sh scripts/check.sh

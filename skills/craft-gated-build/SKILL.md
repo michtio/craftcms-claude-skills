@@ -16,9 +16,9 @@ If no Craft version line appears above, read `craftcms/cms` from `composer.lock`
 The main session runs this for one slice: the 1.31.0 gate flow with the build handed to the profile's outside builders, in order, and `craft-feature-builder` last. Protocol: `docs/outside-builders.md`; brief and hand-back formats: `docs/brief-format.md`, both in `${CLAUDE_SKILL_DIR}/../../docs/`.
 
 Pack scripts, found from this skill's folder (`<pack>` is `${CLAUDE_SKILL_DIR}/../..`):
-- `<pack>/bin/profile_check.py <profile>`
-- `<pack>/bin/run_builder.py` (one builder with its timeout)
-- `<pack>/bin/handback_check.py --brief <brief> <handback>`
+- `<pack>/scripts/profile_check.py <profile>`
+- `<pack>/scripts/run_builder.py` (one builder with its timeout)
+- `<pack>/scripts/handback_check.py --brief <brief> <handback>`
 
 Every outside builder runs in a throwaway clone: `references/outside-builder-isolation.md`.
 
@@ -28,7 +28,7 @@ Never stop silently. Every skip, failure, fallback and skipped gate goes in the 
 
 1. **Spec gate.** PRD and plan both `status: approved`, the slice exists, and you have its R ids with their acceptance criteria verbatim. Otherwise stop and report what is missing.
 2. **Profile.** `.ai/skills-profile.json` exists, `profile_check.py` exits 0 on it, and `builders` has an entry. Read `gate_tests` and each builder's `name`, `command` and `timeout_minutes` (missing: 30).
-3. **Pack scripts.** The bin/ scripts missing (an install that links only skill folders): behave as 1.31.0 and say why.
+3. **Pack scripts.** The pack scripts missing (an install that links only skill folders): behave as 1.31.0 and say why.
 4. **Gate flow.** Locked when `tests/Pest.php` exists, `phpunit.xml.dist` pins `CRAFT_DB_DATABASE`, `CLAUDE.md` has no `Gate tests: builder-written` line and the profile's `gate_tests` is not `builder-written`. Otherwise builder-written, with the reason.
 5. **From `CLAUDE.md`.** The Pest command exactly as given (`ddev exec --dir <plugin-root> vendor/bin/pest`, or plain `vendor/bin/pest` when it says there is no DDEV project), the absolute project root, and any gate to skip (named in the report with the reason).
 6. **Clean tree.** `git status --porcelain --untracked-files=all` is empty and `git ls-files -v | grep '^[a-zS] '` prints nothing (no skip-worktree or assume-unchanged flags; a sparse checkout cannot use this skill); otherwise stop and report, since the resets would discard that work. Record the branch (`git rev-parse --abbrev-ref HEAD`).
@@ -78,7 +78,7 @@ AC<n>: <Given/When/Then, verbatim>
 - Commit your work before writing the hand-back.
 ```
 
-Write pack paths as absolute paths. Add the slice's deliverable and layers from the plan under the title. Each outside builder gets a copy, `<work>/brief-<name>.md`, with its clone as `Project root:`.
+Use absolute pack paths. Add the slice's deliverable and layers from the plan under the title. Each outside builder gets a copy, `<work>/brief-<name>.md`, with its clone as `Project root:`.
 
 ## 4. Builders, in profile order
 
@@ -94,7 +94,7 @@ Never reset during one builder's fix rounds: it fixes on top of its own work.
 ### Run it in its clone
 
 ```
-python3 <pack>/bin/run_builder.py --cwd <clone> --timeout-minutes <timeout_minutes> \
+python3 <pack>/scripts/run_builder.py --cwd <clone> --timeout-minutes <timeout_minutes> \
   --command '<command>' --log <work>/log-<name>.txt <work>/brief-<name>.md <work>/handback-<name>.md
 ```
 
@@ -150,7 +150,7 @@ A round sends the problems back to the same builder in the same clone: append `#
 
 When every outside builder failed, timed out, was unavailable, was disqualified or was not confirmed, reset and start `craft-feature-builder` (`craftcms-claude-skills:craft-feature-builder` when the pack is a plugin) with the spec paths, the slice, its R ids and acceptance criteria, and `<work>/brief.md`. Locked flow: give it the gate commit `<gate commit>` and gate files `<gate files>`, written by `craft-gate-writer`, so it builds against them and starts no second gate writer. Pass no `model`. It runs its own checker gate and round caps.
 
-When it returns, write craft-feature-builder's hand-back lines to a file, `<work>/handback-craft-feature-builder.md`, and run `<pack>/bin/handback_check.py` on that file. Then run the step 5 lock check and gate yourself. When its hand-back says `Checker: not run` or `skipped`, run step 6 on its commits.
+When it returns, write craft-feature-builder's hand-back lines to a file, `<work>/handback-craft-feature-builder.md`, and run `<pack>/scripts/handback_check.py` on that file. Then run the step 5 lock check and gate yourself. When its hand-back says `Checker: not run` or `skipped`, run step 6 on its commits.
 
 ## 9. Report
 

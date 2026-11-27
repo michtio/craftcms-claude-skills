@@ -8,7 +8,7 @@ the fixtures, `evals/tests/test_ext_s2.py` or the facts pins in
 
 ## 1. Interface
 
-`python3 bin/handback_check.py --brief <brief> <handback>` (standard library only).
+`python3 scripts/handback_check.py --brief <brief> <handback>` (standard library only).
 
 | Exit | Meaning |
 |---|---|
@@ -85,7 +85,7 @@ Exit 2: no arguments; `--brief` missing; a hand-back path that does not exist.
 - `docs/outside-builders.md` exists, contains the call form
   `<command> <brief-file> <handback-file>`, the exit-code table (0 done, 3
   unavailable, any other failed, no exit within `timeout_minutes` counts as
-  failed), and mentions `bin/handback_check.py`.
+  failed), and mentions `scripts/handback_check.py`.
 
 ## 5. Lock-check fix
 
@@ -111,9 +111,9 @@ must find none):
     grep -F 'git diff --quiet <gate commit> -- <gate files>' docs/agents.md
     grep -rF 'git diff --quiet -- <gate files>' agents docs
 
-## 6. bin/check.sh
+## 6. scripts/check.sh
 
-Adds one `gate` line, `python3 bin/handback_check.py --brief evals/fixtures/handback/brief.md evals/fixtures/handback/complete.md`,
+Adds one `gate` line, `python3 scripts/handback_check.py --brief evals/fixtures/handback/brief.md evals/fixtures/handback/complete.md`,
 and one `must_fail` line per failing fixture (all thirteen in section 3), each with `--brief` the right brief, and one extra `gate` line per passing case in section 3 (`complete-bom.md`, `complete-builder-written.md` with `brief-none.md`, `complete.md` with `brief-fenced-example.md`).
 
 ## 7. Facts pins

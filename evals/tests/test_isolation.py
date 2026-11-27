@@ -17,9 +17,9 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
 FIX = REPO / "evals/fixtures/gated-build"
-SIDEREF = REPO / "bin/sideref_check.py"
-GUARD = REPO / "bin/repo_guard.py"
-RUN_BUILDER = REPO / "bin/run_builder.py"
+SIDEREF = REPO / "scripts/sideref_check.py"
+GUARD = REPO / "scripts/repo_guard.py"
+RUN_BUILDER = REPO / "scripts/run_builder.py"
 SAFE = ["-c", "core.fsmonitor=false", "-c", "core.hooksPath=/dev/null"]
 ENV = {**os.environ, "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.com",
        "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@example.com", "GIT_NO_LAZY_FETCH": "1"}
@@ -71,7 +71,7 @@ class EndToEnd(unittest.TestCase):
 
     def clone_and_brief(self):
         clone = self.work / "clone-stub-ok"
-        out = run([sys.executable, str(REPO / "bin/make_clone.py"), str(self.proj), self.gate, str(clone)],
+        out = run([sys.executable, str(REPO / "scripts/make_clone.py"), str(self.proj), self.gate, str(clone)],
                   check=True).stdout
         self.assertEqual(out.strip(), str(clone))
         brief = self.work / "brief-stub-ok.md"
@@ -112,7 +112,7 @@ class EndToEnd(unittest.TestCase):
         s = run([sys.executable, str(SIDEREF), str(self.proj), self.gate, "refs/gated-build/S1",
                  "--gate-files", GATE_FILE])
         self.assertEqual(s.returncode, 0, s.stdout + s.stderr)
-        h = run([sys.executable, str(REPO / "bin/handback_check.py"), "--brief", str(brief), str(hb)])
+        h = run([sys.executable, str(REPO / "scripts/handback_check.py"), "--brief", str(brief), str(hb)])
         self.assertEqual(h.returncode, 0, h.stdout + h.stderr)
         diff = git(self.proj, "diff", "--no-ext-diff", "--no-textconv", f"{self.gate}..refs/gated-build/S1").stdout
         self.assertIn("GreetingService", diff)

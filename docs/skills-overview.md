@@ -275,7 +275,7 @@ Craft 5.12's MCP servers, OAuth authorization server and personal access tokens.
 **Reference files:** none (the protocol lives in `docs/outside-builders.md` and `docs/brief-format.md`)
 **SKILL.md:** 173 lines
 
-Runs one approved slice through the outside builders a project's `.ai/skills-profile.json` names (a local AI, a script), in profile order, while keeping the 1.31.0 gates. `craft-gate-writer` commits the locked gate tests first; each builder gets a brief file and writes a hand-back that `bin/handback_check.py` checks; the main session reruns the gate and both lock checks and starts `craft-review-checker`; fix rounds stop after 3. The tree is reset before each builder. A builder that exits 3 (unavailable), fails or times out is skipped and named in the report, and `craft-feature-builder` builds from the same brief when every outside builder fails.
+Runs one approved slice through the outside builders a project's `.ai/skills-profile.json` names (a local AI, a script), in profile order, while keeping the 1.31.0 gates. `craft-gate-writer` commits the locked gate tests first; each builder gets a brief file and writes a hand-back that `scripts/handback_check.py` checks; the main session reruns the gate and both lock checks and starts `craft-review-checker`; fix rounds stop after 3. The tree is reset before each builder. A builder that exits 3 (unavailable), fails or times out is skipped and named in the report, and `craft-feature-builder` builds from the same brief when every outside builder fails.
 
 **When it triggers:** Only when `.ai/skills-profile.json` names builders: "build this slice with the outside builders in our profile", "the local AI builder's hand-back failed the check", "the first builder exited 3".
 

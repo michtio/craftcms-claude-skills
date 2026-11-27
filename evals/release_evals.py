@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """Release-time AI evals, scoped to what changed. Run locally, at release time only.
 
-The deterministic gates (bin/check.sh) run on every push. This script is the
+The deterministic gates (scripts/check.sh) run on every push. This script is the
 other tier: it runs `claude -p` on the maintainer's seat, so it is built to
 spend as few calls as possible:
 
   - Selection: only cases that depend on files changed since the last release
     tag (or --since REF), plus the smoke set in evals/smoke.json.
       behaviour case -> the skills named by its "facts" files, its "cwd"
-                        fixture, and bin/craft-version.sh / hooks/ for all
+                        fixture, and scripts/craft-version.sh / hooks/ for all
       trigger set    -> the skill's listing (description + when_to_use) changed,
                         or the query is new
   - Cache: a passing result is stored under evals/.cache/ by a hash of the
@@ -55,7 +55,7 @@ from behavior_check import score  # noqa: E402  (same assertions as the standalo
 
 CACHE = REPO / "evals" / ".cache" / "release-evals.json"
 SMOKE = REPO / "evals" / "smoke.json"
-GLOBAL_DEPS = ("bin/craft-version.sh", "hooks/")
+GLOBAL_DEPS = ("scripts/craft-version.sh", "hooks/")
 MAX_RUNS = 3
 LIMIT_RE = re.compile(
     r"(hit your (?:\d+-hour |weekly |session )?limit|usage limit|rate[ _-]?limit(?:ed)?|"

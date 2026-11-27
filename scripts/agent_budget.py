@@ -18,8 +18,8 @@ Agent caps (spec 2026-11-26-agent-caps-builder-gate, R1-R3):
   - craft-gate-writer never has Agent either (spec 2026-11-26-verifier-discipline, R1).
 
 Usage:
-    python3 bin/agent_budget.py                 # table; exit 1 on any violation
-    python3 bin/agent_budget.py --agents DIR    # check another agents/ directory (self-test)
+    python3 scripts/agent_budget.py                 # table; exit 1 on any violation
+    python3 scripts/agent_budget.py --agents DIR    # check another agents/ directory (self-test)
 
 Python 3.9+, standard library only.
 """

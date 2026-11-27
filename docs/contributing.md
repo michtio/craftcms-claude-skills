@@ -136,12 +136,12 @@ Every `skills/*/SKILL.md` opens with a YAML frontmatter block, and it's checked 
 Run the validator before opening a PR:
 
 ```bash
-bash bin/validate-skills.sh
+bash scripts/validate-skills.sh
 ```
 
-It parses every skill's frontmatter as strict YAML, rejects unknown keys, confirms `name` matches the skill's directory, and enforces both length limits above. `bin/release.sh` runs it automatically and refuses to release on failure.
+It parses every skill's frontmatter as strict YAML, rejects unknown keys, confirms `name` matches the skill's directory, and enforces both length limits above. `scripts/release.sh` runs it automatically and refuses to release on failure.
 
-Every SKILL.md also carries the Craft version detection wiring: an `allowed-tools` line that pre-approves `scripts/craft-version.sh`, and a "Craft Version of This Project" section that runs it. Copy both from an existing skill. The script itself lives in `bin/craft-version.sh`; after editing it, run `sh bin/sync-version-script.sh` and `sh bin/test-craft-version.sh`.
+Every SKILL.md also carries the Craft version detection wiring: an `allowed-tools` line that pre-approves `scripts/craft-version.sh`, and a "Craft Version of This Project" section that runs it. Copy both from an existing skill. The script itself lives in `scripts/craft-version.sh`; after editing it, run `sh scripts/sync-version-script.sh` and `sh scripts/test-craft-version.sh`.
 
 ## Version Tags
 
@@ -159,13 +159,13 @@ The pack covers every Craft 5 minor, so anything that needs a specific Craft ver
 - Write tags as plain text, never as links (`[5.10+]`, not `[5.10+](...)`). "5.0" needs no tag: the whole pack is Craft 5.
 - Don't use the old styles ("since 5.4.0", "Craft 5.10+", "(5.9.0)", "new in 5.10").
 
-`bin/craft_tags.py lint` checks this, and CI fails on findings. It flags malformed tags, Craft versions written without a tag, and symbols added after 5.0 (from Craft's CHANGELOG) that appear with no tag covering them. A false match goes in `bin/data/tag-lint-allow.tsv` with a reason. `bin/refresh-craft-data.sh` refreshes the symbol map, the minimum safe version and the generated `version-table.md` at each release.
+`scripts/craft_tags.py lint` checks this, and CI fails on findings. It flags malformed tags, Craft versions written without a tag, and symbols added after 5.0 (from Craft's CHANGELOG) that appear with no tag covering them. A false match goes in `scripts/data/tag-lint-allow.tsv` with a reason. `scripts/refresh-craft-data.sh` refreshes the symbol map, the minimum safe version and the generated `version-table.md` at each release.
 
 ## Release Process
 
-Releases are cut with `bin/release.sh <version>`, e.g. `bin/release.sh 1.19.0`. It:
+Releases are cut with `scripts/release.sh <version>`, e.g. `scripts/release.sh 1.19.0`. It:
 
-1. Runs `bash bin/validate-skills.sh` and aborts if any SKILL.md frontmatter fails.
+1. Runs `bash scripts/validate-skills.sh` and aborts if any SKILL.md frontmatter fails.
 2. Bumps the version in `.claude-plugin/plugin.json` and `.claude-plugin/marketplace.json`.
 3. Bumps the user-facing version strings and the skill/reference-file/agent counts in the `craft-project-setup` sponsorship banner.
 4. Stamps the matching CHANGELOG heading with today's date.
@@ -242,7 +242,7 @@ Before submitting a PR that modifies reference files:
 - [ ] Line count is reasonable (under 500 lines per file; split if larger)
 - [ ] SKILL.md reference table updated if files changed
 - [ ] README.md updated if skill-level changes were made
-- [ ] `bash bin/validate-skills.sh` passes if any SKILL.md frontmatter changed
+- [ ] `bash scripts/validate-skills.sh` passes if any SKILL.md frontmatter changed
 
 ### What makes a good PR
 

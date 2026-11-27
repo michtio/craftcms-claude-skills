@@ -2,9 +2,9 @@
 """Snapshot the real repository's control files before an outside builder, compare after.
 
 Usage:
-    python3 bin/repo_guard.py snapshot <repo> <snapshot-dir>
-    python3 bin/repo_guard.py check <repo> <snapshot-dir> --digest <sha256> [--restore]
-    python3 bin/repo_guard.py --self-test
+    python3 scripts/repo_guard.py snapshot <repo> <snapshot-dir>
+    python3 scripts/repo_guard.py check <repo> <snapshot-dir> --digest <sha256> [--restore]
+    python3 scripts/repo_guard.py --self-test
 
 Guarded, all found the way git finds them (a `.git` file's gitdir line; a
 `commondir` file in the git directory, whether `.git` is a folder or a file):

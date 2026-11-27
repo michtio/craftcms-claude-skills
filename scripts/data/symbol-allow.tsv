@@ -1,4 +1,4 @@
-# Symbols bin/craft_source.py verify must not report, one per line: symbol<TAB>reason.
+# Symbols scripts/craft_source.py verify must not report, one per line: symbol<TAB>reason.
 # Only for names that are not in craftcms/cms on purpose (plugins, hypothetical examples).
 # A key of the form path.md:LINE allows one line instead of a symbol everywhere.
 EVENT_BEFORE_UP	craftcms/cloud UpController (cloud-extension-yii2 src/cli/controllers/UpController.php)

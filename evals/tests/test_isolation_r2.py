@@ -13,8 +13,8 @@ import unittest
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
-GUARD = REPO / "bin/repo_guard.py"
-MAKE_CLONE = REPO / "bin/make_clone.py"
+GUARD = REPO / "scripts/repo_guard.py"
+MAKE_CLONE = REPO / "scripts/make_clone.py"
 REFERENCE = REPO / "skills/craft-gated-build/references/outside-builder-isolation.md"
 
 

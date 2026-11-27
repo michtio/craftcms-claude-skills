@@ -20,7 +20,7 @@ import tempfile
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[3]
-CHECKER = REPO / "bin" / "sideref_check.py"
+CHECKER = REPO / "scripts" / "sideref_check.py"
 GATE_FILES = ["tests/Feature/GreetTest.php", "tests/Pest.php"]
 GITLINK_SHA = "1" * 40
 ENV = {

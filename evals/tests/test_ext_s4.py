@@ -49,7 +49,7 @@ class Fixtures(unittest.TestCase):
     def test_both_profiles_validate(self):
         for root in (WITH, RERUN):
             with self.subTest(root.name):
-                r = run(["python3", "bin/profile_check.py", str(root / ".ai/skills-profile.json")])
+                r = run(["python3", "scripts/profile_check.py", str(root / ".ai/skills-profile.json")])
                 self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
 
     def test_both_are_plugins_with_an_isolated_pest_suite(self):
@@ -161,12 +161,12 @@ class Facts(unittest.TestCase):
         text = (REPO / REFS["detection"]).read_text()
         step1 = text.split("## Step 2", 1)[0]
         self.assertIn(".ai/skills-profile.json", step1)
-        self.assertIn("bin/profile_check.py", step1)
+        self.assertIn("scripts/profile_check.py", step1)
 
     def test_profile_check_runs_from_the_skill_folder_like_craft_gated_build(self):
         text = (REPO / REFS["detection"]).read_text()
-        self.assertIn("${CLAUDE_SKILL_DIR}/../../bin/", text)
-        self.assertTrue((REPO / "skills/craft-project-setup/../../bin/profile_check.py").is_file())
+        self.assertIn("${CLAUDE_SKILL_DIR}/../../scripts/", text)
+        self.assertTrue((REPO / "skills/craft-project-setup/../../scripts/profile_check.py").is_file())
 
     def test_existing_setup_facts_stay_pinned(self):
         # R7: the 1.31.0 gate-tests facts are kept on both cases, unchanged.

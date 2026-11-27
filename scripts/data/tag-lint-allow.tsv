@@ -1,4 +1,4 @@
-# Allowlist for bin/craft_tags.py lint. Every row needs a reason.
+# Allowlist for scripts/craft_tags.py lint. Every row needs a reason.
 #   symbol<TAB><symbol><TAB><reason>
 #   line<TAB><path glob><TAB><regex><TAB><reason>
 symbol	currentUser	Twig global since Craft 3; 5.12.0 added a GraphQL query of the same name

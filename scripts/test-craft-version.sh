@@ -1,5 +1,5 @@
 #!/bin/sh
-# Golden-output tests for bin/craft-version.sh.
+# Golden-output tests for scripts/craft-version.sh.
 #
 # Each folder in evals/fixtures/version/ is a fake project. The script runs in
 # that folder (or in the subfolder named by its .run_from file) under every
@@ -7,11 +7,11 @@
 # (an empty expected.txt means "prints nothing").
 #
 # Usage:
-#   sh bin/test-craft-version.sh            # check
-#   sh bin/test-craft-version.sh --update   # rewrite expected.txt files (review the diff!)
+#   sh scripts/test-craft-version.sh            # check
+#   sh scripts/test-craft-version.sh --update   # rewrite expected.txt files (review the diff!)
 
 repo=$(cd "$(dirname "$0")/.." && pwd)
-script="$repo/bin/craft-version.sh"
+script="$repo/scripts/craft-version.sh"
 fixtures="$repo/evals/fixtures/version"
 update=0
 [ "$1" = "--update" ] && update=1

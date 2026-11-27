@@ -19,7 +19,7 @@ publicly available approximation to Claude's tokenizer). Reports:
   - Load scenarios (which files load together for common tasks)
 
 Frontmatter is parsed with the system `ruby` interpreter (the same
-parser `bin/validate-skills.sh` uses) rather than a Python YAML
+parser `scripts/validate-skills.sh` uses) rather than a Python YAML
 library, since this host has no `pyyaml` and ruby is already a hard
 requirement for this repo's tooling (ships with macOS and every GitHub
 ubuntu runner).
@@ -53,7 +53,7 @@ def count_tokens(text: str) -> int:
 def parse_frontmatter(path: Path) -> dict:
     """Parse a file's YAML frontmatter block via system ruby.
 
-    Mirrors bin/validate-skills.sh's own parsing: split the file on a
+    Mirrors scripts/validate-skills.sh's own parsing: split the file on a
     line containing only `---`, take the first block as YAML. Returns
     {} if there's no frontmatter block or it fails to parse — callers
     treat that as "no description/when_to_use/skills field available"

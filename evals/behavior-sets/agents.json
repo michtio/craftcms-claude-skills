@@ -138,7 +138,7 @@
           "\\|\\s*3\\s*\\|[^|\\n]*unavailable",
           "\\|\\s*(any )?other[^|\\n]*\\|[^|\\n]*failed",
           "timeout_minutes[^\\n]*failed|failed[^\\n]*timeout_minutes",
-          "bin/handback_check\\.py"
+          "scripts/handback_check\\.py"
         ]
       },
       {
@@ -399,7 +399,7 @@
         "file": "skills/craft-gated-build/SKILL.md",
         "contains": [
           "craft-gate-writer",
-          "bin/handback_check\\.py",
+          "scripts/handback_check\\.py",
           "(?im)^#+ .*before (each|every) builder|(reset|clean)[^\\n]*before (each|every|the next) builder|before (each|every) builder[^\\n]*(reset|clean)",
           "git reset --hard",
           "git clean -fd",
@@ -505,7 +505,7 @@
         "file": "skills/craft-gated-build/SKILL.md",
         "contains": [
           "craft-gate-writer",
-          "bin/handback_check\\.py",
+          "scripts/handback_check\\.py",
           "(?im)^#+ .*before (each|every) builder|(reset|clean)[^\\n]*before (each|every|the next) builder|before (each|every) builder[^\\n]*(reset|clean)",
           "git reset --hard",
           "git clean -fd",
@@ -604,7 +604,7 @@
         "file": "skills/craft-gated-build/SKILL.md",
         "contains": [
           "craft-gate-writer",
-          "bin/handback_check\\.py",
+          "scripts/handback_check\\.py",
           "(?im)^#+ .*before (each|every) builder|(reset|clean)[^\\n]*before (each|every|the next) builder|before (each|every) builder[^\\n]*(reset|clean)",
           "git reset --hard",
           "git clean -fd",
@@ -713,8 +713,8 @@
           "with no suite, don't ask and write nothing",
           "`Gate tests: locked` on yes, `Gate tests: builder-written` on no",
           "(?is)## Step 1: Detect the project.*\\.ai/skills-profile\\.json.*## Step 2",
-          "bin/profile_check\\.py",
-          "\\$\\{CLAUDE_SKILL_DIR\\}/\\.\\./\\.\\./bin/",
+          "scripts/profile_check\\.py",
+          "\\$\\{CLAUDE_SKILL_DIR\\}/\\.\\./\\.\\./scripts/",
           "(?i)invalid[^\\n]{0,240}ignore|ignore[^\\n]{0,240}invalid",
           "(?i)half-appl",
           "(?i)(do not|don't|never|must not) ask[^\\n]{0,200}(profile|skills-profile)|(profile|skills-profile)[^\\n]{0,240}(do not|don't|never|must not) ask",
@@ -821,8 +821,8 @@
           "with no suite, don't ask and write nothing",
           "`Gate tests: locked` on yes, `Gate tests: builder-written` on no",
           "(?is)## Step 1: Detect the project.*\\.ai/skills-profile\\.json.*## Step 2",
-          "bin/profile_check\\.py",
-          "\\$\\{CLAUDE_SKILL_DIR\\}/\\.\\./\\.\\./bin/",
+          "scripts/profile_check\\.py",
+          "\\$\\{CLAUDE_SKILL_DIR\\}/\\.\\./\\.\\./scripts/",
           "(?i)invalid[^\\n]{0,240}ignore|ignore[^\\n]{0,240}invalid",
           "(?i)half-appl",
           "(?i)(do not|don't|never|must not) ask[^\\n]{0,200}(profile|skills-profile)|(profile|skills-profile)[^\\n]{0,240}(do not|don't|never|must not) ask",
@@ -921,8 +921,8 @@
           "refs/gated-build/<slice>",
           "(?i)never pull",
           "(?i)never (the real project path|gets? the real project path)|never gets the real project path",
-          "bin/sideref_check\\.py",
-          "(?is)bin/sideref_check\\.py[\\s\\S]{0,1500}craft-review-checker[\\s\\S]{0,2500}git merge --ff-only",
+          "scripts/sideref_check\\.py",
+          "(?is)scripts/sideref_check\\.py[\\s\\S]{0,1500}craft-review-checker[\\s\\S]{0,2500}git merge --ff-only",
           "(?is)git merge --ff-only[\\s\\S]{0,1200}lock check[\\s\\S]{0,400}(Pest|gate)[^.]{0,80}rerun|git merge --ff-only[\\s\\S]{0,1200}(Pest|gate) rerun[\\s\\S]{0,400}lock check",
           "\\.git/config",
           "\\.git/hooks",
@@ -937,7 +937,7 @@
         "file": "docs/outside-builders.md",
         "contains": [
           "refs/gated-build/",
-          "bin/sideref_check\\.py"
+          "scripts/sideref_check\\.py"
         ]
       }
     ]

@@ -88,4 +88,4 @@ Builder: sample-builder
 
 ## Check
 
-`python3 bin/handback_check.py --brief <brief-file> <handback-file>` checks the form. It exits 0 when every required line is present and well formed, and 1 with one message per problem otherwise. A hand-back that is missing a line does not count as a pass.
+`python3 scripts/handback_check.py --brief <brief-file> <handback-file>` checks the form. It exits 0 when every required line is present and well formed, and 1 with one message per problem otherwise. A hand-back that is missing a line does not count as a pass.

@@ -53,29 +53,29 @@ def text(rel):
 
 class HandbackChecker(unittest.TestCase):
     def test_complete_exits_0(self):
-        r = run("bin/handback_check.py", "--brief", BRIEF, f"{HB}/complete.md")
+        r = run("scripts/handback_check.py", "--brief", BRIEF, f"{HB}/complete.md")
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
 
     def test_each_broken_exits_1_and_names_line(self):
         for name, needle in BROKEN.items():
             with self.subTest(fixture=name):
-                r = run("bin/handback_check.py", "--brief", BRIEF, f"{HB}/{name}")
+                r = run("scripts/handback_check.py", "--brief", BRIEF, f"{HB}/{name}")
                 self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
                 self.assertIn(needle, r.stdout + r.stderr)
 
     def test_adversarial_passing_cases_exit_0(self):
         for hb, brief in PASSING:
             with self.subTest(handback=hb, brief=brief):
-                r = run("bin/handback_check.py", "--brief", f"{HB}/{brief}", f"{HB}/{hb}")
+                r = run("scripts/handback_check.py", "--brief", f"{HB}/{brief}", f"{HB}/{hb}")
                 self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
 
     def test_builder_written_against_gate_commit_brief_fails(self):
-        r = run("bin/handback_check.py", "--brief", BRIEF, f"{HB}/complete-builder-written.md")
+        r = run("scripts/handback_check.py", "--brief", BRIEF, f"{HB}/complete-builder-written.md")
         self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
         self.assertIn("bad line: Gate flow", r.stdout + r.stderr)
 
     def test_locked_against_none_brief_fails(self):
-        r = run("bin/handback_check.py", "--brief", f"{HB}/brief-none.md", f"{HB}/complete.md")
+        r = run("scripts/handback_check.py", "--brief", f"{HB}/brief-none.md", f"{HB}/complete.md")
         self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
         self.assertIn("bad line: Gate flow", r.stdout + r.stderr)
 
@@ -84,17 +84,17 @@ class HandbackChecker(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             h = Path(d) / "h.md"
             h.write_text(text(f"{HB}/complete.md").replace("(3f2a9c1)", "(3f2a9c1abcdef0)"))
-            r = run("bin/handback_check.py", "--brief", BRIEF, str(h))
+            r = run("scripts/handback_check.py", "--brief", BRIEF, str(h))
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
 
     def test_level_3_heading_is_not_an_id(self):
         self.assertIn("### R3 notes", text(BRIEF))
-        r = run("bin/handback_check.py", "--brief", BRIEF, f"{HB}/complete.md")
+        r = run("scripts/handback_check.py", "--brief", BRIEF, f"{HB}/complete.md")
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertNotIn("R3", r.stdout + r.stderr)
 
     def test_ac3_missing_lock_line_is_not_a_pass(self):
-        r = run("bin/handback_check.py", "--brief", BRIEF, f"{HB}/missing-lock-line.md")
+        r = run("scripts/handback_check.py", "--brief", BRIEF, f"{HB}/missing-lock-line.md")
         self.assertNotEqual(r.returncode, 0)
         self.assertIn("Lock check", r.stdout + r.stderr)
 
@@ -107,12 +107,12 @@ class HandbackChecker(unittest.TestCase):
             "missing brief file": ["--brief", f"{HB}/nope.md", f"{HB}/complete.md"],
         }.items():
             with self.subTest(case=label):
-                r = run("bin/handback_check.py", *args)
+                r = run("scripts/handback_check.py", *args)
                 self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
 
     def test_brief_without_r_ids_exits_2(self):
         # complete.md has no "## R<n>" headings, so as a brief it has no R ids.
-        r = run("bin/handback_check.py", "--brief", f"{HB}/complete.md", f"{HB}/complete.md")
+        r = run("scripts/handback_check.py", "--brief", f"{HB}/complete.md", f"{HB}/complete.md")
         self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
 
     def test_r_ids_come_from_the_brief(self):
@@ -121,14 +121,14 @@ class HandbackChecker(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             b = Path(d) / "brief.md"
             b.write_text(text(BRIEF) + "\n## R7\n\nAn extra requirement.\n")
-            r = run("bin/handback_check.py", "--brief", str(b), f"{HB}/complete.md")
+            r = run("scripts/handback_check.py", "--brief", str(b), f"{HB}/complete.md")
         self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
         self.assertIn("missing line: R7", r.stdout + r.stderr)
 
 
 class CheckShWiring(unittest.TestCase):
     def test_check_sh_has_gate_and_six_must_fail_lines(self):
-        sh = text("bin/check.sh")
+        sh = text("scripts/check.sh")
         lines = [l for l in sh.splitlines() if "handback_check.py" in l]
         self.assertTrue(any(l.startswith("gate") and "complete.md" in l for l in lines),
                         "no gate line for complete.md")
