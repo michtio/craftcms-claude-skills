@@ -12,7 +12,7 @@ A brief is a markdown file. The header fields come first, one per line, as `Name
 | `Gate commit:` | The commit that holds the locked gate tests, or `none` when the builder writes its own tests. |
 | `Gate files:` | The test files in that commit, separated by single spaces. |
 | `Pest command:` | The command that runs the gate. Run it exactly as written. Stack-specific: omit or replace for other stacks. |
-| `Project root:` | The absolute path of the project. Work only inside it. |
+| `Project root:` | The absolute path to work in: the project, or for an outside builder a throwaway clone of it (`docs/outside-builders.md`). Work only inside it. |
 | `Craft version:` | The Craft CMS version the code must target. Stack-specific: omit or replace for other stacks. |
 
 After the fields, each requirement is a level-2 heading followed by its text and its acceptance criteria, copied verbatim:

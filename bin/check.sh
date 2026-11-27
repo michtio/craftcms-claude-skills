@@ -19,6 +19,8 @@
 #   handback          the hand-back checker (bin/handback_check.py) with must-fail fixtures
 #   lock              the gate-test lock command: every copy matches docs/agents.md and catches known bypasses (evals/lock_check.py)
 #   run-builder       bin/run_builder.py passes the builder's exit code through and kills it at the timeout
+#   repo-guard        bin/repo_guard.py detects and restores changed real-repo control files
+#   sideref           bin/sideref_check.py rejects unsafe side refs (evals/fixtures/sideref/make-repos.py)
 #   profile, neutral  profile schema checker and the neutral-wording check, with must-fail fixtures
 #   release-evals     the release-time runner stops at a usage limit (stub claude, no model)
 # Each check that reads a fixture must also FAIL on its bad fixture; those
@@ -121,6 +123,7 @@ must_fail "hand-back self-test (duplicate lock line)" python3 bin/handback_check
 must_fail "hand-back self-test (duplicate flow line)" python3 bin/handback_check.py --brief evals/fixtures/handback/brief.md evals/fixtures/handback/dup-flow.md
 must_fail "hand-back self-test (fenced hand-back)" python3 bin/handback_check.py --brief evals/fixtures/handback/brief.md evals/fixtures/handback/fenced.md
 must_fail "hand-back self-test (unknown R id)" python3 bin/handback_check.py --brief evals/fixtures/handback/brief.md evals/fixtures/handback/unknown-r.md
+gate      "repo guard (snapshot, tamper, detect, restore)" python3 bin/repo_guard.py --self-test
 grep_ok   "run-builder (exit 3 passes through)" '^builder exit: 3$' python3 bin/run_builder.py --cwd evals/fixtures/gated-build --timeout-minutes 1 --command ./bin/stub-unavailable /nonexistent/brief.md /nonexistent/handback.md
 grep_ok   "run-builder (timeout kills the builder)" '^builder exit: timeout$' python3 bin/run_builder.py --cwd evals --timeout-minutes 0.01 --command 'sleep 30;' /nonexistent/brief.md /nonexistent/handback.md
 gate      "contents blocks (references > 30 KB)" python3 bin/contents.py --check
