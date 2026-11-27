@@ -6,25 +6,42 @@ Usage:
     python3 bin/repo_guard.py check <repo> <snapshot-dir> --digest <sha256> [--restore]
     python3 bin/repo_guard.py --self-test
 
-Guarded: the git directory's config, hooks/ and info/ (for a linked worktree,
-the common git directory's, plus the worktree's own config.worktree), and the
-working-tree folders .ddev/, .claude/ and .vibe/. The script reads files only and
-never runs git, so it is safe before any git command: a changed core.fsmonitor,
-hook or filter cannot run through it.
+Guarded, all found the way git finds them (a `.git` file's gitdir line; a
+`commondir` file in the git directory, whether `.git` is a folder or a file):
+  - `.git` itself: its type (folder or file) and, for a file, its bytes;
+  - the git directory's HEAD, config, config.worktree, commondir and gitdir files
+    (present or absent: a builder that adds one is caught);
+  - the common git directory's config, hooks/ and info/;
+  - every submodule git directory under modules/: its config, hooks/ and info/;
+  - the working-tree folders .ddev/, .claude/ and .vibe/.
+The script reads files only and never runs git, so it is safe before any git
+command: a changed core.fsmonitor, hook, filter or commondir cannot run through it.
+The paths are fixed at snapshot time and stored in the manifest, so a commondir a
+builder adds later cannot move what check looks at.
 
-snapshot copies every guarded path into <snapshot-dir> (symlinks stay links,
+A `.git` that is a symlink at snapshot time is refused: snapshot exits 2 with a
+message naming the symlink (resolve it to a real folder first).
+
+snapshot copies every guarded entry into <snapshot-dir> (symlinks stay links,
 never followed), writes a manifest of SHA-256 hashes, modes and link targets, and
-prints `snapshot folder: <path>` and `snapshot digest: <sha256>`. Keep that digest in the caller's own record,
-outside every folder a builder can reach: the builder runs as the same user and
-could rewrite the snapshot folder.
+prints `snapshot folder: <path>` and `snapshot digest: <sha256>`. Keep the digest
+in the caller's own record, outside every folder a builder can reach: the builder
+runs as the same user and could rewrite the snapshot folder.
 
-check rebuilds the manifest from the repository, verifies the snapshot against
-the digest, and prints each differing path. With --restore, every guarded root
-that differs is removed (a symlink is unlinked, never followed) and copied back
-from the snapshot, after each saved copy is verified against the manifest.
+check rebuilds the manifest from the stored paths, verifies the snapshot against
+the digest, and prints each differing path. When `.git` changed type (a folder
+became a file or a symlink, or the reverse), it reports that and refuses to
+restore anything: a restore would write through the builder's new `.git`. With
+--restore, every other differing entry is removed (a symlink is unlinked, never
+followed) and recreated from the snapshot, after the saved copies are verified
+against the manifest.
 
-Exit codes: 0 unchanged, 1 a difference (restored or not, the builder failed)
-or a snapshot that fails its digest, 2 usage error. Standard library only.
+The guard sees writes only at the moment check runs; rerun it before each step
+that trusts the real repository.
+
+Exit codes: 0 unchanged, 1 a difference (restored or not, the builder failed),
+a refused restore, or a snapshot that fails its digest, 2 usage error or a
+refused snapshot. Standard library only.
 """
 
 import contextlib
@@ -41,79 +58,122 @@ import tempfile
 USAGE = ("usage: repo_guard.py snapshot <repo> <snapshot-dir>\n"
          "       repo_guard.py check <repo> <snapshot-dir> --digest <sha256> [--restore]")
 WORKTREE_ROOTS = [".ddev", ".claude", ".vibe"]
+GITDIR_FILES = ["HEAD", "config", "config.worktree", "commondir", "gitdir"]
 MANIFEST = "manifest.json"
 COPY = "copy"
 
 
+class Refused(Exception):
+    pass
+
+
+def read_line(path):
+    with open(path, encoding="utf-8", errors="surrogateescape") as fh:
+        return fh.readline().strip()
+
+
 def git_dirs(repo):
-    """(git dir, common git dir), read from files only."""
+    """(git dir, common git dir), read from files only, as git resolves them."""
     dot = os.path.join(repo, ".git")
     if os.path.islink(dot):
-        raise SystemExit(f"repo_guard: {dot} is a symlink; refusing")
+        raise Refused(f"{dot} is a symlink; refusing to guard through it (resolve it to a real folder first)")
     if os.path.isdir(dot):
-        return dot, dot
-    if not os.path.isfile(dot):
-        raise SystemExit(f"repo_guard: {repo}: no .git")
-    with open(dot, encoding="utf-8") as fh:
-        line = fh.readline().strip()
-    if not line.startswith("gitdir:"):
-        raise SystemExit(f"repo_guard: {dot}: no gitdir line")
-    gitdir = os.path.normpath(os.path.join(repo, line[len("gitdir:"):].strip()))
+        gitdir = dot
+    elif os.path.isfile(dot):
+        line = read_line(dot)
+        if not line.startswith("gitdir:"):
+            raise Refused(f"{dot}: no gitdir line")
+        gitdir = os.path.normpath(os.path.join(repo, line[len("gitdir:"):].strip()))
+    else:
+        raise Refused(f"{repo}: no .git")
     common = gitdir
     cfile = os.path.join(gitdir, "commondir")
-    if os.path.isfile(cfile):
-        with open(cfile, encoding="utf-8") as fh:
-            common = os.path.normpath(os.path.join(gitdir, fh.readline().strip()))
+    if os.path.isfile(cfile) and not os.path.islink(cfile):
+        common = os.path.normpath(os.path.join(gitdir, read_line(cfile)))
     return gitdir, common
 
 
 def roots(repo):
-    """{label: absolute path} of every guarded root."""
+    """{label: [absolute path, kind]}; kind 'full' or 'modules' (config, hooks, info only)."""
     repo = os.path.abspath(repo)
     gitdir, common = git_dirs(repo)
-    out = {f"git:{n}": os.path.join(common, n) for n in ("config", "hooks", "info")}
-    if gitdir != common:
-        out["git:config.worktree"] = os.path.join(gitdir, "config.worktree")
+    out = {".git": [os.path.join(repo, ".git"), "self"]}
+    for n in GITDIR_FILES:
+        out[f"gitdir/{n}"] = [os.path.join(gitdir, n), "full"]
+    for n in ("config", "hooks", "info"):
+        out[f"common/{n}"] = [os.path.join(common, n), "full"]
+    out["common/modules"] = [os.path.join(common, "modules"), "modules"]
     for n in WORKTREE_ROOTS:
-        out[n] = os.path.join(repo, n)
-    return out
+        out[n] = [os.path.join(repo, n), "full"]
+    # One path may sit under two labels (git dir == common dir): keep the first.
+    seen, unique = set(), {}
+    for label, (path, kind) in out.items():
+        if path not in seen:
+            seen.add(path)
+            unique[label] = [path, kind]
+    return unique
 
 
-def entry(path):
+def entry(path, with_hash=True):
     st = os.lstat(path)
     if stat.S_ISLNK(st.st_mode):
         return {"type": "link", "target": os.readlink(path)}
     if stat.S_ISDIR(st.st_mode):
         return {"type": "dir", "mode": stat.S_IMODE(st.st_mode)}
     if stat.S_ISREG(st.st_mode):
-        h = hashlib.sha256()
-        with open(path, "rb") as fh:
-            for chunk in iter(lambda: fh.read(1 << 20), b""):
-                h.update(chunk)
-        return {"type": "file", "mode": stat.S_IMODE(st.st_mode), "sha256": h.hexdigest()}
+        e = {"type": "file", "mode": stat.S_IMODE(st.st_mode)}
+        if with_hash:
+            h = hashlib.sha256()
+            with open(path, "rb") as fh:
+                for chunk in iter(lambda: fh.read(1 << 20), b""):
+                    h.update(chunk)
+            e["sha256"] = h.hexdigest()
+        return e
     return {"type": "other", "mode": st.st_mode}
 
 
-def scan(root):
+def in_modules(rel):
+    """True for a modules/ entry that is guarded: a config file, or hooks/ or info/ and below."""
+    parts = rel.split(os.sep)
+    if "objects" in parts:
+        return False
+    return parts[-1] == "config" or any(p in ("hooks", "info") for p in parts[1:])
+
+
+def scan(root, kind):
     """{relative path: entry} for one guarded root; {} when it is absent."""
     if not os.path.lexists(root):
         return {}
+    if kind == "self":
+        e = entry(root)
+        if e["type"] == "dir":
+            e.pop("mode")
+        return {".": e}
     found = {".": entry(root)}
     if found["."]["type"] != "dir":
         return found
     for dirpath, dirnames, filenames in os.walk(root, followlinks=False):
+        if kind == "modules":
+            dirnames[:] = [d for d in dirnames if d != "objects"]
         for name in sorted(dirnames + filenames):
             full = os.path.join(dirpath, name)
-            found[os.path.relpath(full, root)] = entry(full)
+            rel = os.path.relpath(full, root)
+            if kind == "modules" and not in_modules(rel):
+                continue
+            found[rel] = entry(full)
     return found
 
 
-def manifest(repo):
-    return {label: scan(path) for label, path in sorted(roots(repo).items())}
+def manifest_from(paths):
+    return {label: scan(path, kind) for label, (path, kind) in sorted(paths.items())}
 
 
 def digest(data):
     return hashlib.sha256(json.dumps(data, sort_keys=True).encode()).hexdigest()
+
+
+def copy_path(snap, label, rel):
+    return os.path.normpath(os.path.join(snap, COPY, label.replace("/", "_"), rel))
 
 
 def remove(path):
@@ -123,75 +183,117 @@ def remove(path):
         shutil.rmtree(path)
 
 
+def place(src, dest, e):
+    """Recreate one entry at dest from src (or as an empty folder)."""
+    if e["type"] == "dir":
+        os.makedirs(dest, exist_ok=True)
+        os.chmod(dest, e["mode"])
+    elif e["type"] == "link":
+        os.symlink(e["target"], dest)
+    elif e["type"] == "file":
+        shutil.copy2(src, dest, follow_symlinks=False)
+        os.chmod(dest, e["mode"])
+
+
+def no_link_between(root, path):
+    """True when no folder between root and path (exclusive) is a symlink."""
+    rel = os.path.relpath(os.path.dirname(path), root)
+    cur = root
+    if rel == ".":
+        return True
+    for part in rel.split(os.sep):
+        cur = os.path.join(cur, part)
+        if os.path.islink(cur):
+            return False
+    return True
+
+
 def snapshot(repo, snap):
+    paths = roots(repo)
     os.makedirs(snap, exist_ok=True)
     if os.listdir(snap):
-        raise SystemExit(f"repo_guard: {snap} is not empty")
-    data = manifest(repo)
-    for label, path in roots(repo).items():
-        if data[label]:
-            dest = os.path.join(snap, COPY, label.replace(":", "_"))
+        raise Refused(f"{snap} is not empty")
+    data = manifest_from(paths)
+    for label, (path, kind) in paths.items():
+        if kind == "self":
+            if data[label] and data[label]["."]["type"] == "file":
+                os.makedirs(os.path.dirname(copy_path(snap, label, ".")), exist_ok=True)
+                shutil.copy2(path, copy_path(snap, label, "."))
+            continue
+        for rel in sorted(data[label]):
+            dest = copy_path(snap, label, rel)
             os.makedirs(os.path.dirname(dest), exist_ok=True)
-            if data[label]["."]["type"] == "dir":
-                shutil.copytree(path, dest, symlinks=True)
-            elif data[label]["."]["type"] == "link":
-                os.symlink(os.readlink(path), dest)
-            else:
-                shutil.copy2(path, dest)
-    if manifest_of_copy(snap, data) != data:
-        raise SystemExit("repo_guard: the guarded files changed while the snapshot was taken; run it again")
+            place(os.path.normpath(os.path.join(path, rel)), dest, data[label][rel])
+    record = {"paths": paths, "entries": data}
+    if manifest_from(paths) != data:
+        raise Refused("the guarded files changed while the snapshot was taken; run it again")
     with open(os.path.join(snap, MANIFEST), "w", encoding="utf-8") as fh:
-        json.dump(data, fh, sort_keys=True)
+        json.dump(record, fh, sort_keys=True)
     print(f"snapshot folder: {os.path.abspath(snap)}")
-    print(f"snapshot digest: {digest(data)}")
+    print(f"snapshot digest: {digest(record)}")
     return 0
 
 
-def manifest_of_copy(snap, data):
-    return {label: scan(os.path.join(snap, COPY, label.replace(":", "_"))) for label in data}
+def copies_match(snap, record):
+    for label, ents in record["entries"].items():
+        for rel, e in ents.items():
+            if record["paths"][label][1] == "self" and e["type"] != "file":
+                continue
+            p = copy_path(snap, label, rel)
+            if not os.path.lexists(p) or entry(p) != e:
+                return False
+    return True
 
 
 def check(repo, snap, want, restore):
     try:
         with open(os.path.join(snap, MANIFEST), encoding="utf-8") as fh:
-            saved = json.load(fh)
+            record = json.load(fh)
     except (OSError, ValueError) as err:
         print(f"repo_guard: snapshot unreadable ({err}); restore by hand from version control and tell the user")
         return 1
-    if digest(saved) != want:
+    if digest(record) != want:
         print("repo_guard: snapshot manifest does not match the digest (tampered); restore by hand and tell the user")
         return 1
-    now = manifest(repo)
-    changed = []
-    for label in sorted(set(saved) | set(now)):
-        a, b = saved.get(label, {}), now.get(label, {})
-        diffs = sorted(p for p in set(a) | set(b) if a.get(p) != b.get(p))
-        if diffs:
-            changed.append(label)
-            base = roots(repo)[label]
-            for p in diffs:
-                print(f"repo_guard: changed: {os.path.normpath(os.path.join(base, p))}")
-    if not changed:
+    paths, saved = record["paths"], record["entries"]
+    now = manifest_from(paths)
+    old_git, new_git = saved[".git"].get(".", {}), now[".git"].get(".", {})
+    if old_git.get("type") != new_git.get("type"):
+        print(f"repo_guard: changed: {paths['.git'][0]} changed type "
+              f"({old_git.get('type', 'absent')} -> {new_git.get('type', 'absent')})")
+        print("repo_guard: FAILED: .git changed type; nothing restored (a restore would write through it). "
+              "Restore .git by hand and tell the user")
+        return 1
+    diffs = []
+    for label in sorted(saved):
+        a, b = saved[label], now.get(label, {})
+        for rel in sorted(set(a) | set(b)):
+            if a.get(rel) != b.get(rel):
+                diffs.append((label, rel))
+                print(f"repo_guard: changed: {os.path.normpath(os.path.join(paths[label][0], rel))}")
+    if not diffs:
         print("repo_guard: unchanged")
         return 0
     if restore:
-        if manifest_of_copy(snap, saved) != saved:
+        if not copies_match(snap, record):
             print("repo_guard: snapshot copies do not match the manifest (tampered); restore by hand and tell the user")
             return 1
-        targets = roots(repo)
-        for label in changed:
-            src = os.path.join(snap, COPY, label.replace(":", "_"))
-            remove(targets[label])
-            if saved[label]:
-                kind = saved[label]["."]["type"]
-                if kind == "dir":
-                    shutil.copytree(src, targets[label], symlinks=True)
-                elif kind == "link":
-                    os.symlink(os.readlink(src), targets[label])
-                else:
-                    shutil.copy2(src, targets[label])
-            print(f"repo_guard: restored: {targets[label]}")
-        if manifest(repo) != saved:
+        # Parents sort before children, so a folder replaced by a link is fixed before its contents.
+        for label, rel in sorted(diffs, key=lambda d: (d[0], -1 if d[1] == "." else d[1].count(os.sep), d[1])):
+            root, _kind = paths[label]
+            target = os.path.normpath(os.path.join(root, rel))
+            if not no_link_between(os.path.dirname(root) if rel == "." else root, target):
+                print(f"repo_guard: refusing to restore {target}: a folder above it is a symlink")
+                return 1
+            e = saved[label].get(rel)
+            if os.path.lexists(target) and not (e and e["type"] == "dir" and os.path.isdir(target)
+                                                and not os.path.islink(target)):
+                remove(target)
+            if e:
+                os.makedirs(os.path.dirname(target), exist_ok=True)
+                place(copy_path(snap, label, rel), target, e)
+            print(f"repo_guard: restored: {target}")
+        if manifest_from(paths) != saved:
             print("repo_guard: restore incomplete; tell the user")
             return 1
     print("repo_guard: FAILED: the builder changed the real repository")
@@ -220,6 +322,8 @@ def self_test():
             hook = os.path.join(repo, ".git", "hooks", "post-merge")
             with open(hook, "w") as fh:
                 fh.write("#!/bin/sh\n")
+            with open(os.path.join(repo, ".git", "commondir"), "w") as fh:
+                fh.write(tmp + "\n")
             shutil.rmtree(os.path.join(repo, ".ddev"))
             os.symlink("/", os.path.join(repo, ".ddev"))
             os.makedirs(os.path.join(repo, ".claude"))
@@ -242,12 +346,20 @@ def self_test():
 
 def main(argv):
     args = argv[1:]
-    if args == ["--self-test"]:
-        return self_test()
-    if len(args) == 3 and args[0] == "snapshot":
-        return snapshot(args[1], args[2])
-    if len(args) in (5, 6) and args[0] == "check" and args[3] == "--digest" and args[5:] in ([], ["--restore"]):
-        return check(args[1], args[2], args[4], bool(args[5:]))
+    try:
+        if args == ["--self-test"]:
+            return self_test()
+        if len(args) == 3 and args[0] == "snapshot":
+            try:
+                return snapshot(args[1], args[2])
+            except Refused as err:
+                print(f"repo_guard: {err}", file=sys.stderr)
+                return 2
+        if len(args) in (5, 6) and args[0] == "check" and args[3] == "--digest" and args[5:] in ([], ["--restore"]):
+            return check(args[1], args[2], args[4], bool(args[5:]))
+    except OSError as err:
+        print(f"repo_guard: {err}; tell the user", file=sys.stderr)
+        return 1
     print(USAGE, file=sys.stderr)
     return 2
 

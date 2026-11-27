@@ -23,6 +23,7 @@
 #   sideref           bin/sideref_check.py rejects unsafe side refs (evals/fixtures/sideref/make-repos.py)
 #   profile, neutral  profile schema checker and the neutral-wording check, with must-fail fixtures
 #   release-evals     the release-time runner stops at a usage limit (stub claude, no model)
+#   unit tests        python3 -m unittest discover -s evals/tests (skipped inside a nested check.sh run)
 # Each check that reads a fixture must also FAIL on its bad fixture; those
 # negative tests run here too, so a check that silently stops checking fails.
 #
@@ -177,6 +178,14 @@ expect_exit "sideref r2 self-test (vscode)" 1 '\.vscode/settings\.json.*(forbidd
 expect_exit "sideref r2 self-test (idea)" 1 '\.idea/workspace\.xml.*(forbidden|protected|not allowed|touch)' python3 evals/fixtures/sideref-r2/make-repos.py idea
 expect_exit "sideref r2 self-test (nested-ddev)" 1 'src/sub/\.ddev/config\.yaml.*(forbidden|protected|not allowed|touch)' python3 evals/fixtures/sideref-r2/make-repos.py nested-ddev
 expect_exit "sideref r2 self-test (hooks-path)" 1 'scripts/hooks/post-merge.*(forbidden|protected|not allowed|touch)' python3 evals/fixtures/sideref-r2/make-repos.py hooks-path
+
+# Python unit tests (isolation tests included). A test runs check.sh itself, so the
+# nested run skips this line instead of recursing.
+if [ -z "${CHECK_SH_NESTED:-}" ]; then
+    gate      "unit tests (python3 -m unittest discover -s evals/tests)" env CHECK_SH_NESTED=1 python3 -m unittest discover -s evals/tests
+else
+    printf 'skip  %s\n' "unit tests (nested check.sh run)"
+fi
 
 if [ "$failed" -ne 0 ]; then
     echo "check.sh: FAILED"

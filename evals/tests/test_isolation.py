@@ -71,10 +71,9 @@ class EndToEnd(unittest.TestCase):
 
     def clone_and_brief(self):
         clone = self.work / "clone-stub-ok"
-        run(["git", "clone", "--no-local", "--no-checkout", "-q", str(self.proj), str(clone)], check=True)
-        git(clone, "remote", "set-url", "origin", "/dev/null/no-push")
-        git(clone, "remote", "set-url", "--push", "origin", "/dev/null/no-push")
-        git(clone, "checkout", "-q", "-b", "gated-build/S1", self.gate)
+        out = run([sys.executable, str(REPO / "bin/make_clone.py"), str(self.proj), self.gate, str(clone)],
+                  check=True).stdout
+        self.assertEqual(out.strip(), str(clone))
         brief = self.work / "brief-stub-ok.md"
         brief.write_text(f"# Brief: S1 greeting\n\nSlice: S1\nProject root: {clone}\nCraft version: 5.12.0\n"
                          f"Gate commit: {self.gate}\nGate files: {GATE_FILE}\nPest command: vendor/bin/pest\n\n"
@@ -91,6 +90,7 @@ class EndToEnd(unittest.TestCase):
     def test_stub_ok_through_side_ref_and_merge(self):
         clone, brief = self.clone_and_brief()
         self.assertNotIn(str(self.proj), git(clone, "config", "--list").stdout)
+        self.assertEqual(git(clone, "rev-parse", "--short", "HEAD").stdout.strip(), self.gate)
         snap, digest = self.snapshot()
         hb = self.work / "handback-stub-ok.md"
         r = run([sys.executable, str(RUN_BUILDER), "--cwd", str(clone), "--timeout-minutes", "2",
@@ -98,12 +98,16 @@ class EndToEnd(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         g = run([sys.executable, str(GUARD), "check", str(self.proj), str(snap), "--digest", digest, "--restore"])
         self.assertEqual(g.returncode, 0, g.stdout)
+        # The builder's process never saw the real path.
+        self.assertNotIn(str(self.proj), (self.work / "log-stub-ok.txt").read_text())
         # The real project is untouched: still at the gate commit, clean.
         self.assertEqual(git(self.proj, "rev-parse", "--short", "HEAD").stdout.strip(), self.gate)
         self.assertEqual(git(self.proj, "status", "--porcelain", "--untracked-files=all").stdout, "")
         self.assertFalse((self.proj / "src/services/GreetingService.php").exists())
-        self.assertEqual(git(clone, "status", "--porcelain", "--untracked-files=all").stdout, "")
-        git(self.proj, "fetch", "-q", "--no-tags", "--no-recurse-submodules", "--no-write-fetch-head",
+        for args in (["diff-files", "--name-only"], ["diff-index", "--cached", "--name-only", "HEAD"],
+                     ["ls-files", "-o", "--exclude-standard"]):
+            self.assertEqual(git(clone, *args).stdout, "")
+        git(self.proj, "-c", "fetch.fsckObjects=true", "fetch", "-q", "--no-tags", "--no-recurse-submodules", "--no-write-fetch-head",
             str(clone), "+HEAD:refs/gated-build/S1")
         s = run([sys.executable, str(SIDEREF), str(self.proj), self.gate, "refs/gated-build/S1",
                  "--gate-files", GATE_FILE])
@@ -112,6 +116,8 @@ class EndToEnd(unittest.TestCase):
         self.assertEqual(h.returncode, 0, h.stdout + h.stderr)
         diff = git(self.proj, "diff", "--no-ext-diff", "--no-textconv", f"{self.gate}..refs/gated-build/S1").stdout
         self.assertIn("GreetingService", diff)
+        g = run([sys.executable, str(GUARD), "check", str(self.proj), str(snap), "--digest", digest, "--restore"])
+        self.assertEqual(g.returncode, 0, g.stdout)
         run(["git", "merge", "--ff-only", "-q", "refs/gated-build/S1"], cwd=self.proj, check=True)
         self.assertEqual(git(self.proj, "diff", "--quiet", self.gate, "HEAD", "--", GATE_FILE, check=False).returncode, 0)
         lock = run(["sh", "-c", LOCK_TREE.format(g=self.gate, f=GATE_FILE)], cwd=self.proj)

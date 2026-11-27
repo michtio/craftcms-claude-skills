@@ -17,10 +17,13 @@ GIT_CONFIG_NOSYSTEM=1 and literal pathspecs.
 
 It fails, naming each path and the reason, when:
   - the side ref does not descend from the gate commit;
-  - it adds, changes or deletes a protected path: .ddev/, .github/, .husky/,
-    .mcp.json, .envrc and any .git* name at the top level; CLAUDE.md,
-    CLAUDE.local.md, AGENTS.md, .gitattributes, .gitmodules, a .git, .claude or
-    .vibe folder at any depth (names compared case-insensitively, as a
+  - it adds, changes or deletes a protected path: .github/, .husky/, .vscode/,
+    .idea/, .mcp.json, .envrc, .lfsconfig, .pre-commit-config.yaml,
+    captainhook.json, grumphp.yml(.dist), (.)lefthook(-local).yml/.yaml and any
+    .git* name at the top level; CLAUDE.md, CLAUDE.local.md, AGENTS.md,
+    .gitattributes, .gitmodules, a .git, .claude, .vibe or .ddev folder at any
+    depth; anything under the real repository's core.hooksPath folder (read with
+    `git config --file`, no includes) (names compared case-insensitively, as a
     case-insensitive filesystem would open them);
   - it adds or changes an entry with mode 120000 (symlink) or 160000 (gitlink);
   - a gate file's blob or mode differs from the gate commit, or the file is
@@ -31,7 +34,7 @@ The gate-file comparison is the committed lock check
 before any merge.
 
 Exit codes: 0 clean, 1 a finding (or a ref that does not resolve), 2 usage
-error. Standard library only; needs git 2.24 or later.
+error. Standard library only; needs git 2.31 or later.
 """
 
 import os
@@ -40,10 +43,12 @@ import sys
 
 USAGE = "usage: sideref_check.py <repo> <gate-commit> <side-ref> --gate-files [<file>...]"
 
-TOP_DIRS = {".ddev", ".github", ".husky"}
-TOP_FILES = {".mcp.json", ".envrc"}
+TOP_DIRS = {".github", ".husky", ".vscode", ".idea"}
+TOP_FILES = {".mcp.json", ".envrc", "lefthook.yml", "lefthook.yaml", ".lefthook.yml", ".lefthook.yaml",
+             "lefthook-local.yml", "lefthook-local.yaml", ".lefthook-local.yml", ".lefthook-local.yaml",
+             "grumphp.yml", "grumphp.yml.dist", "captainhook.json", ".pre-commit-config.yaml", ".lfsconfig"}
 ANY_DEPTH_FILES = {"claude.md", "claude.local.md", "agents.md", ".gitattributes", ".gitmodules"}
-ANY_DEPTH_DIRS = {".git", ".claude", ".vibe"}
+ANY_DEPTH_DIRS = {".git", ".claude", ".vibe", ".ddev"}
 
 
 class GitError(Exception):
@@ -68,8 +73,34 @@ def resolve(repo, rev):
     return sha if r.returncode == 0 and sha else None
 
 
-def protected(path):
+def hooks_prefix(repo):
+    """The real repository's core.hooksPath as a path relative to its top, or None.
+
+    Read with `git config --file <common dir>/config --no-includes`, so an include
+    cannot redirect it. A hooksPath outside the working tree needs no rule here.
+    """
+    common = git(repo, "rev-parse", "--path-format=absolute", "--git-common-dir").stdout.decode().strip()
+    top = git(repo, "rev-parse", "--show-toplevel", ok=(0, 128)).stdout.decode().strip()
+    r = git(repo, "config", "--file", os.path.join(common, "config"), "--no-includes", "--get", "core.hooksPath",
+            ok=(0, 1))
+    value = r.stdout.decode().strip()
+    if r.returncode != 0 or not value or not top:
+        return None
+    value = os.path.expanduser(value)
+    full = os.path.normpath(value if os.path.isabs(value) else os.path.join(top, value))
+    for base in (top, os.path.realpath(top)):
+        rel = os.path.relpath(full, base)
+        if rel == ".":
+            return ""  # hooksPath is the working-tree top: every path is protected
+        if not rel.startswith(".."):
+            return rel.replace(os.sep, "/").casefold()
+    return None
+
+
+def protected(path, hooks=None):
     """The reason a path is protected, or None."""
+    if hooks is not None and (hooks == "" or path.casefold() == hooks or path.casefold().startswith(hooks + "/")):
+        return f"touches the core.hooksPath folder {hooks or '.'}/ of the real repository"
     parts = path.split("/")
     low = [p.casefold() for p in parts]
     if low[0] in TOP_DIRS:
@@ -123,8 +154,9 @@ def check(repo, gate_rev, side_rev, gate_files):
     r = git(repo, "merge-base", "--is-ancestor", gate, side, ok=(0, 1))
     if r.returncode == 1:
         findings.append(f"{side_rev}: not a descendant of the gate commit {gate_rev}")
+    hooks = hooks_prefix(repo)
     for _old_mode, new_mode, status, path in changes(repo, gate, side):
-        reason = protected(path)
+        reason = protected(path, hooks)
         if reason:
             findings.append(f"{path}: {reason} (forbidden for a builder)")
         if status != "D" and new_mode == "120000":
