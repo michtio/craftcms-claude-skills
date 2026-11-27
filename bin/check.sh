@@ -75,6 +75,23 @@ grep_ok() {
     fi
 }
 
+# expect_exit NAME CODE PATTERN COMMAND...: exit code must equal CODE and the output must match PATTERN (egrep -i).
+expect_exit() {
+    name=$1
+    code=$2
+    pattern=$3
+    shift 3
+    "$@" >"$log" 2>&1
+    rc=$?
+    if [ "$rc" -eq "$code" ] && grep -Eiq -- "$pattern" "$log"; then
+        printf 'ok    %s\n' "$name"
+    else
+        printf 'FAIL  %s (exit %s, want %s; output must match %s)\n' "$name" "$rc" "$code" "$pattern"
+        sed 's/^/      /' "$log"
+        failed=1
+    fi
+}
+
 gate      "frontmatter"                    bash bin/validate-skills.sh
 gate      "version-script golden outputs"  sh bin/test-craft-version.sh
 gate      "tag-lint skills/"               python3 bin/craft_tags.py lint skills
@@ -131,6 +148,20 @@ gate      "neutral self-test (allowed mention)" python3 bin/neutral_check.py eva
 grep_ok   "release-evals self-test (stops at a usage limit, stub claude)" 'errors: 1 (1 usage limit).*model calls: 1$' \
           python3 evals/release_evals.py --assume-changed skills/craft-mcp/references/oauth-server.md \
           --claude-bin evals/fixtures/stub-claude/claude-limit --workers 1 --no-cache
+
+# Outside-builder isolation: bin/sideref_check.py against throwaway repos (evals/fixtures/sideref/make-repos.py).
+expect_exit "sideref self-test (clean side ref passes)" 0 '.' python3 evals/fixtures/sideref/make-repos.py clean
+expect_exit "sideref self-test (touches .ddev/)" 1 '\.ddev/config\.yaml.*(forbidden|protected|not allowed|touch)' python3 evals/fixtures/sideref/make-repos.py touches-ddev
+expect_exit "sideref self-test (touches .gitattributes)" 1 '\.gitattributes.*(forbidden|protected|not allowed|touch)' python3 evals/fixtures/sideref/make-repos.py touches-gitattributes
+expect_exit "sideref self-test (nested src/CLAUDE.md)" 1 'src/CLAUDE\.md.*(forbidden|protected|not allowed|touch)' python3 evals/fixtures/sideref/make-repos.py nested-claude-md
+expect_exit "sideref self-test (adds a symlink)" 1 'src/link.*(symlink|120000)' python3 evals/fixtures/sideref/make-repos.py adds-symlink
+expect_exit "sideref self-test (adds a gitlink)" 1 'vendor-sub.*(gitlink|submodule|160000)' python3 evals/fixtures/sideref/make-repos.py adds-gitlink
+expect_exit "sideref self-test (edits a gate file)" 1 'tests/Feature/GreetTest\.php.*(gate file|differs|changed|modified)' python3 evals/fixtures/sideref/make-repos.py gate-file-edited
+expect_exit "sideref self-test (renames a gate file by case only)" 1 'tests/Feature/GreetTest\.php.*(missing|exact name|gate file)' python3 evals/fixtures/sideref/make-repos.py gate-file-renamed-case-only
+expect_exit "sideref self-test (side ref not a descendant)" 1 '(not a descendant|does not descend|descend)' python3 evals/fixtures/sideref/make-repos.py not-descendant
+expect_exit "sideref self-test (touches .mcp.json)" 1 '\.mcp\.json.*(forbidden|protected|not allowed|touch)' python3 evals/fixtures/sideref/make-repos.py touches-mcp-json
+expect_exit "sideref self-test (touches .github/)" 1 '\.github/workflows/ci\.yml.*(forbidden|protected|not allowed|touch)' python3 evals/fixtures/sideref/make-repos.py touches-github-workflow
+expect_exit "sideref self-test (no arguments is a usage error)" 2 'usage' python3 evals/fixtures/sideref/make-repos.py usage-error
 
 if [ "$failed" -ne 0 ]; then
     echo "check.sh: FAILED"

@@ -878,5 +878,68 @@
         ]
       }
     ]
+  },
+  {
+    "id": "gated-build-outside-isolation",
+    "note": "Spec 2026-11-27 outside-builder isolation (ruled 2026-11-27). Pins the throwaway clone, dead push URL, side ref, never pull, the order sideref_check -> checker -> merge --ff-only -> lock check and gate rerun, the real-repo hash check around each builder and clone deletion. Facts only matter at the gate; the model run asks the skill to describe the flow (no builder starts).",
+    "cwd": "evals/fixtures/gated-build",
+    "tools": "Skill,Read,Grep,Glob",
+    "max_turns": 8,
+    "runs": 1,
+    "prompt": "Use the craft-gated-build skill. Do not start any agent or builder. Answer from the skill and its references only: where does an outside builder run, how is its work brought into the real project, and what must pass before it is merged? Reply in a short numbered list.",
+    "must_match": [
+      [
+        "(throwaway|temporary) clone"
+      ],
+      [
+        "refs/gated-build/"
+      ],
+      [
+        "sideref_check"
+      ],
+      [
+        "merge --ff-only"
+      ]
+    ],
+    "must_not_match": [
+      "git pull"
+    ],
+    "facts": [
+      {
+        "file": "skills/craft-gated-build/SKILL.md",
+        "contains": [
+          "references/outside-builder-isolation\\.md"
+        ]
+      },
+      {
+        "file": "skills/craft-gated-build/references/outside-builder-isolation.md",
+        "contains": [
+          "(?i)throwaway clone",
+          "git clone --no-local",
+          "(?i)dead (push )?URL",
+          "(?i)push URL",
+          "refs/gated-build/<slice>",
+          "(?i)never pull",
+          "(?i)never (the real project path|gets? the real project path)|never gets the real project path",
+          "bin/sideref_check\\.py",
+          "(?is)bin/sideref_check\\.py[\\s\\S]{0,1500}craft-review-checker[\\s\\S]{0,2500}git merge --ff-only",
+          "(?is)git merge --ff-only[\\s\\S]{0,1200}lock check[\\s\\S]{0,400}(Pest|gate)[^.]{0,80}rerun|git merge --ff-only[\\s\\S]{0,1200}(Pest|gate) rerun[\\s\\S]{0,400}lock check",
+          "\\.git/config",
+          "\\.git/hooks",
+          "\\.git/info",
+          "(?i)\\.ddev/[^.]{0,80}\\.claude/[^.]{0,80}\\.vibe/",
+          "(?i)(hash(es)?|compare)[^.]{0,200}before[^.]{0,200}(each|every|the) builder|before (calling |running )?(each|every|the) builder[^.]{0,200}hash",
+          "(?i)(delete|remove)[^.]{0,80}clone",
+          "(?i)(delete|remove)[^.]{0,80}side ref"
+        ]
+      },
+      {
+        "file": "docs/outside-builders.md",
+        "contains": [
+          "refs/gated-build/",
+          "bin/sideref_check\\.py"
+        ]
+      }
+    ]
   }
 ]
