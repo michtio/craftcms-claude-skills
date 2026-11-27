@@ -944,7 +944,7 @@
   },
   {
     "id": "gated-build-outside-isolation-r2",
-    "note": "Round 2 of outside-builder isolation: the guard check reruns right before git merge --ff-only and before every step 1.6 check or reset; the clone check uses diff-files, never porcelain status; fetch uses fsckObjects.",
+    "note": "Round 2 of outside-builder isolation: the guard check reruns right before git merge --ff-only and before every step 1.6 check or reset; the clone check uses diff-index --cached and ls-files -o, never porcelain status; fetch uses fsckObjects.",
     "cwd": "evals/fixtures/gated-build",
     "tools": "Skill,Read,Grep,Glob",
     "max_turns": 8,
@@ -974,7 +974,8 @@
           "(?is)repo_guard\\.py check[\\s\\S]{0,700}git merge --ff-only",
           "(?i)(immediately|right) before[^.]{0,80}merge --ff-only",
           "(?i)(before|ahead of)[^.]{0,40}(every|each|any)[^.]{0,40}(step 1\\.6|reset)[^.]{0,200}(repo_guard|guard check)|(repo_guard|guard check)[^.]{0,160}(before|ahead of)[^.]{0,40}(every|each|any)[^.]{0,40}(step 1\\.6|reset)",
-          "diff-files --name-only",
+          "diff-index --cached --name-only HEAD",
+          "ls-files -o --exclude-standard",
           "-c fetch\\.fsckObjects=true"
         ],
         "not_contains": [

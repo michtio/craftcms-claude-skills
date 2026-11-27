@@ -168,8 +168,9 @@ class ReferenceText(unittest.TestCase):
     def test_guard_check_reruns_right_before_the_merge(self):
         self.assertRegex(self.text, r"(?is)repo_guard\.py check[\s\S]{0,700}git merge --ff-only")
 
-    def test_clone_check_uses_diff_files_not_porcelain_status(self):
-        self.assertIn("diff-files --name-only", self.text)
+    def test_clone_check_uses_diff_index_and_ls_files_not_porcelain_status(self):
+        self.assertIn("diff-index --cached --name-only HEAD", self.text)
+        self.assertIn("ls-files -o --exclude-standard", self.text)
         for line in self.text.splitlines():
             self.assertNotRegex(line, r"<clone>.*\sstatus\b")
 
