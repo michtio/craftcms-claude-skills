@@ -253,6 +253,20 @@ class Guard(unittest.TestCase):
     def test_usage(self):
         self.assertEqual(run([sys.executable, str(GUARD)]).returncode, 2)
 
+    def test_place_never_writes_through_a_symlink(self):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("repo_guard", GUARD)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        with tempfile.TemporaryDirectory() as tmp:
+            src, victim, dest = Path(tmp, "src"), Path(tmp, "victim"), Path(tmp, "dest")
+            src.write_text("restored\n")
+            victim.write_text("untouched\n")
+            dest.symlink_to(victim)
+            with self.assertRaises(OSError):
+                mod.place(str(src), str(dest), {"type": "file", "mode": 0o644})
+            self.assertEqual(victim.read_text(), "untouched\n")
+
 
 if __name__ == "__main__":
     unittest.main()

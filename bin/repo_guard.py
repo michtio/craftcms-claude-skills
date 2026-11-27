@@ -183,16 +183,39 @@ def remove(path):
         shutil.rmtree(path)
 
 
+NOFOLLOW = getattr(os, "O_NOFOLLOW", 0)
+
+
 def place(src, dest, e):
-    """Recreate one entry at dest from src (or as an empty folder)."""
+    """Recreate one entry at dest from src (or as an empty folder), never writing through a symlink.
+
+    dest must not exist, except as a real folder for a folder entry. Files are
+    created with O_CREAT | O_EXCL | O_NOFOLLOW, so a symlink planted at dest makes
+    the call fail instead of writing through it; modes are set on the open file
+    descriptor. A folder above dest swapped for a symlink between the caller's
+    check and this call is the remaining race (see the reference).
+    """
     if e["type"] == "dir":
-        os.makedirs(dest, exist_ok=True)
-        os.chmod(dest, e["mode"])
+        if not os.path.isdir(dest) or os.path.islink(dest):
+            os.mkdir(dest)
+        fd = os.open(dest, os.O_RDONLY | NOFOLLOW | getattr(os, "O_DIRECTORY", 0))
+        try:
+            os.fchmod(fd, e["mode"])
+        finally:
+            os.close(fd)
     elif e["type"] == "link":
         os.symlink(e["target"], dest)
     elif e["type"] == "file":
-        shutil.copy2(src, dest, follow_symlinks=False)
-        os.chmod(dest, e["mode"])
+        sfd = os.open(src, os.O_RDONLY | NOFOLLOW)
+        with os.fdopen(sfd, "rb") as fh:
+            data = memoryview(fh.read())
+        fd = os.open(dest, os.O_WRONLY | os.O_CREAT | os.O_EXCL | NOFOLLOW, 0o600)
+        try:
+            while data:
+                data = data[os.write(fd, data):]
+            os.fchmod(fd, e["mode"])
+        finally:
+            os.close(fd)
 
 
 def no_link_between(root, path):

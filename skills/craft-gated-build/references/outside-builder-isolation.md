@@ -35,23 +35,23 @@ Every git command you run in the real repository during this procedure adds `-c 
    python3 <pack>/bin/repo_guard.py check <project root> <snapshot folder> --digest <digest> --restore
    ```
 
-   Exit 0: unchanged, go on. Exit 1: the builder failed, whatever its own exit code. The script names every changed path and restores it from the saved copies (it never follows a symlink a builder planted). When `.git` itself changed type (a folder became a file or a symlink) it restores nothing, since a restore would write through the builder's `.git`. Record `<name> (changed the real repository)`, tell the user which paths changed and whether they were restored; when the script restored nothing, or says the snapshot does not match the digest or the restore is incomplete, tell the user to restore those paths by hand and stop the slice until they have. Otherwise delete the clone and go to the next builder.
+   Exit 0: unchanged, go on. Exit 1: the builder failed, whatever its own exit code. The script names every changed path and restores it from the saved copies (it never follows a symlink a builder planted, and creates each restored file with `O_EXCL | O_NOFOLLOW`, so a symlink planted at the target makes the restore fail instead of writing through it). When `.git` itself changed type (a folder became a file or a symlink) it restores nothing, since a restore would write through the builder's `.git`. Record `<name> (changed the real repository)`, tell the user which paths changed and whether they were restored; when the script restored nothing, or says the snapshot does not match the digest or the restore is incomplete, tell the user to restore those paths by hand and stop the slice until they have. Otherwise delete the clone and go to the next builder.
 
-   Rerun the guard check before every step 1.6 check or reset, in every round, and immediately before `git merge --ff-only` (step 9): each run covers only the moment it runs. Then the step 1.6 checks in the real project: `git status --porcelain --untracked-files=all` empty, no `^[a-zS] ` line from `git ls-files -v`, the branch the one recorded, and HEAD still `<base>` (or the tip merged in an earlier round). Anything else: the builder wrote to the real project; record `<name> (changed the real repository)`, tell the user, reset (SKILL.md section 4, after a guard check), delete the clone, next builder.
+   Rerun the guard check before every step 1.6 check or reset, in every round, right before the step 7 fetch and the side-ref clean-up, and immediately before `git merge --ff-only` (step 9): each run covers only the moment it runs. One race remains: a process the builder left running could swap a folder above a restored path for a symlink between the script's check of that folder and its write. Then the step 1.6 checks in the real project: `git status --porcelain --untracked-files=all` empty, no `^[a-zS] ` line from `git ls-files -v`, the branch the one recorded, and HEAD still `<base>` (or the tip merged in an earlier round). Anything else: the builder wrote to the real project; record `<name> (changed the real repository)`, tell the user, reset (SKILL.md section 4, after a guard check), delete the clone, next builder.
 
    Exit 3, a timeout or another nonzero exit ends here: record it as in SKILL.md section 4, delete the clone, next builder.
-6. **Committed work (exit 0).** In the clone, never porcelain status (it can run filters and fsmonitor from the clone's config). Each of these must print nothing:
+6. **Committed work (exit 0).** In the clone, never porcelain status or a worktree diff: either can refresh the index and run clean filters or fsmonitor from the clone's config. Both of these, which compare only the index and the file list, must print nothing:
 
    ```
-   git -C <clone> -c core.fsmonitor=false -c core.hooksPath=/dev/null diff-files --name-only
    git -C <clone> -c core.fsmonitor=false -c core.hooksPath=/dev/null diff-index --cached --name-only HEAD
    git -C <clone> -c core.fsmonitor=false -c core.hooksPath=/dev/null ls-files -o --exclude-standard
    ```
 
    Otherwise a round: "Commit your work before writing the hand-back."
-7. **Fetch into the side ref.** Bring the clone's HEAD into the real repository as `refs/gated-build/<slice>`, with every object checked. Never pull, never check out the side ref:
+7. **Fetch into the side ref.** Bring the clone's HEAD into the real repository as `refs/gated-build/<slice>`, with every object checked. Never pull, never check out the side ref. A fetch updates a ref, and hooks defined in config fire on ref updates, so run the guard check right before it and fetch only on its exit 0:
 
    ```
+   python3 <pack>/bin/repo_guard.py check <project root> <snapshot folder> --digest <digest> --restore
    GIT_NO_LAZY_FETCH=1 git -C <project root> -c core.fsmonitor=false -c core.hooksPath=/dev/null -c fetch.fsckObjects=true \
      fetch -q --no-tags --no-recurse-submodules --no-write-fetch-head <clone> +HEAD:refs/gated-build/<slice>
    ```
@@ -81,7 +81,7 @@ A round goes to the same builder in the same clone: append `## Findings (round <
 ## Clean-up
 
 - Delete the clone after each builder, pass or fail: `rm -rf <work>/clone-<name>`, and remove its snapshot folders.
-- Delete the side ref after the slice passes (it is merged) or when you move to the next builder or to the fallback: `git -C <project root> update-ref -d refs/gated-build/<slice>`.
+- Delete the side ref after the slice passes (it is merged) or when you move to the next builder or to the fallback. That is a ref update too, so run the guard check first and delete only on its exit 0: `git -C <project root> update-ref -d refs/gated-build/<slice>`.
 - When a builder whose work was merged in an earlier round finally fails, the section 4 reset to `<base>` removes it from the real project before the next builder.
 
 ## The side ref check

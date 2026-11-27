@@ -13,17 +13,22 @@ reads that ref with git plumbing only (rev-parse, merge-base --is-ancestor,
 diff-tree, ls-tree), never checks anything out and never runs a hook, filter,
 textconv, external diff or fsmonitor: every call passes
 `-c core.fsmonitor=false -c core.hooksPath=/dev/null` with GIT_NO_LAZY_FETCH=1,
-GIT_CONFIG_NOSYSTEM=1 and literal pathspecs.
+GIT_CONFIG_NOSYSTEM=1 and literal pathspecs, except the two config reads that
+find the real hooks folder (`config --get core.hooksPath`, `rev-parse --git-path
+hooks`), which keep fsmonitor off but drop the hooksPath override and read system
+config; reading config runs nothing.
 
 It fails, naming each path and the reason, when:
   - the side ref does not descend from the gate commit;
   - it adds, changes or deletes a protected path: .github/, .husky/, .vscode/,
     .idea/, .mcp.json, .envrc, .lfsconfig, .pre-commit-config.yaml,
+    mise.toml, .mise.toml, mise.local.toml, .config/mise.toml, .config/mise/, .tool-versions,
     captainhook.json, grumphp.yml(.dist), (.)lefthook(-local).yml/.yaml and any
     .git* name at the top level; CLAUDE.md, CLAUDE.local.md, AGENTS.md,
     .gitattributes, .gitmodules, a .git, .claude, .vibe or .ddev folder at any
-    depth; anything under the real repository's core.hooksPath folder (read with
-    `git config --file`, no includes) (names compared case-insensitively, as a
+    depth; anything under the real repository's effective hooks folder when
+    core.hooksPath is set in any config git reads (`git rev-parse --git-path hooks`,
+    the one call made without the hooksPath override) (names compared case-insensitively, as a
     case-insensitive filesystem would open them);
   - it adds or changes an entry with mode 120000 (symlink) or 160000 (gitlink);
   - a gate file's blob or mode differs from the gate commit, or the file is
@@ -46,7 +51,10 @@ USAGE = "usage: sideref_check.py <repo> <gate-commit> <side-ref> --gate-files [<
 TOP_DIRS = {".github", ".husky", ".vscode", ".idea"}
 TOP_FILES = {".mcp.json", ".envrc", "lefthook.yml", "lefthook.yaml", ".lefthook.yml", ".lefthook.yaml",
              "lefthook-local.yml", "lefthook-local.yaml", ".lefthook-local.yml", ".lefthook-local.yaml",
-             "grumphp.yml", "grumphp.yml.dist", "captainhook.json", ".pre-commit-config.yaml", ".lfsconfig"}
+             "grumphp.yml", "grumphp.yml.dist", "captainhook.json", ".pre-commit-config.yaml", ".lfsconfig",
+             "mise.toml", ".mise.toml", "mise.local.toml", ".mise.local.toml", ".tool-versions"}
+TOP_PATHS = {".config/mise.toml", ".config/mise.local.toml"}
+TOP_PATH_DIRS = {".config/mise"}
 ANY_DEPTH_FILES = {"claude.md", "claude.local.md", "agents.md", ".gitattributes", ".gitmodules"}
 ANY_DEPTH_DIRS = {".git", ".claude", ".vibe", ".ddev"}
 
@@ -55,13 +63,21 @@ class GitError(Exception):
     pass
 
 
-def git(repo, *args, ok=(0,)):
-    env = {**os.environ, "GIT_NO_LAZY_FETCH": "1", "GIT_CONFIG_NOSYSTEM": "1",
-           "GIT_LITERAL_PATHSPECS": "1", "GIT_TERMINAL_PROMPT": "0"}
+def git(repo, *args, ok=(0,), effective=False):
+    """Run git with hooks and fsmonitor off and no system config.
+
+    effective=True drops the core.hooksPath override and reads system config too,
+    for the calls that ask git where the real hooks folder is (reading config runs
+    nothing); fsmonitor stays off and lazy fetch stays disabled.
+    """
+    env = {**os.environ, "GIT_NO_LAZY_FETCH": "1", "GIT_LITERAL_PATHSPECS": "1", "GIT_TERMINAL_PROMPT": "0"}
+    if not effective:
+        env["GIT_CONFIG_NOSYSTEM"] = "1"
     env.pop("GIT_DIR", None)
     env.pop("GIT_WORK_TREE", None)
-    r = subprocess.run(["git", "-C", repo, "-c", "core.fsmonitor=false", "-c", "core.hooksPath=/dev/null",
-                        "--no-pager", *args], capture_output=True, env=env, stdin=subprocess.DEVNULL)
+    opts = ["-c", "core.fsmonitor=false"] + ([] if effective else ["-c", "core.hooksPath=/dev/null"])
+    r = subprocess.run(["git", "-C", repo, *opts, "--no-pager", *args], capture_output=True, env=env,
+                       stdin=subprocess.DEVNULL)
     if r.returncode not in ok:
         raise GitError(f"git {args[0]} exited {r.returncode}: {r.stderr.decode(errors='replace').strip()}")
     return r
@@ -74,26 +90,28 @@ def resolve(repo, rev):
 
 
 def hooks_prefix(repo):
-    """The real repository's core.hooksPath as a path relative to its top, or None.
+    """The real repository's effective hooks folder as a path relative to its top, or None.
 
-    Read with `git config --file <common dir>/config --no-includes`, so an include
-    cannot redirect it. A hooksPath outside the working tree needs no rule here.
+    Only when core.hooksPath is set somewhere git reads it (repository config,
+    config.worktree, an include.path file, global or system config): the folder is
+    then `git rev-parse --git-path hooks`, asked without the core.hooksPath=/dev/null
+    override. Unset, the hooks live in .git/hooks, which is no tree path (and .git*
+    is protected anyway). A hooks folder outside the working tree needs no rule here.
     """
-    common = git(repo, "rev-parse", "--path-format=absolute", "--git-common-dir").stdout.decode().strip()
     top = git(repo, "rev-parse", "--show-toplevel", ok=(0, 128)).stdout.decode().strip()
-    r = git(repo, "config", "--file", os.path.join(common, "config"), "--no-includes", "--get", "core.hooksPath",
-            ok=(0, 1))
-    value = r.stdout.decode().strip()
-    if r.returncode != 0 or not value or not top:
+    r = git(repo, "config", "--get", "core.hooksPath", ok=(0, 1), effective=True)
+    if r.returncode != 0 or not r.stdout.strip() or not top:
         return None
-    value = os.path.expanduser(value)
-    full = os.path.normpath(value if os.path.isabs(value) else os.path.join(top, value))
+    hooks = git(repo, "rev-parse", "--path-format=absolute", "--git-path", "hooks",
+                effective=True).stdout.decode().strip()
+    full = os.path.normpath(hooks if os.path.isabs(hooks) else os.path.join(top, hooks))
     for base in (top, os.path.realpath(top)):
-        rel = os.path.relpath(full, base)
-        if rel == ".":
-            return ""  # hooksPath is the working-tree top: every path is protected
-        if not rel.startswith(".."):
-            return rel.replace(os.sep, "/").casefold()
+        for cand in (full, os.path.realpath(full)):
+            rel = os.path.relpath(cand, base)
+            if rel == ".":
+                return ""  # the hooks folder is the working-tree top: every path is protected
+            if not rel.startswith(".."):
+                return rel.replace(os.sep, "/").casefold()
     return None
 
 
@@ -103,6 +121,9 @@ def protected(path, hooks=None):
         return f"touches the core.hooksPath folder {hooks or '.'}/ of the real repository"
     parts = path.split("/")
     low = [p.casefold() for p in parts]
+    whole = path.casefold()
+    if whole in TOP_PATHS or any(whole.startswith(d + "/") for d in TOP_PATH_DIRS):
+        return "touches a protected tool file"
     if low[0] in TOP_DIRS:
         return f"touches the protected folder {parts[0]}/"
     if len(parts) == 1 and low[0] in TOP_FILES:

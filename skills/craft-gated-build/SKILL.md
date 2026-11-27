@@ -86,7 +86,7 @@ Write pack paths as absolute paths. Add the slice's deliverable and layers from 
 
 1. `<base>` is `<gate commit>` (locked) or the HEAD recorded before step 3 (builder-written).
 2. Check the branch is still the one recorded in step 1; if it changed, stop and report.
-3. Clear flags a builder set (`git reset --hard` keeps them): `git ls-files -v | grep '^[a-zS] ' | cut -c3- | while IFS= read -r p; do git update-index --no-skip-worktree -- "$p"; git update-index --no-assume-unchanged -- "$p"; done` (two calls; one call with both options clears only one). Then `git reset --hard <base>` (whole repository) and `git clean -fd` from the project root. Then the step 1.6 checks must both print nothing.
+3. After the guard check, clear flags (`git reset --hard` keeps them): `git ls-files -v | grep '^[a-zS] ' | cut -c3- | while IFS= read -r p; do git update-index --no-skip-worktree -- "$p"; git update-index --no-assume-unchanged -- "$p"; done` (two calls: one with both clears only one). Then `git reset --hard <base>` (whole repository) and `git clean -fd` from the project root. Then the step 1.6 checks must both print nothing.
 4. `rm -f <work>/handback-<name>.md`.
 
 Never reset during one builder's fix rounds: it fixes on top of its own work.

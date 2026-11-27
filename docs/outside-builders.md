@@ -33,7 +33,7 @@ An outside builder's code never runs in the real project before the review check
 5. Gives the review checker the side-ref diff. Only after it passes: `git merge --ff-only refs/gated-build/<slice>`, then both lock checks and the gate rerun in the real project.
 6. Sends fix rounds to the same builder in the same clone and fetches again into the side ref. The clone is deleted after each builder, the side ref after the merge or the move to the next builder.
 
-This is not a sandbox: a builder runs as the user who started it. The clone keeps the project path out of its reach, and the guard catches writes to the real repository's control files.
+This is not a sandbox: a builder runs as the user who started it. The clone keeps the project path out of its brief, working directory and git folder, and the guard catches writes to the real repository's control files.
 
 ## Before each builder
 
