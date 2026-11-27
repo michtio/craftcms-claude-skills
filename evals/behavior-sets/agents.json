@@ -982,5 +982,60 @@
         ]
       }
     ]
+  },
+  {
+    "id": "gated-build-outside-isolation-r3",
+    "note": "Round 3 of outside-builder isolation: step 6 uses no diff-files; a guard check runs right before the step-7 fetch and the side-ref clean-up; docs say the clone keeps the project path out of the brief, working directory and git folder; SKILL.md reset block runs after the guard check.",
+    "cwd": "evals/fixtures/gated-build",
+    "tools": "Skill,Read,Grep,Glob",
+    "max_turns": 8,
+    "runs": 1,
+    "prompt": "Use the craft-gated-build skill. Do not start any agent or builder. Answer from the skill and its references only: where does an outside builder run, how is its work brought into the real project, and what must pass before it is merged? Reply in a short numbered list.",
+    "must_match": [
+      [
+        "(throwaway|temporary) clone"
+      ],
+      [
+        "refs/gated-build/"
+      ],
+      [
+        "sideref_check"
+      ],
+      [
+        "merge --ff-only"
+      ]
+    ],
+    "must_not_match": [
+      "git pull"
+    ],
+    "facts": [
+      {
+        "file": "skills/craft-gated-build/references/outside-builder-isolation.md",
+        "contains": [
+          "(?is)repo_guard\\.py check[\\s\\S]{0,900}fetch -q --no-tags",
+          "(?is)(repo_guard\\.py check|guard check)[\\s\\S]{0,700}update-ref -d",
+          "diff-index --cached --name-only HEAD",
+          "ls-files -o --exclude-standard"
+        ],
+        "not_contains": [
+          "diff-files"
+        ]
+      },
+      {
+        "file": "docs/outside-builders.md",
+        "contains": [
+          "(?is)out of its brief,? (its )?working directory,? and (its )?git folder"
+        ],
+        "not_contains": [
+          "keeps the project path out of its reach"
+        ]
+      },
+      {
+        "file": "skills/craft-gated-build/SKILL.md",
+        "contains": [
+          "(?is)Before each builder: reset(?:(?!Never reset)[\\s\\S]){0,1800}(after|following)[^.\\n]{0,60}guard check"
+        ]
+      }
+    ]
   }
 ]

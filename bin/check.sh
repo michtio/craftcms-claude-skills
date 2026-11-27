@@ -178,6 +178,14 @@ expect_exit "sideref r2 self-test (vscode)" 1 '\.vscode/settings\.json.*(forbidd
 expect_exit "sideref r2 self-test (idea)" 1 '\.idea/workspace\.xml.*(forbidden|protected|not allowed|touch)' python3 evals/fixtures/sideref-r2/make-repos.py idea
 expect_exit "sideref r2 self-test (nested-ddev)" 1 'src/sub/\.ddev/config\.yaml.*(forbidden|protected|not allowed|touch)' python3 evals/fixtures/sideref-r2/make-repos.py nested-ddev
 expect_exit "sideref r2 self-test (hooks-path)" 1 'scripts/hooks/post-merge.*(forbidden|protected|not allowed|touch)' python3 evals/fixtures/sideref-r2/make-repos.py hooks-path
+# Round 3: hooksPath from worktree, include and global config; version-manager files (evals/fixtures/sideref-r3/make-repos.py).
+expect_exit "sideref r3 self-test (hooks-worktree-config)" 1 'scripts/hooks/post-merge.*(forbidden|protected|not allowed|touch)' python3 evals/fixtures/sideref-r3/make-repos.py hooks-worktree-config
+expect_exit "sideref r3 self-test (hooks-include)" 1 'scripts/hooks/post-merge.*(forbidden|protected|not allowed|touch)' python3 evals/fixtures/sideref-r3/make-repos.py hooks-include
+expect_exit "sideref r3 self-test (hooks-global)" 1 'scripts/hooks/post-merge.*(forbidden|protected|not allowed|touch)' python3 evals/fixtures/sideref-r3/make-repos.py hooks-global
+expect_exit "sideref r3 self-test (mise-toml)" 1 'mise\.toml.*(forbidden|protected|not allowed|touch)' python3 evals/fixtures/sideref-r3/make-repos.py mise-toml
+expect_exit "sideref r3 self-test (dot-mise-toml)" 1 '\.mise\.toml.*(forbidden|protected|not allowed|touch)' python3 evals/fixtures/sideref-r3/make-repos.py dot-mise-toml
+expect_exit "sideref r3 self-test (config-mise-toml)" 1 '\.config/mise\.toml.*(forbidden|protected|not allowed|touch)' python3 evals/fixtures/sideref-r3/make-repos.py config-mise-toml
+expect_exit "sideref r3 self-test (tool-versions)" 1 '\.tool-versions.*(forbidden|protected|not allowed|touch)' python3 evals/fixtures/sideref-r3/make-repos.py tool-versions
 
 # Python unit tests (isolation tests included). A test runs check.sh itself, so the
 # nested run skips this line instead of recursing.
