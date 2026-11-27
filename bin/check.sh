@@ -165,6 +165,18 @@ expect_exit "sideref self-test (side ref not a descendant)" 1 '(not a descendant
 expect_exit "sideref self-test (touches .mcp.json)" 1 '\.mcp\.json.*(forbidden|protected|not allowed|touch)' python3 evals/fixtures/sideref/make-repos.py touches-mcp-json
 expect_exit "sideref self-test (touches .github/)" 1 '\.github/workflows/ci\.yml.*(forbidden|protected|not allowed|touch)' python3 evals/fixtures/sideref/make-repos.py touches-github-workflow
 expect_exit "sideref self-test (no arguments is a usage error)" 2 'usage' python3 evals/fixtures/sideref/make-repos.py usage-error
+# Round 2: more hook-runner, editor and hooksPath refusals (evals/fixtures/sideref-r2/make-repos.py).
+expect_exit "sideref r2 self-test (lefthook-yml)" 1 'lefthook\.yml.*(forbidden|protected|not allowed|touch)' python3 evals/fixtures/sideref-r2/make-repos.py lefthook-yml
+expect_exit "sideref r2 self-test (lefthook-yaml)" 1 'lefthook\.yaml.*(forbidden|protected|not allowed|touch)' python3 evals/fixtures/sideref-r2/make-repos.py lefthook-yaml
+expect_exit "sideref r2 self-test (dot-lefthook-yml)" 1 '\.lefthook\.yml.*(forbidden|protected|not allowed|touch)' python3 evals/fixtures/sideref-r2/make-repos.py dot-lefthook-yml
+expect_exit "sideref r2 self-test (grumphp-yml)" 1 'grumphp\.yml.*(forbidden|protected|not allowed|touch)' python3 evals/fixtures/sideref-r2/make-repos.py grumphp-yml
+expect_exit "sideref r2 self-test (captainhook-json)" 1 'captainhook\.json.*(forbidden|protected|not allowed|touch)' python3 evals/fixtures/sideref-r2/make-repos.py captainhook-json
+expect_exit "sideref r2 self-test (pre-commit-config)" 1 '\.pre-commit-config\.yaml.*(forbidden|protected|not allowed|touch)' python3 evals/fixtures/sideref-r2/make-repos.py pre-commit-config
+expect_exit "sideref r2 self-test (lfsconfig)" 1 '\.lfsconfig.*(forbidden|protected|not allowed|touch)' python3 evals/fixtures/sideref-r2/make-repos.py lfsconfig
+expect_exit "sideref r2 self-test (vscode)" 1 '\.vscode/settings\.json.*(forbidden|protected|not allowed|touch)' python3 evals/fixtures/sideref-r2/make-repos.py vscode
+expect_exit "sideref r2 self-test (idea)" 1 '\.idea/workspace\.xml.*(forbidden|protected|not allowed|touch)' python3 evals/fixtures/sideref-r2/make-repos.py idea
+expect_exit "sideref r2 self-test (nested-ddev)" 1 'src/sub/\.ddev/config\.yaml.*(forbidden|protected|not allowed|touch)' python3 evals/fixtures/sideref-r2/make-repos.py nested-ddev
+expect_exit "sideref r2 self-test (hooks-path)" 1 'scripts/hooks/post-merge.*(forbidden|protected|not allowed|touch)' python3 evals/fixtures/sideref-r2/make-repos.py hooks-path
 
 if [ "$failed" -ne 0 ]; then
     echo "check.sh: FAILED"
