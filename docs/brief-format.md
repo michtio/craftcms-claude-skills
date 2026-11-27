@@ -55,7 +55,7 @@ Builder: <name>
 
 - `Gate flow:` is `locked (<sha>)` when the brief has a gate commit (`<sha>` is 7 to 40 hex characters and must match the brief's `Gate commit:`; one may be a prefix of the other). It is `builder-written (<reason>)` when the brief says `Gate commit: none`, for example `Gate flow: builder-written (no gate tests for this slice)`.
 - `Lock check (committed):` is the exit code of `git diff --quiet <gate commit> HEAD -- <gate files>`.
-- `Lock check (working tree):` is the exit code of `git diff --quiet <gate commit> -- <gate files>`. This compares your working tree and index with the gate commit.
+- `Lock check (working tree):` is the exit code of `git diff --quiet <gate commit> -- <gate files> && sh -c 'g=$1; shift; for f; do [ "$(git rev-parse -q --verify "$g:$f")" = "$(git hash-object --no-filters -- "$f" 2>/dev/null)" ] || exit 1; done; ! git ls-files -v -- "$@" | grep -q "^[a-zS] "' lock <gate commit> <gate files>`. This compares your working tree and index with the gate commit, byte for byte, and fails when a gate file is marked skip-worktree or assume-unchanged. Run both lock checks from the repository root.
 - Both lock lines are required when the flow is `locked`. Each must be `exit 0`. A nonzero code means a gate file changed, and the slice does not pass. With `builder-written` they are not required.
 - One `R<n>:` line per `## R<n>` heading in the brief, with exactly one status. An `R<n>:` line for an id that is not in the brief is rejected.
 - `Builder:` is your name, on one line.

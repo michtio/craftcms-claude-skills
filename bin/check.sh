@@ -17,6 +17,7 @@
 #   facts             every behaviour case's facts hold (evals/facts_check.py)
 #   routing           lexical routing vs evals/routing-baseline.json (evals/lexical_route.py)
 #   handback          the hand-back checker (bin/handback_check.py) with must-fail fixtures
+#   lock              the gate-test lock command: every copy matches docs/agents.md and catches known bypasses (evals/lock_check.py)
 #   run-builder       bin/run_builder.py passes the builder's exit code through and kills it at the timeout
 #   profile, neutral  profile schema checker and the neutral-wording check, with must-fail fixtures
 #   release-evals     the release-time runner stops at a usage limit (stub claude, no model)
@@ -86,6 +87,7 @@ must_fail "agent cap self-test (Agent tool, no cap line)" python3 bin/agent_budg
 must_fail "agent cap self-test (cap 6)" python3 bin/agent_budget.py --agents evals/fixtures/agents/cap-6
 must_fail "agent cap self-test (checker with Agent)" python3 bin/agent_budget.py --agents evals/fixtures/agents/checker-with-agent
 gate      "hand-back check (complete hand-back)" python3 bin/handback_check.py --brief evals/fixtures/handback/brief.md evals/fixtures/handback/complete.md
+gate      "lock command (copies agree, bypasses caught)" python3 evals/lock_check.py
 must_fail "hand-back self-test (no working-tree lock line)" python3 bin/handback_check.py --brief evals/fixtures/handback/brief.md evals/fixtures/handback/missing-lock-line.md
 must_fail "hand-back self-test (no Gate flow line)" python3 bin/handback_check.py --brief evals/fixtures/handback/brief.md evals/fixtures/handback/missing-gate-flow.md
 must_fail "hand-back self-test (no R5 line)" python3 bin/handback_check.py --brief evals/fixtures/handback/brief.md evals/fixtures/handback/missing-r-line.md

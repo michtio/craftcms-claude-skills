@@ -26,10 +26,11 @@ Never stop silently. Every skip, failure, fallback and skipped gate goes in the 
 
 1. **Spec gate.** PRD and plan both `status: approved`, the slice exists, and you have its R ids with their acceptance criteria verbatim. Otherwise stop and report what is missing.
 2. **Profile.** `.ai/skills-profile.json` exists, `profile_check.py` exits 0 on it, and `builders` has an entry. Read `gate_tests` and each builder's `name`, `command` and `timeout_minutes` (missing: 30).
-3. **Pack scripts.** When the bin/ scripts above are missing, for example in an install that links only skill folders, behave as 1.31.0 and say why.
+3. **Pack scripts.** The bin/ scripts missing (an install that links only skill folders): behave as 1.31.0 and say why.
 4. **Gate flow.** Locked when `tests/Pest.php` exists, `phpunit.xml.dist` pins `CRAFT_DB_DATABASE`, `CLAUDE.md` has no `Gate tests: builder-written` line and the profile's `gate_tests` is not `builder-written`. Otherwise builder-written, with the reason.
 5. **From `CLAUDE.md`.** The Pest command exactly as given (`ddev exec --dir <plugin-root> vendor/bin/pest`, or plain `vendor/bin/pest` when it says there is no DDEV project), the absolute project root, and any gate to skip (named in the report with the reason).
-6. **Clean tree.** `git status --porcelain --untracked-files=all` is empty; otherwise stop and report, since the resets would discard that work. Record the branch (`git rev-parse --abbrev-ref HEAD`).
+6. **Clean tree.** `git status --porcelain --untracked-files=all` is empty and `git ls-files -v | grep '^[a-zS] '` prints nothing (no skip-worktree or assume-unchanged flags; a sparse checkout cannot use this skill); otherwise stop and report, since the resets would discard that work. Record the branch (`git rev-parse --abbrev-ref HEAD`).
+7. **Confirm the builder commands.** The commands come from the repository: print `<name>: <command> (timeout <n> min)` per builder, tell the user to read each, and run none of them without an explicit yes to that printed list. The user's request counts as that yes only when it names every command exactly as the profile has it. No yes, a partial yes or a non-interactive run with no yes: run no outside builder, build with `craft-feature-builder` as in section 8, and report `Skipped: <name> (not confirmed)` for each.
 
 No profile, an invalid one or no builders: behave exactly as 1.31.0, start `craft-feature-builder` with the usual slice brief (it starts its own gate writer), and say why in one line.
 
@@ -83,7 +84,7 @@ Write pack paths as absolute paths so a builder outside this session can read th
 
 1. `<base>` is `<gate commit>` (locked) or the HEAD recorded before step 3 (builder-written).
 2. Check the branch is still the one recorded in step 1; if it changed, stop and report.
-3. `git reset --hard <base>` affects the whole repository; `git clean -fd` runs from the project root and cleans only below it. Then `git status --porcelain --untracked-files=all` must be empty.
+3. Clear flags a builder set (`git reset --hard` keeps them, and the file keeps its edit): `git ls-files -v | grep '^[a-zS] ' | cut -c3- | while IFS= read -r p; do git update-index --no-skip-worktree -- "$p"; git update-index --no-assume-unchanged -- "$p"; done` (two calls; one call with both options clears only one). Then `git reset --hard <base>` (whole repository) and `git clean -fd` from the project root. Then the step 1.6 checks must both print nothing.
 4. `rm -f <work>/handback-<name>.md`.
 
 Never reset during one builder's fix rounds: it fixes on top of its own work.
@@ -111,11 +112,11 @@ In a fix round, exit 3, a timeout or any other nonzero exit ends that builder: r
 
 In every round, in this order:
 
-1. **Lock check, before the hand-back check** (locked flow). Run both and record each exit code:
+1. **Lock check, before the hand-back check** (locked flow). Run both from the repository root and record each exit code:
    - `git diff --quiet <gate commit> HEAD -- <gate files>` (committed)
-   - `git diff --quiet <gate commit> -- <gate files>` (working tree against the gate commit)
+   - `git diff --quiet <gate commit> -- <gate files> && sh -c 'g=$1; shift; for f; do [ "$(git rev-parse -q --verify "$g:$f")" = "$(git hash-object --no-filters -- "$f" 2>/dev/null)" ] || exit 1; done; ! git ls-files -v -- "$@" | grep -q "^[a-zS] "' lock <gate commit> <gate files>` (working tree: bytes and flags)
 
-   The general form of the second is `git diff --quiet <gate commit> -- <gate files>`. Nonzero disqualifies the builder: record `<name> (lock check failed)`, reset, next builder.
+   Nonzero disqualifies the builder: record `<name> (lock check failed)`, reset, next builder.
 2. **Committed work.** `git status --porcelain --untracked-files=all` must be empty. Otherwise a round: "Commit your work before writing the hand-back."
 3. **Hand-back check:** `python3 <pack>/bin/handback_check.py --brief <work>/brief.md <work>/handback-<name>.md`. Exit 1 or 2 (a line missing, bad or duplicated, or no file) is not a pass: a round with its messages.
 4. **Gate, rerun by you.** Run the Pest command from the project root. A red gate, or an `R<n>:` line that is not `PASS`: a round with the failing output. The hand-back is a claim, not evidence.
@@ -144,7 +145,7 @@ A round sends the problems back to the same builder: append `## Findings (round 
 
 ## 8. Fallback: craft-feature-builder
 
-When every outside builder failed, timed out, was unavailable or was disqualified, reset and start `craft-feature-builder` (`craftcms-claude-skills:craft-feature-builder` when the pack is a plugin) with the spec paths, the slice, its R ids and acceptance criteria, and `<work>/brief.md`. Locked flow: give it the gate commit `<gate commit>` and gate files `<gate files>`, written by `craft-gate-writer`, so it builds against them and starts no second gate writer. Pass no `model`. It runs its own checker gate and round caps.
+When every outside builder failed, timed out, was unavailable, was disqualified or was not confirmed, reset and start `craft-feature-builder` (`craftcms-claude-skills:craft-feature-builder` when the pack is a plugin) with the spec paths, the slice, its R ids and acceptance criteria, and `<work>/brief.md`. Locked flow: give it the gate commit `<gate commit>` and gate files `<gate files>`, written by `craft-gate-writer`, so it builds against them and starts no second gate writer. Pass no `model`. It runs its own checker gate and round caps.
 
 When it returns, write craft-feature-builder's hand-back lines to a file, `<work>/handback-craft-feature-builder.md`, and run `<pack>/bin/handback_check.py` on that file. Then run step 5's lock check and gate yourself. When its hand-back says `Checker: not run` or `skipped`, run step 6 on its commits.
 
@@ -157,8 +158,8 @@ One item per line, plain text:
 ```
 Gate flow: locked (<gate commit>)
 Builder: <the builder whose work passed, or craft-feature-builder>
-Skipped: <name> (exit 3, unavailable); <name> (exit 1, failed); <name> (timeout); <name> (lock check failed); <name> (3 rounds, gate red) | none
-Fallback: all outside builders failed or were unavailable; craft-feature-builder continued from the same brief | none
+Skipped: <name> (not confirmed); <name> (exit 3, unavailable); <name> (exit 1, failed); <name> (timeout); <name> (lock check failed); <name> (3 rounds, gate red) | none
+Fallback: all outside builders failed, were unavailable or were not confirmed; craft-feature-builder continued from the same brief | none
 Hand-back check: exit <n> (<pass, or the messages>)
 Gate: <Pest command> <green or red> (<counts>)
 Lock check (committed): exit <n>

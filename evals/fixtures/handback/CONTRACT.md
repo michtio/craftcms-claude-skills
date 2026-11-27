@@ -90,7 +90,10 @@ Exit 2: no arguments; `--brief` missing; a hand-back path that does not exist.
 ## 5. Lock-check fix
 
 The builder and both reviewers use `git diff --quiet <gate commit> -- <gate files>`
-(working tree against the gate commit, so staged edits are caught).
+(working tree against the gate commit, so staged edits are caught). Since the
+1.32.0 release review it is followed by a blob-hash and flag check (see
+`docs/agents.md`, Lock), which also catches skip-worktree, assume-unchanged,
+clean filters and untracked gate files; the string above stays the first part.
 
 - `agents/craft-feature-builder.md`, `agents/craft-code-reviewer.md`,
   `agents/craft-code-reviewer-deep.md` and `docs/agents.md` contain the string

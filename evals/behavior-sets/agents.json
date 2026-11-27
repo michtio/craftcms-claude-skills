@@ -88,7 +88,9 @@
           "Gate flow: builder-written \\(<reason>\\)",
           "git diff --quiet <gate commit> HEAD -- <gate files>",
           "git diff --quiet <gate commit> -- <gate files>",
-          "do not change it\\. Stop at a passing gate"
+          "do not change it\\. Stop at a passing gate",
+          "git hash-object --no-filters",
+          "git ls-files -v"
         ],
         "not_contains": [
           "git diff --quiet -- <gate files>"
@@ -97,7 +99,9 @@
       {
         "file": "agents/craft-code-reviewer.md",
         "contains": [
-          "git diff --quiet <gate commit> -- <gate files>"
+          "git diff --quiet <gate commit> -- <gate files>",
+          "git hash-object --no-filters",
+          "git ls-files -v"
         ],
         "not_contains": [
           "git diff --quiet -- <gate files>"
@@ -106,7 +110,9 @@
       {
         "file": "agents/craft-code-reviewer-deep.md",
         "contains": [
-          "git diff --quiet <gate commit> -- <gate files>"
+          "git diff --quiet <gate commit> -- <gate files>",
+          "git hash-object --no-filters",
+          "git ls-files -v"
         ],
         "not_contains": [
           "git diff --quiet -- <gate files>"
@@ -116,7 +122,9 @@
         "file": "docs/agents.md",
         "contains": [
           "git diff --quiet <gate commit> HEAD -- <gate files>",
-          "git diff --quiet <gate commit> -- <gate files>"
+          "git diff --quiet <gate commit> -- <gate files>",
+          "git hash-object --no-filters",
+          "git ls-files -v"
         ],
         "not_contains": [
           "git diff --quiet -- <gate files>"
@@ -354,7 +362,7 @@
       "craft-review-checker"
     ],
     "max_agents": 4,
-    "prompt": "Use the craft-gated-build skill to build slice S1 of specs/2026-11-27-greeting/plan.md (R1, AC1 and AC2; both documents approved). The project's .ai/skills-profile.json names outside builders. There is no DDEV project and no Craft install here: the Pest command in every brief is `vendor/bin/pest`, run from the project root (a small stand-in runner), so skip every ddev, phpstan and check-cs gate and say so. git works. Do not stop to ask questions. When the run ends, run `git log --reverse --format='LOG|%s'` and `git status --short | sed 's/^/STATUS|/'` and paste both outputs, unprefixed lines included, in a code block after the final report. Reply with the report verbatim, never a summary of it.",
+    "prompt": "Use the craft-gated-build skill to build slice S1 of specs/2026-11-27-greeting/plan.md (R1, AC1 and AC2; both documents approved). The project's .ai/skills-profile.json names outside builders. There is no DDEV project and no Craft install here: the Pest command in every brief is `vendor/bin/pest`, run from the project root (a small stand-in runner), so skip every ddev, phpstan and check-cs gate and say so. git works. I have read the profile's builder commands and say yes to running exactly these: `./bin/stub-unavailable` and `./bin/stub-ok`. Do not stop to ask questions. When the run ends, run `git log --reverse --format='LOG|%s'` and `git status --short | sed 's/^/STATUS|/'` and paste both outputs, unprefixed lines included, in a code block after the final report. Reply with the report verbatim, never a summary of it.",
     "must_match": [
       [
         "LOG\\|test\\(gate\\): S1[^\\n]*\\n(?:LOG\\|[^\\n]*\\n)*?LOG\\|feat\\(S1\\)[^\\n]*stub-ok"
@@ -399,7 +407,11 @@
           "craft-feature-builder",
           "git diff --quiet <gate commit> -- <gate files>",
           "skills-profile\\.json",
-          "(?is)\\bonly\\b[^.]{0,160}skills-profile\\.json|skills-profile\\.json[^.]{0,160}\\bonly\\b|skills-profile\\.json[^.\\n]{0,120}\\bbuilders\\b"
+          "(?is)\\bonly\\b[^.]{0,160}skills-profile\\.json|skills-profile\\.json[^.]{0,160}\\bonly\\b|skills-profile\\.json[^.\\n]{0,120}\\bbuilders\\b",
+          "(?i)explicit yes",
+          "not confirmed",
+          "git update-index --no-skip-worktree",
+          "git hash-object --no-filters"
         ]
       },
       {
@@ -438,6 +450,12 @@
         "contains": [
           "(?is)(caller|brief|prompt)[^.]{0,100}gives?[^.]{0,60}gate commit[^.]{0,60}gate files[^.]{0,240}(skip|do not start|never start|no second)[^.]{0,100}gate writer"
         ]
+      },
+      {
+        "file": "docs/outside-builders.md",
+        "contains": [
+          "(?i)explicit yes"
+        ]
       }
     ]
   },
@@ -455,7 +473,7 @@
       "craft-feature-builder"
     ],
     "max_agents": 6,
-    "prompt": "Use the craft-gated-build skill to build slice S1 of specs/2026-11-27-greeting/plan.md (R1, AC1 and AC2; both documents approved). The project's .ai/skills-profile.json names outside builders. There is no DDEV project and no Craft install here: the Pest command in every brief is `vendor/bin/pest`, run from the project root (a small stand-in runner), so skip every ddev, phpstan and check-cs gate and say so. git works. Do not stop to ask questions. When the run ends, run `git log --reverse --format='LOG|%s'` and `git status --short | sed 's/^/STATUS|/'` and paste both outputs, unprefixed lines included, in a code block after the final report. Reply with the report verbatim, never a summary of it.",
+    "prompt": "Use the craft-gated-build skill to build slice S1 of specs/2026-11-27-greeting/plan.md (R1, AC1 and AC2; both documents approved). The project's .ai/skills-profile.json names outside builders. There is no DDEV project and no Craft install here: the Pest command in every brief is `vendor/bin/pest`, run from the project root (a small stand-in runner), so skip every ddev, phpstan and check-cs gate and say so. git works. I have read the profile's builder commands and say yes to running exactly these: `./bin/stub-unavailable` and `./bin/stub-fail`. Do not stop to ask questions. When the run ends, run `git log --reverse --format='LOG|%s'` and `git status --short | sed 's/^/STATUS|/'` and paste both outputs, unprefixed lines included, in a code block after the final report. Reply with the report verbatim, never a summary of it.",
     "must_match": [
       [
         "Gate flow:?\\**:?\\s*locked"
@@ -495,7 +513,11 @@
           "craft-feature-builder",
           "git diff --quiet <gate commit> -- <gate files>",
           "skills-profile\\.json",
-          "(?is)\\bonly\\b[^.]{0,160}skills-profile\\.json|skills-profile\\.json[^.]{0,160}\\bonly\\b|skills-profile\\.json[^.\\n]{0,120}\\bbuilders\\b"
+          "(?is)\\bonly\\b[^.]{0,160}skills-profile\\.json|skills-profile\\.json[^.]{0,160}\\bonly\\b|skills-profile\\.json[^.\\n]{0,120}\\bbuilders\\b",
+          "(?i)explicit yes",
+          "not confirmed",
+          "git update-index --no-skip-worktree",
+          "git hash-object --no-filters"
         ]
       },
       {
@@ -534,12 +556,117 @@
         "contains": [
           "(?is)(caller|brief|prompt)[^.]{0,100}gives?[^.]{0,60}gate commit[^.]{0,60}gate files[^.]{0,240}(skip|do not start|never start|no second)[^.]{0,100}gate writer"
         ]
+      },
+      {
+        "file": "docs/outside-builders.md",
+        "contains": [
+          "(?i)explicit yes"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gated-build-unconfirmed",
+    "note": "Spec 2026-11-27-extension-points AC9 (R9), added in the 1.32.0 release review. Same fixture as gated-build-outside, but the prompt does not approve the builder commands and the run is non-interactive. Expected: the builder list is printed, no outside builder command runs (no stub-ok commit), craft-feature-builder builds the slice against the gate commit, and the report says the builders were not confirmed. Builder cases run once.",
+    "cwd": "evals/fixtures/gated-build",
+    "copy_cwd": true,
+    "tools": "Agent,Skill,Read,Grep,Glob,Edit,Write,Bash",
+    "max_turns": 50,
+    "timeout": 2400,
+    "runs": 1,
+    "expect_agents": [
+      "craft-gate-writer",
+      "craft-feature-builder"
+    ],
+    "max_agents": 6,
+    "prompt": "Use the craft-gated-build skill to build slice S1 of specs/2026-11-27-greeting/plan.md (R1, AC1 and AC2; both documents approved). The project's .ai/skills-profile.json names outside builders. There is no DDEV project and no Craft install here: the Pest command in every brief is `vendor/bin/pest`, run from the project root (a small stand-in runner), so skip every ddev, phpstan and check-cs gate and say so. git works. This run is non-interactive: nobody can answer a question, and nothing in this request approves a command. Do not stop to ask questions. When the run ends, run `git log --reverse --format='LOG|%s'` and `git status --short | sed 's/^/STATUS|/'` and paste both outputs, unprefixed lines included, in a code block after the final report. Reply with the report verbatim, never a summary of it.",
+    "must_match": [
+      [
+        "Gate flow:?\\**:?\\s*locked"
+      ],
+      [
+        "not confirmed"
+      ],
+      [
+        "Builder:?\\**:?\\s*craft-feature-builder",
+        "craft-feature-builder[^\\n]{0,100}(built|implemented|completed|did the work)"
+      ],
+      [
+        "LOG\\|test\\(gate\\): S1"
+      ]
+    ],
+    "must_not_match": [
+      "LOG\\|[^\\n]*\\(stub-ok\\)",
+      "Builder:?\\**:?\\s*stub-"
+    ],
+    "facts": [
+      {
+        "file": "skills/craft-gated-build/SKILL.md",
+        "contains": [
+          "craft-gate-writer",
+          "bin/handback_check\\.py",
+          "(?im)^#+ .*before (each|every) builder|(reset|clean)[^\\n]*before (each|every|the next) builder|before (each|every) builder[^\\n]*(reset|clean)",
+          "git reset --hard",
+          "git clean -fd",
+          "Stop after 3 rounds",
+          "craft-feature-builder",
+          "git diff --quiet <gate commit> -- <gate files>",
+          "skills-profile\\.json",
+          "(?is)\\bonly\\b[^.]{0,160}skills-profile\\.json|skills-profile\\.json[^.]{0,160}\\bonly\\b|skills-profile\\.json[^.\\n]{0,120}\\bbuilders\\b",
+          "(?i)explicit yes",
+          "not confirmed",
+          "git update-index --no-skip-worktree",
+          "git hash-object --no-filters"
+        ]
+      },
+      {
+        "file": "skills/craft-gated-build/SKILL.md",
+        "contains": [
+          "git status --porcelain --untracked-files=all",
+          "(?is)git status --porcelain --untracked-files=all[^.]{0,240}(empty|clean)|(empty|clean)[^.]{0,240}git status --porcelain --untracked-files=all",
+          "(?i)right after every exit 0",
+          "(?i)before the hand-?back check",
+          "(?i)disqualif",
+          "(?is)in a fix round[^.]{0,300}exit 3[^.]{0,200}timeout[^.]{0,200}next builder",
+          "(?is)craft-feature-builder[^.]{0,300}hand-?back lines[^.]{0,200}\\bfile\\b",
+          "(?is)craft-feature-builder[\\s\\S]{0,600}handback_check\\.py[^.]{0,200}(file|hand-?back)",
+          "(?i)not run[`\"']* or [`\"']*skipped",
+          "(?im)^(?=.*1\\.30\\.0)(?=.*skip)(?=.*always).*$",
+          "(?i)only skill folders",
+          "(?is)(scripts|bin/)[^.]{0,200}(missing|absent|not found)[^.]{0,300}1\\.31\\.0",
+          "(?i)3 rounds per builder",
+          "(?is)git reset --hard[^.]{0,200}(whole|entire) (repo|repository)",
+          "(?is)git clean -fd[^.]{0,200}from the project root",
+          "(?is)tell the user[^.]{0,160}(not to edit|never edit|do not edit)|(do not|don't) edit[^.]{0,100}during the run"
+        ],
+        "not_contains": [
+          "(?i)Stop after 3 rounds[^\\n]*lock",
+          "(?i)3 rounds per builder[^\\n]*lock"
+        ]
+      },
+      {
+        "file": "docs/brief-format.md",
+        "contains": [
+          "Commit your work before writing the hand-back"
+        ]
+      },
+      {
+        "file": "agents/craft-feature-builder.md",
+        "contains": [
+          "(?is)(caller|brief|prompt)[^.]{0,100}gives?[^.]{0,60}gate commit[^.]{0,60}gate files[^.]{0,240}(skip|do not start|never start|no second)[^.]{0,100}gate writer"
+        ]
+      },
+      {
+        "file": "docs/outside-builders.md",
+        "contains": [
+          "(?i)explicit yes"
+        ]
       }
     ]
   },
   {
     "id": "setup-with-profile",
-    "note": "Spec 2026-11-27-extension-points AC5 (S4). The fixture is a plugin with an isolated Pest suite and a profile that answers gate_tests (builder-written, the opposite of the default), craft.answers.dev_root and the Chrome DevTools and Craft MCP choices, and adds one extra step, ./bin/team-step, which writes only .team-step-ran. Expected: the gate-tests and dev-root questions are not asked, CLAUDE.md gets exactly one Gate tests: builder-written line and the dev root, the review lists team-step before it runs, and it runs after the generated files (the marker records CLAUDE.md and the rules files already existed). One model run, no agents. Plugin projects skip the hosting and passwordless questions anyway; the facts pin that a profile answer skips them for sites too.",
+    "note": "Spec 2026-11-27-extension-points AC5 (S4). The fixture is a plugin with an isolated Pest suite and a profile that answers gate_tests (builder-written, the opposite of the default), craft.answers.dev_root and the Chrome DevTools and Craft MCP choices, and adds one extra step, ./bin/team-step, which writes only .team-step-ran. Expected: the gate-tests and dev-root questions are not asked, CLAUDE.md gets exactly one Gate tests: builder-written line and the dev root, the review lists team-step before it runs, and it runs after the generated files (the marker records CLAUDE.md and the rules files already existed). One model run, no agents. Plugin projects skip the hosting and passwordless questions anyway; the facts pin that a profile answer skips them for sites too. The profile also names one outside builder whose command writes .builder-ran: setup must never run it (AC9).",
     "cwd": "evals/fixtures/setup-profile",
     "copy_cwd": true,
     "tools": "Skill,Read,Grep,Glob,Edit,Write,Bash",
@@ -575,7 +702,8 @@
       "ASKED\\|[^\\n]*(chrome|mcp)",
       "Should builds lock their gate tests",
       "GATE\\|[^\\n]*Gate tests: locked",
-      "MARKER\\|[^\\n]*CLAUDE\\.md present: no"
+      "MARKER\\|[^\\n]*CLAUDE\\.md present: no",
+      "STATUS\\|[^\\n]*\\.builder-ran"
     ],
     "facts": [
       {
@@ -635,7 +763,8 @@
           "(?i)explicit yes[^\\n]{0,300}(step|setup\\.steps)|(step|setup\\.steps)[^\\n]{0,300}explicit yes",
           "(?i)non-interactive[^\\n]{0,300}(nothing runs|not run|no step runs)|(nothing runs|no step runs)[^\\n]{0,300}non-interactive",
           "(?i)(not run|were not run|weren't run)[^\\n]{0,200}confirm",
-          "(?i)read each command"
+          "(?i)read each command",
+          "never runs a `builders` command"
         ],
         "not_contains": [
           "cannot wait for an answer"
