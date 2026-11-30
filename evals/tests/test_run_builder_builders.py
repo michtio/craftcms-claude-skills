@@ -99,5 +99,27 @@ class BuildersFile(unittest.TestCase):
         self.assertEqual(proc.returncode, 64, proc.stdout + proc.stderr)
 
 
+    def test_cwd_inside_or_around_the_real_project_exits_64(self):
+        builders = [{"name": "local", "command": "touch RAN.txt", "timeout_minutes": 30}]
+        sub = self.real / "sub"
+        sub.mkdir()
+        for cwd in (self.real, sub, self.tmp):
+            with self.subTest(cwd=str(cwd)):
+                proc = self.run_file(builders, "--name", "local", "--cwd", str(cwd))
+                self.assertEqual(proc.returncode, 64, proc.stdout + proc.stderr)
+                self.assertFalse((cwd / "RAN.txt").exists())
+
+    def test_a_bad_entry_in_the_file_exits_64_and_runs_nothing(self):
+        cases = {"non-string command": {"name": "local", "command": ["touch", "RAN.txt"], "timeout_minutes": 30},
+                 "boolean timeout": {"name": "local", "command": "touch RAN.txt", "timeout_minutes": True},
+                 "hidden character": {"name": "local", "command": "touch RAN.txt\u202e", "timeout_minutes": 30}}
+        for label, entry in cases.items():
+            with self.subTest(case=label):
+                proc = self.run_file([entry], "--name", "local", "--cwd", str(self.clone))
+                self.assertEqual(proc.returncode, 64, proc.stdout + proc.stderr)
+                self.assertNotIn("Traceback", proc.stderr)
+                self.assertFalse((self.clone / "RAN.txt").exists())
+
+
 if __name__ == "__main__":
     unittest.main()
