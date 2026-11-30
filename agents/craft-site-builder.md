@@ -1,7 +1,7 @@
 ---
 name: craft-site-builder
 description: Builds Craft CMS site front ends — content models (sections, entry types, fields, Matrix), Twig templates, atomic components, layouts, and Vite buildchain — with layered build-verify gates. Use for multi-template site work or content architecture; not for plugin/module PHP.
-tools: Read, Write, Edit, Bash, Grep, Glob, Skill, Agent, WebFetch, TodoWrite, TaskCreate, TaskUpdate, TaskList, ToolSearch, mcp__chrome-devtools
+tools: Read, Write, Edit, Bash, Grep, Glob, Skill, Agent, WebFetch, TodoWrite, TaskCreate, TaskUpdate, TaskList, ToolSearch, mcp__chrome-devtools, mcp__chrome-devtools-isolated, mcp__plugin_chrome-devtools-mcp_chrome-devtools, mcp__craft
 model: opus
 effort: high
 color: cyan

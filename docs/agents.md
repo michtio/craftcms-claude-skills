@@ -2,7 +2,9 @@
 
 Eight specialized sub-agents, each with a dedicated model, effort level, and tool scope. Agents are invoked from within Claude Code to handle specific types of work. Each preloads its core skills on every run (startup at most 48 KB, about 12K tokens, checked by `scripts/agent_budget.py`) and loads the rest on demand through the Skill tool, and enforces project conventions.
 
-Models are set with the `opus` / `sonnet` aliases, so agents follow each family to its current version instead of pinning one. Builders list both `TodoWrite` and the `Task*` tools because a background subagent keeps only `TodoWrite`, while a foreground one inherits whichever the main session has. Agents with a browser-verification step list `mcp__chrome-devtools`; it resolves only when Chrome DevTools MCP is installed (see the `ddev` skill). Plugin subagents ignore `hooks`, `mcpServers`, and `permissionMode`, so none are set. See the [subagents docs](https://code.claude.com/docs/en/sub-agents) for the frontmatter fields.
+Models are set with the `opus` / `sonnet` aliases, so agents follow each family to its current version instead of pinning one. Builders list both `TodoWrite` and the `Task*` tools because a background subagent keeps only `TodoWrite`, while a foreground one inherits whichever the main session has. A `tools` entry matches one exact server name (`mcp__<server>` or `mcp__<server>__*`); a prefix such as `mcp__chrome-devtools*` matches nothing, and an entry for a server that is not configured is ignored when another entry resolves. Agents with a browser-verification step therefore list the browser server under every known name: `mcp__chrome-devtools`, `mcp__chrome-devtools-isolated` and `mcp__plugin_chrome-devtools-mcp_chrome-devtools` (the chrome-devtools-mcp plugin's server); it resolves only when Chrome DevTools MCP is installed (see the `ddev` skill). Agents that work against a Craft site (builders and the debugger) also list `mcp__craft`, the name `craft-project-setup` and `craft-mcp` suggest for Craft's own MCP server; a server under another name is not visible to the pack's agents.
+
+Work in a Craft repo uses the pack's agents, or a general-purpose agent only with an explicit tool list, never an unscoped one: an unscoped agent loads every configured MCP server and connector into its context. Plugin subagents ignore `hooks`, `mcpServers`, and `permissionMode`, so none are set. See the [subagents docs](https://code.claude.com/docs/en/sub-agents) for the frontmatter fields.
 
 ## When to Use Agents
 
@@ -69,7 +71,7 @@ department relations, salary range, and a full CP edit page.
 ## craft-feature-builder
 
 **Model:** Opus (`high` effort)
-**Tools:** Read, Write, Edit, Bash, Grep, Glob, Skill, Agent, WebFetch, TodoWrite, TaskCreate, TaskUpdate, TaskList, ToolSearch, `mcp__chrome-devtools`
+**Tools:** Read, Write, Edit, Bash, Grep, Glob, Skill, Agent, WebFetch, TodoWrite, TaskCreate, TaskUpdate, TaskList, ToolSearch, `mcp__chrome-devtools`, `mcp__chrome-devtools-isolated`, `mcp__plugin_chrome-devtools-mcp_chrome-devtools`, `mcp__craft`
 **Skills preloaded:** `craftcms`, `craft-php-guidelines` (on demand: `craft-pest` before the first test, `craft-garnish` for CP JavaScript, `ddev`)
 
 Builds production-quality plugin code following project architecture. Receives implementation plans and executes them layer by layer.
@@ -150,7 +152,7 @@ Gate: ddev craft migrate/up succeeds and the JobListingServiceTest Pest filter i
 ## craft-site-builder
 
 **Model:** Opus (`high` effort)
-**Tools:** Read, Write, Edit, Bash, Grep, Glob, Skill, Agent, WebFetch, TodoWrite, TaskCreate, TaskUpdate, TaskList, ToolSearch, `mcp__chrome-devtools`
+**Tools:** Read, Write, Edit, Bash, Grep, Glob, Skill, Agent, WebFetch, TodoWrite, TaskCreate, TaskUpdate, TaskList, ToolSearch, `mcp__chrome-devtools`, `mcp__chrome-devtools-isolated`, `mcp__plugin_chrome-devtools-mcp_chrome-devtools`, `mcp__craft`
 **Skills preloaded:** `craft-site`, `craft-twig-guidelines`, `craft-content-modeling` (on demand: `craft-plugins`, `craft-cloud`, `servd`, `craft-fortrabbit`, `craft-mcp`, `ddev`)
 
 Builds site templates, content architecture, and component systems following atomic design principles. Reuses existing components and Craft's Twig helpers before writing new ones, and ends with the [checker gate](#checker-gate-builders).
@@ -200,7 +202,7 @@ topic filtering, and pagination.
 ## craft-debugger
 
 **Model:** Sonnet (`high` effort)
-**Tools:** Read, Write, Edit, Bash, Grep, Glob, Skill, WebFetch, ToolSearch, `mcp__chrome-devtools`
+**Tools:** Read, Write, Edit, Bash, Grep, Glob, Skill, WebFetch, ToolSearch, `mcp__chrome-devtools`, `mcp__chrome-devtools-isolated`, `mcp__plugin_chrome-devtools-mcp_chrome-devtools`, `mcp__craft`
 **Skills preloaded:** `craftcms`, `craft-php-guidelines`, `craft-pest` (on demand: `craft-garnish`, `craft-site`, `craft-twig-guidelines`, `ddev`, `craft-cloud`, `servd`, `craft-fortrabbit`, `craft-mcp`, `craft-plugins`)
 
 Systematic bug investigation with a hypothesis-driven approach.
@@ -243,7 +245,7 @@ in the queue log, but entries aren't being updated. Investigate.
 ## craft-code-reviewer
 
 **Model:** Sonnet (`high` effort)
-**Tools:** Read, Grep, Glob, Bash, Skill, ToolSearch, `mcp__chrome-devtools` (read-only — Bash for `git diff`/`log`/`show`/`blame` only)
+**Tools:** Read, Grep, Glob, Bash, Skill, ToolSearch, `mcp__chrome-devtools`, `mcp__chrome-devtools-isolated`, `mcp__plugin_chrome-devtools-mcp_chrome-devtools` (read-only — Bash for `git diff`/`log`/`show`/`blame` only)
 **Skills preloaded:** `craftcms`, `craft-php-guidelines` (loaded by diff type: `craft-twig-guidelines` + `craft-site` for Twig, `craft-garnish` for CP JS, `craft-pest` for tests, `craft-cloud` for Cloud projects, `craft-plugins` for named plugins)
 
 Code review with a structured findings report. Read-only -- it never modifies files.
@@ -395,6 +397,25 @@ Writes a slice's gate tests before the build, from the acceptance criteria alone
 4. **Lock.** The builder never edits those files and pastes the exit codes of `git diff --quiet <gate commit> HEAD -- <gate files>` and `git diff --quiet <gate commit> -- <gate files> && sh -c 'g=$1; shift; for f; do [ "$(git rev-parse -q --verify "$g:$f")" = "$(git hash-object --no-filters -- "$f" 2>/dev/null)" ] || exit 1; done; ! git ls-files -v -- "$@" | grep -q "^[a-zS] "' lock <gate commit> <gate files>` (working tree against the gate commit), both from the repository root. The second compares each gate file's bytes with the gate commit, so it also catches staged edits, a gate file marked skip-worktree or assume-unchanged (which hides the edit from `git diff` and `git status`), clean filters and a file deleted or untracked. A gate test it disputes is reported, not changed. The reviewers flag any change to a gate file.
 
 The lock is checked with git, not hooks: plugin subagents ignore the `hooks`, `mcpServers` and `permissionMode` frontmatter fields (https://code.claude.com/docs/en/sub-agents).
+
+## Inline MCP servers
+
+A team that wants an MCP server only for one agent can define it inline in the agent's own frontmatter, in a project agent (`.claude/agents/`) or a user agent (`~/.claude/agents/`):
+
+```yaml
+---
+name: my-browser-checker
+description: Verifies pages in a browser
+tools: Read, Bash, ToolSearch, mcp__my-browser
+mcpServers:
+  - my-browser:
+      type: stdio
+      command: npx
+      args: ["-y", "chrome-devtools-mcp@latest"]
+---
+```
+
+The server starts with the agent and stops when it ends, so it never loads in the main session. The pack's own agents are plugin agents, and plugin agents ignore `mcpServers`, so this pattern needs a project or user copy of the agent.
 
 ## Agent caps
 

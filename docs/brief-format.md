@@ -41,6 +41,8 @@ Then two more sections:
 4. Stop as soon as the gate passes. Do not add scope.
 5. Commit your work before writing the hand-back. The caller reviews the commits after the gate commit, and a dirty tree (any modified or untracked file) sends the slice back to you.
 
+6. Work in a Craft repo uses the pack's agents, or a general-purpose agent only with an explicit tool list, never an unscoped one.
+
 ## The hand-back
 
 After the work, write the hand-back file. It has exactly these five kinds of line. Each starts at the beginning of its line, in plain text, with no list marker, no bold and no code fence in the real file:

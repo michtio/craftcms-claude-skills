@@ -49,11 +49,11 @@ Clients connect to the **authorization endpoint** (`…/mcp/auth`). Settings liv
 ```bash
 ddev craft oauth/generate-keys                     # once per checkout; writes storage/oauth-*.key
 # CP → Settings → MCP → enable the authenticated server, save, commit config/project/
-claude mcp add --transport http my-site https://my-site.ddev.site/admin/mcp/auth
+claude mcp add --transport http craft https://my-site.ddev.site/admin/mcp/auth
 # in Claude Code: /mcp → authenticate → browser: CP login, pick Read only / Read and write / Full access
 ```
 
-`ddev share` hosts are rejected (403 "Invalid Host header") unless they are also a site base URL. A personal access token cannot carry MCP scopes; use OAuth or stdio. Full recipes (stdio, TLS trust, production, Cloud/Servd/fortrabbit): `references/client-setup.md`.
+`ddev share` hosts are rejected (403 "Invalid Host header") unless they are also a site base URL. A personal access token cannot carry MCP scopes; use OAuth or stdio. Name the server `craft`: the pack's agents look for that name, and a server under another name is not visible to the pack's agents. Full recipes (stdio, TLS trust, production, Cloud/Servd/fortrabbit): `references/client-setup.md`.
 
 ## Common Pitfalls (Cross-Cutting)
 

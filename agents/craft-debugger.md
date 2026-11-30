@@ -1,7 +1,7 @@
 ---
 name: craft-debugger
 description: Tracks down bugs in Craft CMS plugins and modules with hypothesis-driven investigation, a failing regression test, and the smallest root-cause fix. Use for errors, failing or flaky tests, silent queue failures, 403s, project-config drift, and CP or front-end rendering bugs.
-tools: Read, Write, Edit, Bash, Grep, Glob, Skill, WebFetch, ToolSearch, mcp__chrome-devtools
+tools: Read, Write, Edit, Bash, Grep, Glob, Skill, WebFetch, ToolSearch, mcp__chrome-devtools, mcp__chrome-devtools-isolated, mcp__plugin_chrome-devtools-mcp_chrome-devtools, mcp__craft
 model: sonnet
 effort: high
 color: orange

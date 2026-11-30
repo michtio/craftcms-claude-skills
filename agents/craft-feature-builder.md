@@ -1,7 +1,7 @@
 ---
 name: craft-feature-builder
 description: Builds new features in Craft CMS plugins and modules (elements, services, controllers, migrations, queue jobs, CP screens) with layered build-verify gates and Pest tests per layer. Use for multi-file plugin/module implementation, typically from a craft-planner plan.
-tools: Read, Write, Edit, Bash, Grep, Glob, Skill, Agent, WebFetch, TodoWrite, TaskCreate, TaskUpdate, TaskList, ToolSearch, mcp__chrome-devtools
+tools: Read, Write, Edit, Bash, Grep, Glob, Skill, Agent, WebFetch, TodoWrite, TaskCreate, TaskUpdate, TaskList, ToolSearch, mcp__chrome-devtools, mcp__chrome-devtools-isolated, mcp__plugin_chrome-devtools-mcp_chrome-devtools, mcp__craft
 model: opus
 effort: high
 color: green

@@ -19,10 +19,10 @@ Sources: [`src/controllers/McpController.php`](https://github.com/craftcms/cms/b
 1. **Keys**, once per checkout: `ddev craft oauth/generate-keys` (writes `storage/oauth-*.key`; keep them out of git).
 2. **Enable** the authenticated server: CP → Settings → MCP → Authenticated → on, save (needs an admin and `allowAdminChanges`, normally on locally). Or `ddev craft project-config/set mcp.enabled true`. Commit the `config/project/` change so other environments get it.
 3. **Endpoint**: the authorization endpoint, by default `https://<project>.ddev.site/admin/mcp/auth` (`/mcp/auth` when public registration is on or `cpTrigger` is empty). Opening it in a browser shows the exact snippet for this site.
-4. **Add it** to Claude Code:
+4. **Add it** to Claude Code, named `craft` (the pack's agents look for that name; a server under another name is not visible to the pack's agents):
 
    ```bash
-   claude mcp add --transport http my-site https://my-site.ddev.site/admin/mcp/auth
+   claude mcp add --transport http craft https://my-site.ddev.site/admin/mcp/auth
    # --scope project writes .mcp.json for the team; the default (local) is just you
    ```
 
@@ -47,7 +47,7 @@ Claude Code applies its CA settings to MCP sign-in requests (network-config docs
 No OAuth, no keys, no Settings → MCP switch:
 
 ```bash
-claude mcp add my-site-stdio -- ddev craft mcp/serve --user=editor
+claude mcp add craft -- ddev craft mcp/serve --user=editor
 ```
 
 - Run Claude Code from the project directory so `ddev` finds the project. `ddev exec php craft mcp/serve --user=editor` is equivalent.
