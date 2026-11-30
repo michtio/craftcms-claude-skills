@@ -11,7 +11,8 @@ REPO = Path(__file__).resolve().parents[2]
 
 
 def run(script, home):
-    env = {**os.environ, "HOME": str(home)}
+    env = {k: v for k, v in os.environ.items() if k != "CLAUDE_CONFIG_DIR"}
+    env["HOME"] = str(home)  # never the caller's config directory
     return subprocess.run(["bash", str(REPO / script)], env=env, capture_output=True, text=True)
 
 
@@ -44,7 +45,7 @@ class InstallerTest(unittest.TestCase):
 
     def test_install_prints_a_valid_hook_snippet(self):
         out = run("install.sh", self.home).stdout
-        snippet = out.split("merge this into ~/.claude/settings.json:", 1)[1].split("\nDone.", 1)[0]
+        snippet = out.split("/settings.json:", 1)[1].split("\nDone.", 1)[0]
         hook = json.loads(snippet)["hooks"]["SessionStart"][0]
         self.assertEqual(hook["matcher"], "startup|resume|clear|compact")
         command = hook["hooks"][0]["command"]
