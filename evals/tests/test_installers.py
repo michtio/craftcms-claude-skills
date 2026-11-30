@@ -11,7 +11,8 @@ REPO = Path(__file__).resolve().parents[2]
 
 
 def run(script, home):
-    env = {**os.environ, "HOME": str(home)}
+    env = {k: v for k, v in os.environ.items() if k != "CLAUDE_CONFIG_DIR"}
+    env["HOME"] = str(home)  # never the caller's config directory
     return subprocess.run(["bash", str(REPO / script)], env=env, capture_output=True, text=True)
 
 

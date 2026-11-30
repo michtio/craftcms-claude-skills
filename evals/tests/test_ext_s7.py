@@ -560,7 +560,7 @@ class InstallMessageTest(unittest.TestCase):
             home = Path(tmp)
             (home / ".claude/skills").mkdir(parents=True)
             (home / ".claude/agents").mkdir(parents=True)
-            r = subprocess.run(["bash", str(INSTALL)], env={**os.environ, "HOME": str(home)},
+            r = subprocess.run(["bash", str(INSTALL)], env={**{k: v for k, v in os.environ.items() if k != "CLAUDE_CONFIG_DIR"}, "HOME": str(home)},
                                capture_output=True, text=True, timeout=60)
         self.assertEqual(r.returncode, 0, r.stderr)
         out = re.sub(r"\x1b\[[0-9;]*m", "", r.stdout)
