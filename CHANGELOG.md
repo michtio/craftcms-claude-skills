@@ -8,6 +8,8 @@
 
 ### Changed
 
+- **Agents see only their own MCP servers** -- the pack's agents previously saw no browser server unless it was named exactly `chrome-devtools`, because Claude Code matches a `tools` entry to one exact server name (a prefix such as `mcp__chrome-devtools*` matches nothing; probed). The browser agents (`craft-feature-builder`, `craft-site-builder`, `craft-debugger`, `craft-code-reviewer`) now list `mcp__chrome-devtools`, `mcp__chrome-devtools-isolated` and `mcp__plugin_chrome-devtools-mcp_chrome-devtools`; the builders and the debugger also list `mcp__craft`. The planner, deep reviewer, review checker and gate writer list no MCP server. `craft-mcp` and `craft-project-setup` now suggest naming Craft's server `craft` and say a server under another name is not visible to the pack's agents.
+- **Scoped-agent run rule** -- `docs/agents.md` and `docs/brief-format.md` say work in a Craft repo uses the pack's agents, or a general-purpose agent only with an explicit tool list, never an unscoped one. `docs/agents.md` gains an "Inline MCP servers" section: define a server in a project or user agent with `mcpServers` so it never loads in the main session (plugin agents ignore it).
 - **Shared settings writer** -- `scripts/marketplace_autoupdate.py` and `scripts/skills_inventory.py` now share the merge, backup, atomic write and concurrent-change refusal in `scripts/settings_io.py`. A backup name that already exists gets a numeric suffix instead of being overwritten.
 
 ## 1.33.0 -- 2026-11-30

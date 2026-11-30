@@ -62,7 +62,7 @@ Also check `composer.json` `scripts` section for `check-cs`, `phpstan`, `test`, 
 - Check `.claude.json` for existing MCP configuration
 - If not present, ask: "Would you like to install Chrome DevTools MCP for browser debugging? Enables inspecting CP templates, front-end pages, console errors, and visual testing."
 - If yes: run `claude mcp add chrome-devtools -- npx chrome-devtools-mcp@latest` and note session restart is needed
-- [5.12+] On Craft 5.12+ projects, optionally offer connecting Claude Code to Craft's own MCP server (off by default, enabled in Settings → MCP). Don't write setup steps into the generated config; point at the `craft-mcp` skill.
+- [5.12+] On Craft 5.12+ projects, optionally offer connecting Claude Code to Craft's own MCP server (off by default, enabled in Settings → MCP). Don't write setup steps into the generated config; point at the `craft-mcp` skill. Suggest naming it `craft`, for example `claude mcp add --transport http craft <endpoint>` (with the user's approval): the pack's agents look for that name, and a server under another name is not visible to the pack's agents. The same holds for the browser server: the agents know `chrome-devtools`, `chrome-devtools-isolated` and the plugin's own name, so a browser server named anything else is not visible to the pack's agents.
 
 From these signals, determine the project type:
 

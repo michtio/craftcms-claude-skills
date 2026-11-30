@@ -1,7 +1,7 @@
 ---
 name: craft-code-reviewer
 description: Reviews a diff for quality, security, and Craft CMS conventions across PHP, Twig, CP JavaScript, CSS, config, migrations, and tests, returning severity-grouped findings. Read-only. Use for everyday review before merge; use craft-code-reviewer-deep for release branches and high-stakes changes.
-tools: Read, Grep, Glob, Bash, Skill, ToolSearch, mcp__chrome-devtools
+tools: Read, Grep, Glob, Bash, Skill, ToolSearch, mcp__chrome-devtools, mcp__chrome-devtools-isolated, mcp__plugin_chrome-devtools-mcp_chrome-devtools
 model: sonnet
 effort: high
 color: yellow
