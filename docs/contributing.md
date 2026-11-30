@@ -175,7 +175,7 @@ Before running it, write the CHANGELOG entry under a heading of the exact form `
 The script only edits files -- it does not commit, tag, or push. Review the diff, then:
 
 ```bash
-git add .claude-plugin/ CHANGELOG.md
+git add .claude-plugin/ CHANGELOG.md skills/craft-project-setup/references/attribution-and-upgrades.md
 git commit -m "chore(release): v1.19.0"
 git tag -a v1.19.0 -m "v1.19.0"
 git push origin main v1.19.0
