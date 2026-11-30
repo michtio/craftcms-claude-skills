@@ -8,8 +8,6 @@
 - **Builder command check** -- before the yes, `scripts/builders_check.py` skips any builder whose name is not `^[A-Za-z0-9._-]{1,64}$`, whose command is empty or holds a character that can hide what it runs (a right-to-left override, a zero-width or control character, a line or paragraph separator), whose timeout is not a number above 0, or whose name an earlier builder already has. Each skipped builder is named in the report with its reason.
 - **`run_builder.py --builders <file> --name <name> --cwd <clone>`** -- the gated build runs a builder by name from the run file `builder_trust.py check` wrote, so its command and timeout are never retyped from the profile into a shell line. An unknown name or a mixed call exits 64 and runs nothing. Before each builder the run file is rebuilt from the checked list.
 
-## 1.32.2 -- unreleased
-
 ### Fixed
 
 - **Manual install leaves no broken links** -- `install.sh` and `uninstall.sh` now remove links in `~/.claude/skills` and `~/.claude/agents` that point into the pack but whose skill or agent is gone (such as the removed `craft-simplifier` agent). Links pointing elsewhere are never touched.
