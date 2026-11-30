@@ -223,10 +223,10 @@ echo "  python3 evals/release_evals.py"
 echo "  python3 evals/scenario_check.py                   # when a listing changed: the real-life routing scenarios"
 echo
 echo "Done. Review the diff:"
-echo "  git diff -- .claude-plugin/ CHANGELOG.md"
+echo "  git diff -- .claude-plugin/ CHANGELOG.md skills/craft-project-setup/references/attribution-and-upgrades.md"
 echo
 echo "Then commit, tag, push (on branch ${CURRENT_BRANCH}):"
-echo "  git add .claude-plugin/ CHANGELOG.md"
+echo "  git add .claude-plugin/ CHANGELOG.md skills/craft-project-setup/references/attribution-and-upgrades.md"
 echo "  git commit -m 'chore(release): v$VERSION'"
 echo "  git tag -a v$VERSION -m 'v$VERSION'"
 echo "  git push origin ${CURRENT_BRANCH} v$VERSION"
