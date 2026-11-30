@@ -30,7 +30,7 @@ Every git command you run in the real repository during this procedure adds `-c 
    ```
 
    Note the `snapshot folder:` and `snapshot digest:` lines it prints in your own notes, never in a file: the builder runs as you and could rewrite the snapshot folder, and the digest is what proves the saved copies are yours. The script finds the git folders the way git does (a `.git` file's gitdir line, a `commondir` file) and fixes those paths in the manifest. Exit 2 when `.git` is a symlink: the project cannot use this procedure until `.git` is a real folder; build with `craft-feature-builder` (section 8) and say why.
-4. **Run the builder in the clone:** `run_builder.py --cwd <clone>` with `<work>/brief-<name>.md` (SKILL.md section 4).
+4. **Run the builder in the clone:** `run_builder.py --builders <work>/run.json --name <name> --cwd <clone>` with `<work>/brief-<name>.md` (SKILL.md section 4): the command and the timeout come from the run file, never from the profile or a retyped line.
 5. **Guard check, after every exit and before any git command.** Whatever the exit code, including 3 and a timeout, compare by reading files before you run git in the real repository:
 
    ```
@@ -97,6 +97,10 @@ The script uses git plumbing only (no checkout, hook, filter, textconv, external
 - a gate file's blob differs from the gate commit or is missing under its exact name.
 
 Its gate-file comparison is the committed lock check, done on the side ref before anything is merged.
+
+## Residual risks
+
+- `<work>/builders.json` and `<work>/run.json` live in the work folder, outside the project, so the guard (step 5) does not cover them, and a builder runs as you and could edit them. Rerunning `builder_trust.py check --builders <work>/builders.json --out <work>/run.json --unattended` before each builder (SKILL.md section 4, reset step 4) rebuilds the run file from the checked list, and `check` still matches every builder against the trust file and the repository file hashes, so an edited command runs only when it is already trusted. An edit to `<work>/builders.json` itself (a builder or its `project_root`) is not detected, so keep the work folder private to the run; `run_builder.py` refuses a name the run file does not hold and always runs in `--cwd <clone>`.
 
 ## Report additions
 
