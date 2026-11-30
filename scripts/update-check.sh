@@ -77,15 +77,27 @@ main() {
     case $checked in
         '' | *[!0-9]*) checked=0 ;;
     esac
+    # A value this long is corrupt and would overflow the shell arithmetic.
+    [ ${#checked} -gt 12 ] && checked=0
     age=$((now - checked))
     ttl=$ONE_DAY
     is_version "$latest" || ttl=$ONE_HOUR
     if [ "$age" -lt 0 ] || [ "$age" -ge "$ttl" ]; then
         # Record the attempt even when it fails, so a failure costs one request an hour.
-        latest=$(fetch_latest "${CRAFTCMS_SKILLS_UPDATE_URL:-$DEFAULT_URL}")
-        is_version "$latest" || latest=""
+        fresh=$(fetch_latest "${CRAFTCMS_SKILLS_UPDATE_URL:-$DEFAULT_URL}")
+        stamp=$now
+        if is_version "$fresh"; then
+            latest=$fresh
+        else
+            # Failed: keep the cached good version, and back-date the stamp so it is retried in an hour.
+            if is_version "$latest"; then
+                stamp=$((now - ONE_DAY + ONE_HOUR))
+            else
+                latest=""
+            fi
+        fi
         tmp="$cache.$$"
-        printf '%s\n%s\n' "$now" "$latest" >"$tmp" && mv -f "$tmp" "$cache"
+        printf '%s\n%s\n' "$stamp" "$latest" >"$tmp" && mv -f "$tmp" "$cache"
         rm -f "$tmp"
     fi
 

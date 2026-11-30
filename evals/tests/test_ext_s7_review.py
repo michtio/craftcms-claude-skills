@@ -54,7 +54,7 @@ class UpdateCheckCache(unittest.TestCase):
         self.cache.write_text(re.sub(r"\b1\d{9}\b", lambda m: str(int(m.group(0)) - seconds), t, count=1))
 
     def test_huge_checked_value_does_not_break_the_shell(self):
-        self.cache.write_text("9999999999999999999\n1.1.0\n")
+        self.cache.write_text("9999999999999999999\n")
         result = self.run_check(closed_port_url(), shell=shutil.which("dash") or "sh")
         self.assertEqual(result.returncode, 0, f"exit {result.returncode}: {result.stderr}")
         self.assertEqual(result.stdout, "")
@@ -124,13 +124,15 @@ class AutoUpdateScript(unittest.TestCase):
         raw = b'{"theme": "dark"}\n'
         self.settings.write_bytes(raw)
         self.hook(
-            "import os\n_r = os.replace\n"
-            "def replace(src, dst, *a, **k):\n"
-            "    if str(dst).endswith('settings.json'):\n"
-            "        with open(dst, 'ab') as f:\n"
+            f"import os\n_f = os.fsync\nDONE = []\nP = {str(self.settings)!r}\n"
+            "def fsync(fd):\n"
+            "    r = _f(fd)\n"
+            "    if not DONE:\n"
+            "        DONE.append(1)\n"
+            "        with open(P, 'ab') as f:\n"
             "            f.write(b' ')\n"
-            "    return _r(src, dst, *a, **k)\n"
-            "os.replace = replace\n")
+            "    return r\n"
+            "os.fsync = fsync\n")
         result = self.run_script()
         self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
         self.assertEqual(self.settings.read_bytes(), raw + b" ", "the concurrent change was overwritten")
