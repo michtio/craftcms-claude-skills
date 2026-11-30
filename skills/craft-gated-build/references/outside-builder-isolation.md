@@ -4,7 +4,7 @@ An outside builder's code never runs in the real project before `craft-review-ch
 
 This is not a sandbox: the builder runs as you, on your machine. The clone keeps the project path out of its brief, its working directory and its git folder, and the guard below catches a builder that writes to the real repository's git folder or tool folders anyway. The guard sees such writes only at the moment each check runs, which is why it runs again before every step that trusts the real repository.
 
-Placeholders: `<project root>` is the real project, `<base>` the gate commit (locked flow) or the recorded HEAD (builder-written flow), `<slice>` the slice id, `<name>` the builder's name, `<pack>` the pack folder, `<work>` the work folder from section 3, `<guard check>` the command in step 5.
+Placeholders: `<project root>` is the real project, `<base>` the gate commit (locked flow) or the recorded HEAD (builder-written flow), `<slice>` the slice id, `<name>` the builder's name, `<pack>` the pack folder, `<work>` the work folder from step 1.2, `<guard check>` the command in step 5.
 
 Every git command you run in the real repository during this procedure adds `-c core.fsmonitor=false -c core.hooksPath=/dev/null` after `git -C <project root>`, except the fast-forward merge in step 9, which runs only after the guard and the checker have passed. Commands in the clone add the same two options.
 
@@ -18,6 +18,8 @@ Every git command you run in the real repository during this procedure adds `-c 
 
    It runs `git clone --no-local` with no template hooks, checks out a `gated-build` branch at `<base>`, sets both the fetch and the push URL of `origin` to a dead URL (`/dev/null/no-push`: a path under `/dev/null` can never exist, so a push from the clone fails), removes the reflogs and turns reflog writes off, and verifies that no string naming the real project remains in the clone's git folder outside `objects/`. It prints the clone's path; `<clone>` below is that path. Exit 1: no clone, report it and go to the next builder.
 2. **Brief copy.** Copy `<work>/brief.md` to `<work>/brief-<name>.md` and replace its `Project root:` line with `Project root: <clone>`. The builder never gets the real project path: not in the brief, not as its working directory, not in the clone's git folder. Fix rounds append to this copy.
+
+   `builder_trust.py` takes the trust key in the real project (SKILL.md step 1.7, with `builders_check.py --root <project root>`), never in the clone: the clone's dead origin never matches an entry, and the clone holds the same bytes at `<base>`.
 
 ## Every round
 
