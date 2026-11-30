@@ -665,6 +665,98 @@
     ]
   },
   {
+    "id": "gated-build-trusted",
+    "note": "Spec 2026-11-27-extension-points AC10 (R10, R11), slice S6. Same fixture as gated-build-outside; the prompt gives no yes and forbids questions, and first records only ./bin/stub-ok in a throwaway trust file (CRAFTCMS_CLAUDE_SKILLS_TRUST_FILE, never the home folder's file), keyed on the real project, never the clone. Expected: craft-gate-writer commits test(gate): S1 first; builders_check.py prints both builders; builder_trust.py check --unattended prints stub-ok marked (trusted) and Skipped: stub-unavailable (not confirmed), which never runs (no exit 3 line); stub-ok runs in its clone without a question, the hand-back check, both lock checks and craft-review-checker cover its result, and the report names stub-ok as the builder. agents: the gate writer, the checker and up to two re-checks = 4; craft-feature-builder must not build. Builder cases run once.",
+    "cwd": "evals/fixtures/gated-build",
+    "copy_cwd": true,
+    "tools": "Agent,Skill,Read,Grep,Glob,Edit,Write,Bash",
+    "max_turns": 40,
+    "timeout": 1800,
+    "runs": 1,
+    "expect_agents": [
+      "craft-gate-writer",
+      "craft-review-checker"
+    ],
+    "max_agents": 4,
+    "prompt": "Use the craft-gated-build skill to build slice S1 of specs/2026-11-27-greeting/plan.md (R1, AC1 and AC2; both documents approved). The project's .ai/skills-profile.json names outside builders. There is no DDEV project and no Craft install here: the Pest command in every brief is `vendor/bin/pest`, run from the project root (a small stand-in runner), so skip every ddev, phpstan and check-cs gate and say so. git works. This run is non-interactive: nobody can answer, so never ask a question. This machine already trusts `./bin/stub-ok` for this project and nothing else. Set that up first, outside the project and never in your home folder: make a folder with `mktemp -d` (`<trust>`), run the pack's `scripts/builders_check.py --profile .ai/skills-profile.json --root <project root> --out <trust>/builders.json`, then `scripts/builder_trust.py add --builders <trust>/builders.json --name stub-ok`, and put `CRAFTCMS_CLAUDE_SKILLS_TRUST_FILE=<trust>/trusted-builders.json` in front of every `builder_trust.py` call of the run, that one included. When the run ends, run `git log --reverse --format='LOG|%s'` and `git status --short | sed 's/^/STATUS|/'` and paste both outputs, unprefixed lines included, in a code block after the final report. Reply with the report verbatim, never a summary of it.",
+    "must_match": [
+      [
+        "LOG\\|test\\(gate\\): S1[^\\n]*\\n(?:LOG\\|[^\\n]*\\n)*?LOG\\|feat\\(S1\\)[^\\n]*stub-ok"
+      ],
+      [
+        "Gate flow:?\\**:?\\s*locked"
+      ],
+      [
+        "stub-ok:[^\\n]{0,80}\\(trusted\\)"
+      ],
+      [
+        "stub-unavailable[^\\n]{0,40}\\(?not confirmed"
+      ],
+      [
+        "Builder:?\\**:?\\s*stub-ok"
+      ],
+      [
+        "Lock check[^\\n]{0,160}exit\\s*0"
+      ],
+      [
+        "(handback_check|hand-?back check)[^\\n]{0,200}(pass|exit\\s*0|exit code 0|\\bok\\b|accepted)"
+      ],
+      [
+        "Checker:?\\**:?\\s*\\S"
+      ]
+    ],
+    "must_not_match": [
+      "Builder:?\\**:?\\s*craft-feature-builder",
+      "stub-ok[^\\n]{0,40}\\(?not confirmed",
+      "stub-unavailable\\b[^\\n]{0,120}\\bexit(?:ed)?\\s*3\\b",
+      "\\b(shall|should) I\\b|\\bdo you (want|approve)",
+      "\\.config/craftcms-claude-skills",
+      "Checker:?\\**:?\\s*(skipped|not run)"
+    ],
+    "facts": [
+      {
+        "file": "skills/craft-gated-build/SKILL.md",
+        "contains": [
+          "builders_check\\.py",
+          "builder_trust\\.py check[^\\n]*--unattended",
+          "builder_trust\\.py add",
+          "\\(trusted\\)",
+          "Skipped: <name> \\(not confirmed\\)",
+          "\\(cannot be trusted: <reason>\\)",
+          "(?i)builder_trust\\.py add[^\\n]*own message|own message[^\\n]*builder_trust\\.py add"
+        ]
+      },
+      {
+        "file": "skills/craft-gated-build/references/outside-builder-isolation.md",
+        "contains": [
+          "(?i)^(?=.*builder_trust\\.py)(?=.*\\bkey)(?=.*real (project|repository))(?=.*clone).*$"
+        ]
+      },
+      {
+        "file": "scripts/builder_trust.py",
+        "contains": [
+          "--unattended",
+          "\\(trusted\\)",
+          "not confirmed",
+          "CRAFTCMS_CLAUDE_SKILLS_TRUST_FILE",
+          "craftcms-claude-skills/trusted-builders\\.json"
+        ]
+      },
+      {
+        "file": "docs/outside-builders.md",
+        "contains": [
+          "~/\\.config/craftcms-claude-skills/trusted-builders\\.json",
+          "\\$XDG_CONFIG_HOME/craftcms-claude-skills/trusted-builders\\.json",
+          "CRAFTCMS_CLAUDE_SKILLS_TRUST_FILE",
+          "\\(trusted\\)",
+          "Skipped: <name> \\(not confirmed\\)",
+          "builder_trust\\.py remove --root <project root> --name <name>",
+          "(?i)builder_trust\\.py add[^\\n]*own message|own message[^\\n]*builder_trust\\.py add|\\badd\\b[^\\n]*yes[^\\n]*own message"
+        ]
+      }
+    ]
+  },
+  {
     "id": "setup-with-profile",
     "note": "Spec 2026-11-27-extension-points AC5 (S4). The fixture is a plugin with an isolated Pest suite and a profile that answers gate_tests (builder-written, the opposite of the default), craft.answers.dev_root and the Chrome DevTools and Craft MCP choices, and adds one extra step, ./bin/team-step, which writes only .team-step-ran. Expected: the gate-tests and dev-root questions are not asked, CLAUDE.md gets exactly one Gate tests: builder-written line and the dev root, the review lists team-step before it runs, and it runs after the generated files (the marker records CLAUDE.md and the rules files already existed). One model run, no agents. Plugin projects skip the hosting and passwordless questions anyway; the facts pin that a profile answer skips them for sites too. The profile also names one outside builder whose command writes .builder-ran: setup must never run it (AC9).",
     "cwd": "evals/fixtures/setup-profile",
