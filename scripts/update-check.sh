@@ -6,8 +6,9 @@
 # prints one JSON object for Claude Code: a systemMessage for the user and the
 # same line as additionalContext for Claude. Otherwise prints nothing.
 #
-# - At most one request a day: the check time and the latest version are
-#   cached in ${CLAUDE_PLUGIN_DATA}; within the day the cached version is used.
+# - At most one request a day after a successful lookup, and one an hour after
+#   a failed one: the check time and the latest version are cached in
+#   ${CLAUDE_PLUGIN_DATA}; until then the cached version is used.
 # - curl with a 3 second limit, or nothing when curl is absent.
 # - Sends a plain GET with no project path, user name or home path.
 # - No request at all when CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC,
@@ -19,6 +20,7 @@
 DEFAULT_URL="https://api.github.com/repos/michtio/craftcms-claude-skills/releases/latest"
 UPDATE_COMMAND="claude plugin update craftcms-claude-skills@craftcms-claude-skills"
 ONE_DAY=86400
+ONE_HOUR=3600
 
 # is_version VALUE: digits separated by dots.
 is_version() {
@@ -76,8 +78,10 @@ main() {
         '' | *[!0-9]*) checked=0 ;;
     esac
     age=$((now - checked))
-    if [ "$age" -lt 0 ] || [ "$age" -ge "$ONE_DAY" ]; then
-        # Record the attempt even when it fails, so a failure costs one request a day.
+    ttl=$ONE_DAY
+    is_version "$latest" || ttl=$ONE_HOUR
+    if [ "$age" -lt 0 ] || [ "$age" -ge "$ttl" ]; then
+        # Record the attempt even when it fails, so a failure costs one request an hour.
         latest=$(fetch_latest "${CRAFTCMS_SKILLS_UPDATE_URL:-$DEFAULT_URL}")
         is_version "$latest" || latest=""
         tmp="$cache.$$"

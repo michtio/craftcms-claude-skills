@@ -2,14 +2,16 @@
 #
 # Craft CMS Claude Skills installer
 #
-# Symlinks skills and agents into ~/.claude/ without overwriting existing files.
+# For working on the pack: symlinks this clone's skills and agents into
+# $CLAUDE_CONFIG_DIR (default ~/.claude/) without overwriting existing files,
+# so edits in the clone apply at once. Users install the plugin instead.
 # Run from the repository root: bash install.sh
 #
 
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-CLAUDE_DIR="${HOME}/.claude"
+CLAUDE_DIR="${CLAUDE_CONFIG_DIR:-${HOME}/.claude}"
 SKILLS_DIR="${CLAUDE_DIR}/skills"
 AGENTS_DIR="${CLAUDE_DIR}/agents"
 
@@ -110,7 +112,7 @@ echo -e "  ${YELLOW}Skipped:${NC} ${skipped}"
 echo ""
 
 if [ ${skipped} -gt 0 ]; then
-    echo "Skipped items already exist in ~/.claude/. To force reinstall,"
+    echo "Skipped items already exist in ${CLAUDE_DIR}/. To force reinstall,"
     echo "run uninstall.sh first, then install.sh again."
     echo ""
 fi
@@ -121,13 +123,13 @@ echo ""
 echo "Reference CLAUDE.md available at:"
 echo "  ${SCRIPT_DIR}/reference/CLAUDE.md"
 echo ""
-echo "Updating a manual install: run 'git pull' in ${SCRIPT_DIR}, then rerun install.sh."
+echo "Linked into ${CLAUDE_DIR}. Updating a manual install: run 'git pull' in ${SCRIPT_DIR}, then rerun install.sh."
 echo "A manual install gets no update notice (the plugin install shows one at session start);"
 echo "watch https://github.com/michtio/craftcms-claude-skills/releases for new versions."
 echo ""
 echo "Session-start hook (the plugin install adds it; a manual install does not):"
 echo "it prints the project's Craft version at session start and after compaction."
-echo "To add it, merge this into ~/.claude/settings.json:"
+echo "To add it, merge this into ${CLAUDE_DIR}/settings.json:"
 echo ""
 cat <<HOOK
 {

@@ -23,13 +23,9 @@ If this project saves you time, consider supporting its development:
 
 # Or via Vercel Skills CLI
 npx skills add michtio/craftcms-claude-skills --all
-
-# Or clone manually
-git clone https://github.com/michtio/craftcms-claude-skills.git ~/.claude/craftcms-claude-skills
-cd ~/.claude/craftcms-claude-skills && bash install.sh
 ```
 
-The manual install links the skills and agents. It does not add the session-start hook that prints the project's Craft version (the plugin install does); `install.sh` prints the snippet to merge into `~/.claude/settings.json`. Rerunning `install.sh` or `uninstall.sh` also removes links to skills and agents the pack no longer has.
+To work on the pack itself, see [Working on the pack](#working-on-the-pack).
 
 ### 2. Set Up Your Project
 
@@ -56,8 +52,20 @@ Claude loads the right skills, follows Craft conventions, and uses the correct f
 How you update depends on how you installed:
 
 - **Plugin** -- third-party marketplaces do not auto-update by default. Turn auto-update on under `/plugin` > Marketplaces > craftcms-claude-skills (`craft-project-setup` offers to do it for you), or update by hand with `claude plugin update craftcms-claude-skills@craftcms-claude-skills`. When a newer release exists, a one-line notice at session start names both versions and that command. The check makes at most one request a day to the GitHub releases API, sends no project or user data, gives up after 3 seconds and stays silent on any failure. It does not run when `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC`, `DISABLE_UPDATES` or `DISABLE_AUTOUPDATER` is set.
-- **Manual clone** -- update with `git pull` in the clone, then rerun `bash install.sh` to link any new skills or agents. There is no update notice: it comes from a plugin hook, and a manual install gets only the hooks you merge into `~/.claude/settings.json` yourself (`install.sh` prints the Craft version hook; the update notice is written for the plugin, so it is not offered). Watch the [GitHub releases](https://github.com/michtio/craftcms-claude-skills/releases) instead.
-- **`npx skills`** -- update by running `npx skills add michtio/craftcms-claude-skills --all` again. This route installs skills only: no hooks, so no update notice and no Craft version line at session start.
+- **`npx skills`** -- `npx skills check` lists available updates and `npx skills update` installs them. Skills that are new in a release need `npx skills add michtio/craftcms-claude-skills --all` again. This route installs skills only: no hooks, so no update notice and no Craft version line at session start.
+
+A manual clone is for working on the pack, not for using it: update it with `git pull`. It gets no update notice, since that comes from a plugin hook. See [Working on the pack](#working-on-the-pack).
+
+## Working on the pack
+
+Clone the repository anywhere and link your working copy:
+
+```bash
+git clone https://github.com/michtio/craftcms-claude-skills.git
+cd craftcms-claude-skills && bash install.sh
+```
+
+`install.sh` symlinks the skills and agents into `$CLAUDE_CONFIG_DIR` (default `~/.claude`), so edits in the clone apply at once. Uninstall the plugin first, or the same skills load twice. Update the clone with `git pull` and rerun `install.sh`; there is no update notice, since it comes from a plugin hook. `install.sh` prints the session-start hook that shows the project's Craft version, to merge into your `settings.json` yourself. Rerunning `install.sh` or `uninstall.sh` also removes links to skills and agents the pack no longer has.
 
 ## Example Prompts
 

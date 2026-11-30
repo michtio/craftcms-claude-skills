@@ -18,7 +18,7 @@ The plugin system handles versioning and updates automatically.
 /plugin install craftcms-claude-skills@craftcms-claude-skills
 ```
 
-After installation, skills are available in every Claude Code session. Updates arrive via `/plugin update`.
+After installation, skills are available in every Claude Code session. Third-party marketplaces do not auto-update by default: turn it on under `/plugin` > Marketplaces (`craft-project-setup` offers to), or run `claude plugin update craftcms-claude-skills@craftcms-claude-skills`. See "Staying up to date" in the README.
 
 ### Vercel Skills CLI
 
@@ -28,18 +28,11 @@ If you use the Vercel Skills CLI for managing skills across projects:
 npx skills add michtio/craftcms-claude-skills --all
 ```
 
-This installs all 16 skills and 8 agents. You can also install individual skills by name if you only need a subset.
+This installs all 16 skills and 8 agents. You can also install individual skills by name if you only need a subset. Update with `npx skills check` and `npx skills update`.
 
-### Manual (git clone)
+### Working on the pack (git clone)
 
-For contributors or anyone who wants to inspect the source:
-
-```bash
-git clone https://github.com/michtio/craftcms-claude-skills.git ~/.claude/craftcms-claude-skills
-cd ~/.claude/craftcms-claude-skills && bash install.sh
-```
-
-The install script symlinks skill and agent definitions into the correct directories. Run it again after pulling updates.
+A clone is for working on the pack, not for using it. Clone it anywhere and run `bash install.sh`: it symlinks the skills and agents into `$CLAUDE_CONFIG_DIR` (default `~/.claude`), so edits apply at once. Uninstall the plugin first, or the same skills load twice. Update with `git pull` and rerun `install.sh`; there is no update notice.
 
 ## Project Setup
 

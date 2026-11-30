@@ -42,6 +42,7 @@ def write_atomic(path: Path, data: bytes) -> None:
 def main() -> int:
     conf = os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude"
     path = Path(os.environ.get("CRAFTCMS_SKILLS_SETTINGS_FILE") or Path(conf) / "settings.json")
+    path = Path(os.path.realpath(path))  # write through a symlinked settings.json, never replace the link
     raw = path.read_bytes() if path.exists() else None
     try:
         settings = json.loads(raw) if raw is not None else {}
