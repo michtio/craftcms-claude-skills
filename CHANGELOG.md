@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.32.0 -- 2026-11-27
+## 1.32.0 -- 2026-11-30
 
 Outside builders (a local AI, a script) can build a slice under the pack's gates, and a team tool can answer the setup questions ahead of time. Both are driven by one optional file, `.ai/skills-profile.json`. Without it, nothing changes. The locked gate tests from 1.31.0 also get a stricter lock check.
 
