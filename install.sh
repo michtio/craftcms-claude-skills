@@ -144,4 +144,8 @@ cat <<HOOK
 }
 HOOK
 echo ""
+echo "Updating a manual install: run 'git pull' in ${SCRIPT_DIR}, then rerun install.sh."
+echo "A manual install gets no update notice (the plugin install shows one at session start);"
+echo "watch https://github.com/michtio/craftcms-claude-skills/releases for new versions."
+echo ""
 echo "Done."
