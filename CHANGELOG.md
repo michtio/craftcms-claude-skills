@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.32.1 -- unreleased
+
+### Fixed
+
+- **Outside builders can no longer change the test configuration** -- `scripts/sideref_check.py` now refuses a side ref that adds, changes or deletes `phpunit.xml`, `phpunit.xml.dist`, `phpunit.dist.xml`, `tests/Pest.php`, `tests/TestCase.php`, `tests/bootstrap.php`, `tests/_bootstrap.php`, `config/db.php`, `.env` or any `.env.*` except `.env.example`, at any depth, as well as any bootstrap file the gate commit's phpunit files name outside `vendor/`. In 1.32.0 a builder could drop the `CRAFT_DB_DATABASE` pin, and the gate rerun in the real project would then run against the development database. Only the gate writer changes these files.
+
 ## 1.32.0 -- 2026-11-30
 
 Outside builders (a local AI, a script) can build a slice under the pack's gates, and a team tool can answer the setup questions ahead of time. Both are driven by one optional file, `.ai/skills-profile.json`. Without it, nothing changes. The locked gate tests from 1.31.0 also get a stricter lock check.

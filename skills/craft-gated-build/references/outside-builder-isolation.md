@@ -90,6 +90,7 @@ The script uses git plumbing only (no checkout, hook, filter, textconv, external
 
 - the side ref does not descend from `<base>`;
 - it touches a protected path. At the top level: any `.git*` name, `.github/`, `.husky/`, `.vscode/`, `.idea/`, `.mcp.json`, `.envrc`, `.lfsconfig`, `.pre-commit-config.yaml`, `captainhook.json`, `grumphp.yml` (and `.dist`), `lefthook.yml` or `lefthook.yaml` (also with a leading dot and as `lefthook-local`), the mise files (`mise.toml`, `.mise.toml`, `mise.local.toml`, `.mise.local.toml`, `.config/mise.toml`, `.config/mise.local.toml`, `.config/mise/`) and `.tool-versions`. At any depth: `CLAUDE.md`, `CLAUDE.local.md`, `AGENTS.md`, `.gitattributes`, `.gitmodules`, and the folders `.git/`, `.claude/`, `.vibe/` and `.ddev/`. And anything under the real repository's `core.hooksPath` folder, read with `git config --file` and no includes. Names compare case-insensitively;
+- it changes the test configuration, at any depth: `phpunit.xml`, `phpunit.xml.dist`, `phpunit.dist.xml`, `tests/Pest.php`, `tests/TestCase.php`, `tests/bootstrap.php`, `tests/_bootstrap.php`, `config/db.php`, `.env` and any `.env.*` except `.env.example`, and any bootstrap file the gate commit's phpunit files name outside `vendor/`. These decide which database the gate runs against; only the gate writer changes them;
 - it adds or changes a symlink (mode 120000) or gitlink (mode 160000);
 - a gate file's blob differs from the gate commit or is missing under its exact name.
 

@@ -30,6 +30,10 @@ It fails, naming each path and the reason, when:
     core.hooksPath is set in any config git reads (`git rev-parse --git-path hooks`,
     the one call made without the hooksPath override) (names compared case-insensitively, as a
     case-insensitive filesystem would open them);
+  - it changes the test configuration, at any depth: phpunit.xml(.dist),
+    phpunit.dist.xml, tests/Pest.php, tests/TestCase.php, tests/bootstrap.php,
+    tests/_bootstrap.php, config/db.php, .env and any .env.* but .env.example, and
+    any bootstrap file the gate commit's phpunit files name outside vendor/;
   - it adds or changes an entry with mode 120000 (symlink) or 160000 (gitlink);
   - a gate file's blob or mode differs from the gate commit, or the file is
     missing under its exact name (a case-only rename counts as missing).
@@ -43,6 +47,8 @@ error. Standard library only; needs git 2.31 or later.
 """
 
 import os
+import posixpath
+import re
 import subprocess
 import sys
 
@@ -57,6 +63,11 @@ TOP_PATHS = {".config/mise.toml", ".config/mise.local.toml"}
 TOP_PATH_DIRS = {".config/mise"}
 ANY_DEPTH_FILES = {"claude.md", "claude.local.md", "agents.md", ".gitattributes", ".gitmodules"}
 ANY_DEPTH_DIRS = {".git", ".claude", ".vibe", ".ddev"}
+# Files that decide which database and which setup the gate runs against.
+TEST_CONFIG_FILES = {"phpunit.xml", "phpunit.xml.dist", "phpunit.dist.xml"}
+TEST_CONFIG_TAILS = {("tests", "pest.php"), ("tests", "testcase.php"), ("tests", "bootstrap.php"),
+                     ("tests", "_bootstrap.php"), ("config", "db.php")}
+BOOTSTRAP_RE = re.compile(rb'\bbootstrap\s*=\s*["\']([^"\']+)["\']')
 
 
 class GitError(Exception):
@@ -138,6 +149,32 @@ def protected(path, hooks=None):
     return None
 
 
+def test_config(path, bootstraps=()):
+    """The reason a path is part of the test configuration, or None."""
+    low = path.casefold().split("/")
+    name = low[-1]
+    if (name in TEST_CONFIG_FILES or name == ".env" or (name.startswith(".env.") and name != ".env.example")
+            or tuple(low[-2:]) in TEST_CONFIG_TAILS or path.casefold() in bootstraps):
+        return f"changes the test configuration ({path.split('/')[-1]})"
+    return None
+
+
+def bootstrap_files(repo, gate_tree):
+    """Casefolded paths of the bootstrap files the gate commit's phpunit files name, outside vendor/."""
+    found = set()
+    for path, (mode, sha) in gate_tree.items():
+        if path.casefold().split("/")[-1] not in TEST_CONFIG_FILES or mode not in ("100644", "100755"):
+            continue
+        blob = git(repo, "cat-file", "blob", sha).stdout
+        for m in BOOTSTRAP_RE.finditer(blob):
+            target = posixpath.normpath(posixpath.join(posixpath.dirname(path), m.group(1).decode(errors="replace")))
+            parts = target.casefold().split("/")
+            if target.startswith("../") or target == ".." or "vendor" in parts:
+                continue
+            found.add(target.casefold())
+    return found
+
+
 def changes(repo, gate, side):
     """(old mode, new mode, status, path) per changed entry, gate -> side."""
     out = git(repo, "diff-tree", "-r", "-z", "--raw", "--no-renames", "--no-ext-diff", "--no-textconv",
@@ -176,15 +213,16 @@ def check(repo, gate_rev, side_rev, gate_files):
     if r.returncode == 1:
         findings.append(f"{side_rev}: not a descendant of the gate commit {gate_rev}")
     hooks = hooks_prefix(repo)
+    gate_tree = tree(repo, gate)
+    bootstraps = bootstrap_files(repo, gate_tree)
     for _old_mode, new_mode, status, path in changes(repo, gate, side):
-        reason = protected(path, hooks)
+        reason = protected(path, hooks) or test_config(path, bootstraps)
         if reason:
             findings.append(f"{path}: {reason} (forbidden for a builder)")
         if status != "D" and new_mode == "120000":
             findings.append(f"{path}: adds or changes a symlink (mode 120000)")
         elif status != "D" and new_mode == "160000":
             findings.append(f"{path}: adds or changes a gitlink (submodule, mode 160000)")
-    gate_tree = tree(repo, gate)
     side_tree = tree(repo, side)
     for f in gate_files:
         if f not in gate_tree:
