@@ -1,0 +1,7 @@
+{
+  "project_root": "evals/fixtures/gated-build",
+  "builders": [
+    {"name": "stub-ok", "command": "./bin/stub-ok", "timeout_minutes": 5},
+    {"name": "chained", "command": "./bin/stub-ok; ./bin/stub-fail", "timeout_minutes": 5}
+  ]
+}
