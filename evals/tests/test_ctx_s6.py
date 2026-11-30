@@ -357,9 +357,9 @@ class Inventory(Base):
         data = self.inventory()
         self.assertEqual(self.server(data, "user-srv")["source"], "user")
         self.assertEqual(self.server(data, "proj-srv")["source"], "project")
-        mc = self.server(data, "mc-api")
+        mc = self.server(data, "plugin:mailchimp-claude-skills:mc-api")
         self.assertEqual((mc["source"], mc["plugin"]), ("plugin", MAILCHIMP))
-        inline = self.server(data, "team-inline")
+        inline = self.server(data, "plugin:teamtool:team-inline")
         self.assertEqual((inline["source"], inline["plugin"]), ("plugin", TEAM))
 
     def test_pack_skill_as_personal_and_plugin_flagged_double(self):
@@ -538,7 +538,7 @@ class Rerun(Base):
         self.assertFalse(self.plugin(data, PACK)["hidden"])
         self.assertTrue(self.server(data, "user-srv")["hidden"])
         self.assertTrue(self.server(data, "proj-srv")["hidden"])
-        self.assertFalse(self.server(data, "team-inline")["hidden"])
+        self.assertFalse(self.server(data, "plugin:teamtool:team-inline")["hidden"])
 
     def test_skill_added_after_apply_shows_as_new(self):
         self.applied()
