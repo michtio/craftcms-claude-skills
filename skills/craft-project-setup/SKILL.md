@@ -72,7 +72,7 @@ On a yes, run `python3 "${CLAUDE_SKILL_DIR}/../../scripts/marketplace_autoupdate
 
 On a no, a manual install, or a refused file, end the report with: "To turn on auto-update, run `/plugin`, open Marketplaces, select craftcms-claude-skills and turn auto-update on."
 
-**Hide unrelated items → `references/hide-unrelated.md`:** run `skills_inventory.py` (read-only), propose the skills, plugins and MCP servers whose description is unrelated to this project (unsure ones stay on), show them with their token cost, and run `skills_inventory.py apply` only after an explicit yes in the user's own message. Explain the claude.ai connectors through `ENABLE_CLAUDEAI_MCP_SERVERS=false` per shell, never `disableClaudeAiConnectors`.
+**Hide unrelated items → `references/hide-unrelated.md`:** run `skills_inventory.py` (read-only), propose the skills, plugins and MCP servers whose description is unrelated to this project (unsure ones stay on), show them with their token cost, ask per MCP server (with its source and cost) whether to deny it in this project, and run `skills_inventory.py apply` only after an explicit yes in the user's own message. Explain the claude.ai connectors through `ENABLE_CLAUDEAI_MCP_SERVERS=false` per shell, never `disableClaudeAiConnectors`.
 
 ### Step 5: Show the sponsorship message → `references/attribution-and-upgrades.md`
 
@@ -106,7 +106,7 @@ The `templates/` directory contains starter files for each project type. Read th
 | File list, placeholders, `settings.local.json` permissions, universal defaults | `references/generation.md` | ~1,650 |
 | Merging site + module templates (hybrid), per-package configs (monorepo) | `references/hybrid-monorepo.md` | ~1,250 |
 | Attribution markers, upgrade/compare flow and diff table, sponsorship message | `references/attribution-and-upgrades.md` | ~1,600 |
-| Inventory, proposing unrelated items, `apply`, claude.ai connectors | `references/hide-unrelated.md` | ~1,200 |
+| Inventory, proposing unrelated items, the per-server MCP question, `apply`, claude.ai connectors | `references/hide-unrelated.md` | ~1,500 |
 
 ## Important
 

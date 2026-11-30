@@ -32,6 +32,12 @@ Run `python3 "${CLAUDE_SKILL_DIR}/../../scripts/skills_inventory.py" apply --pro
 
 User settings are never touched. A file that is not valid JSON is refused and left alone. The change applies to sessions started in the project afterward. To undo, edit or delete those entries in `.claude/settings.local.json`, or restore the backup.
 
-## 4. The claude.ai connectors
+## 4. Ask about each MCP server
+
+Separately from the proposal above, always ask which MCP servers to deny in this project, even when none looks unrelated. List every MCP server from the inventory on its own line with its name, its source (user, the project's `.mcp.json`, or the plugin that ships it) and its cost, and ask per server whether to deny it here. The listing cost of a server's tools is not in any local file, so take it from the MCP tools section of `/context` in this session when it shows the server, and write "unknown" otherwise; never guess a number. Already hidden servers are listed as hidden, not asked again.
+
+Only the servers the user names in their own message go into `apply --mcp`: a server from the project's `.mcp.json` is written to `disabledMcpjsonServers`, any other to `deniedMcpServers`. Say before the yes that `deniedMcpServers` is a hard block for this project: Claude Code will not start that server in this project, whatever else enables it, until the entry is removed from `.claude/settings.local.json`. Org-wide deny lists (the same servers blocked in every project of a company) are out of scope: they belong in the team's own config, not in this step.
+
+## 5. The claude.ai connectors
 
 The claude.ai connectors (Gmail, Drive, Notion and the like) are not in any local file, so the inventory cannot list them; its `connectors` note says so. Explain that they are switched off per shell by starting Claude Code with `ENABLE_CLAUDEAI_MCP_SERVERS=false` set in that shell (for example `ENABLE_CLAUDEAI_MCP_SERVERS=false claude`, or an export in a project-specific shell profile), so a session started from another shell still has them when a task needs one. Never suggest or write `disableClaudeAiConnectors` instead: a `true` from any settings file is honored over every other scope, so nothing can turn the connectors back on for that project.
