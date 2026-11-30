@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.32.2 -- unreleased
+
+### Fixed
+
+- **Manual install leaves no broken links** -- `install.sh` and `uninstall.sh` now remove links in `~/.claude/skills` and `~/.claude/agents` that point into the pack but whose skill or agent is gone (such as the removed `craft-simplifier` agent). Links pointing elsewhere are never touched.
+- **Session-start hook for the manual install** -- the plugin install adds the hook that prints the project's Craft version; `install.sh` now prints the snippet to add it to `~/.claude/settings.json`, and the README says so.
+
 ## 1.32.1 -- 2026-11-30
 
 ### Fixed

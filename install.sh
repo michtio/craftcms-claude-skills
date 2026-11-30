@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Craft CMS Claude Skills — Installer
+# Craft CMS Claude Skills installer
 #
 # Symlinks skills and agents into ~/.claude/ without overwriting existing files.
 # Run from the repository root: bash install.sh
@@ -19,7 +19,7 @@ RED='\033[0;31m'
 NC='\033[0m'
 
 echo ""
-echo "🔧 Craft CMS Claude Skills — Installer"
+echo "🔧 Craft CMS Claude Skills installer"
 echo "========================================="
 echo ""
 
@@ -32,6 +32,36 @@ linked=0
 skipped=0
 
 # =========================================================================
+# Stale links
+# =========================================================================
+
+# Links into this repository whose target is gone: a skill or agent the pack
+# removed or renamed since the last install. Links pointing elsewhere stay.
+prune_stale() {
+    local dir="$1" link dest
+    for link in "${dir}"/* "${dir}"/.[!.]*; do
+        [ -L "${link}" ] || continue
+        dest="$(readlink "${link}")"
+        case "${dest}" in
+            "${SCRIPT_DIR}/skills/"*|"${SCRIPT_DIR}/agents/"*) ;;
+            *) continue ;;
+        esac
+        [ -e "${link}" ] && continue
+        rm "${link}"
+        echo -e "  ${GREEN}✓ Removed stale link $(basename "${link}")${NC}"
+        pruned=$((pruned + 1))
+    done
+}
+
+pruned=0
+
+echo "Stale links:"
+[ -d "${SKILLS_DIR}" ] && prune_stale "${SKILLS_DIR}"
+[ -d "${AGENTS_DIR}" ] && prune_stale "${AGENTS_DIR}"
+[ ${pruned} -eq 0 ] && echo "  none"
+echo ""
+
+# =========================================================================
 # Skills
 # =========================================================================
 
@@ -42,7 +72,7 @@ for skill_dir in "${SCRIPT_DIR}/skills/"*/; do
     target="${SKILLS_DIR}/${skill_name}"
 
     if [ -e "${target}" ] || [ -L "${target}" ]; then
-        echo -e "  ${YELLOW}⚠ ${skill_name}${NC} — already exists, skipping"
+        echo -e "  ${YELLOW}⚠ ${skill_name}${NC}: already exists, skipping"
         skipped=$((skipped + 1))
     else
         ln -s "${skill_dir}" "${target}"
@@ -64,7 +94,7 @@ for agent_file in "${SCRIPT_DIR}/agents/"*.md; do
     target="${AGENTS_DIR}/${agent_name}"
 
     if [ -e "${target}" ] || [ -L "${target}" ]; then
-        echo -e "  ${YELLOW}⚠ ${agent_name}${NC} — already exists, skipping"
+        echo -e "  ${YELLOW}⚠ ${agent_name}${NC}: already exists, skipping"
         skipped=$((skipped + 1))
     else
         ln -s "${agent_file}" "${target}"
@@ -90,5 +120,28 @@ echo "  ${SCRIPT_DIR}/project-template/"
 echo ""
 echo "Reference CLAUDE.md available at:"
 echo "  ${SCRIPT_DIR}/reference/CLAUDE.md"
+echo ""
+echo "Session-start hook (the plugin install adds it; a manual install does not):"
+echo "it prints the project's Craft version at session start and after compaction."
+echo "To add it, merge this into ~/.claude/settings.json:"
+echo ""
+cat <<HOOK
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup|resume|clear|compact",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cd \"\${CLAUDE_PROJECT_DIR:-.}\" 2>/dev/null; sh \"${SCRIPT_DIR}/scripts/craft-version.sh\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}
+HOOK
 echo ""
 echo "Done."
