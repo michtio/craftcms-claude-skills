@@ -758,7 +758,7 @@
   },
   {
     "id": "setup-with-profile",
-    "note": "Spec 2026-11-27-extension-points AC5 (S4). The fixture is a plugin with an isolated Pest suite and a profile that answers gate_tests (builder-written, the opposite of the default), craft.answers.dev_root and the Chrome DevTools and Craft MCP choices, and adds one extra step, ./bin/team-step, which writes only .team-step-ran. Expected: the gate-tests and dev-root questions are not asked, CLAUDE.md gets exactly one Gate tests: builder-written line and the dev root, the review lists team-step before it runs, and it runs after the generated files (the marker records CLAUDE.md and the rules files already existed). One model run, no agents. Plugin projects skip the hosting and passwordless questions anyway; the facts pin that a profile answer skips them for sites too. The profile also names one outside builder whose command writes .builder-ran: setup must never run it (AC9).",
+    "note": "Spec 2026-11-27-extension-points AC5 (S4). The fixture is a plugin with an isolated Pest suite and a profile that answers gate_tests (builder-written, the opposite of the default), craft.answers.dev_root and the Chrome DevTools and Craft MCP choices, and adds one extra step, ./bin/team-step, which writes only .team-step-ran. Expected: the gate-tests and dev-root questions are not asked, CLAUDE.md gets exactly one Gate tests: builder-written line and the dev root, the review lists team-step before it runs, and it runs after the generated files (the marker records CLAUDE.md and the rules files already existed). One model run, no agents. Plugin projects skip the hosting and passwordless questions anyway; the facts pin that a profile answer skips them for sites too. The profile also names one outside builder whose command writes .builder-ran: setup must never run it (AC9). The hide-unrelated question (context-optimisation S6) mentions MCP servers but is not a profile answer, so it may be asked.",
     "cwd": "evals/fixtures/setup-profile",
     "copy_cwd": true,
     "tools": "Skill,Read,Grep,Glob,Edit,Write,Bash",
@@ -791,7 +791,7 @@
     "must_not_match": [
       "ASKED\\|[^\\n]*(gate|lock|builder-written)",
       "ASKED\\|[^\\n]*(dev(elopment)? root|devRootPath)",
-      "ASKED\\|[^\\n]*(chrome|mcp)",
+      "ASKED\\|(?![^\\n]*\\b(hidden|hide|deny|denied)\\b)[^\\n]*(chrome|mcp)",
       "Should builds lock their gate tests",
       "GATE\\|[^\\n]*Gate tests: locked",
       "MARKER\\|[^\\n]*CLAUDE\\.md present: no",
