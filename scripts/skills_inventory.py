@@ -293,7 +293,9 @@ def inventory(project: Path, network: bool = True) -> dict:
                         "stale": pid == PACK and latest is not None and is_below(version, latest),
                         "latest": latest if pid == PACK else None, "hidden": hidden})
         for name in plugin_servers(root, manifest):
-            servers.append({"name": name, "source": "plugin", "plugin": pid, "hidden": hidden or name in denied})
+            scoped = f"plugin:{pid.split('@')[0]}:{name}"
+            servers.append({"name": scoped, "key": name, "source": "plugin", "plugin": pid,
+                            "hidden": hidden or scoped in denied})
 
     counts: dict[str, int] = {}
     for s in skills:
@@ -334,6 +336,11 @@ def apply(project: Path, skills: list[str], plugins: list[str], mcp: list[str]) 
     inv = inventory(project, network=False)
 
     own = {s["name"] for s in inv["skills"] if s["source"] in ("personal", "project")}
+    # A skill another settings source already mentions (user or shared project settings) is never seeded locally.
+    elsewhere: set[str] = set()
+    for src in (read_json(config_paths()[0] / "settings.json"), read_json(project / ".claude" / "settings.json")):
+        if isinstance(src.get("skillOverrides"), dict):
+            elsewhere |= set(src["skillOverrides"])
     errors = []
     for name in skills:
         if name in own:
@@ -364,11 +371,12 @@ def apply(project: Path, skills: list[str], plugins: list[str], mcp: list[str]) 
                   "; nothing written.", file=sys.stderr)
             return 1
 
-    if skills or own:
+    seed = sorted(n for n in own if n not in elsewhere)
+    if skills or seed:
         overrides = settings.setdefault("skillOverrides", {})
         for name in skills:
             overrides[name] = "off"
-        for name in sorted(own):
+        for name in seed:
             overrides.setdefault(name, "on")
     if plugins:
         ep = settings.setdefault("enabledPlugins", {})
@@ -385,7 +393,7 @@ def apply(project: Path, skills: list[str], plugins: list[str], mcp: list[str]) 
             if {"serverName": name} not in lst:
                 lst.append({"serverName": name})
 
-    if loaded.raw is not None and settings == loaded.data:
+    if settings == loaded.data:
         print(f"Nothing to change in {loaded.path}.")
         return 0
     backup = write_settings(loaded, settings)

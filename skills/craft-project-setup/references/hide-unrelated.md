@@ -28,9 +28,9 @@ Run `python3 "${CLAUDE_SKILL_DIR}/../../scripts/skills_inventory.py" apply --pro
 
 - skills: `skillOverrides` set to `"off"`; every other personal or project skill gets `"on"` (marked reviewed, so a later skill shows as new). Plugin skills cannot be hidden one by one: `apply` refuses them, so hide the whole plugin.
 - plugins: `enabledPlugins` set to `false`.
-- MCP servers: the project's `.mcp.json` servers go into `disabledMcpjsonServers`; user and plugin servers into `deniedMcpServers` as `{"serverName": "<name>"}`.
+- MCP servers: the project's `.mcp.json` servers go into `disabledMcpjsonServers`; user and plugin servers into `deniedMcpServers` as `{"serverName": "<name>"}`. A plugin's server registers under the scoped name `plugin:<plugin-name>:<server-key>` (for example `plugin:chrome-devtools-mcp:chrome-devtools`), and the inventory lists it that way; `serverName` is an exact match, so the bare key blocks nothing, and a user server of the same bare name is a different server.
 
-User settings are never touched. A file that is not valid JSON is refused and left alone. The change applies to sessions started in the project afterward. To undo, edit or delete those entries in `.claude/settings.local.json`, or restore the backup.
+A skill that user or shared project settings already mention gets no local entry, so a skill set to `"off"` or `"name-only"` there is never re-enabled. A symlinked `.claude/settings.local.json` is written through to its target, and the link stays in place. User settings are never touched. A file that is not valid JSON is refused and left alone. The change applies to sessions started in the project afterward. To undo, edit or delete those entries in `.claude/settings.local.json`, or restore the backup.
 
 ## 4. Ask about each MCP server
 

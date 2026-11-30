@@ -86,6 +86,9 @@ def write_settings(loaded: Loaded, settings: dict) -> Path | None:
     loaded.path.parent.mkdir(parents=True, exist_ok=True)
     backup = None
     if loaded.raw is not None:
+        now = loaded.path.stat()
+        if (now.st_mtime_ns, now.st_size) != (loaded.stat.st_mtime_ns, loaded.stat.st_size):
+            raise RuntimeError(f"{loaded.path} changed while it was being updated; nothing written. Run it again.")
         backup = backup_path(loaded.path)
         write_atomic(backup, loaded.raw)
     write_atomic(loaded.path, (json.dumps(settings, indent=2, ensure_ascii=False) + "\n").encode("utf-8"), loaded.stat)
