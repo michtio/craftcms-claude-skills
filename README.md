@@ -29,6 +29,8 @@ git clone https://github.com/michtio/craftcms-claude-skills.git ~/.claude/craftc
 cd ~/.claude/craftcms-claude-skills && bash install.sh
 ```
 
+The manual install links the skills and agents. It does not add the session-start hook that prints the project's Craft version (the plugin install does); `install.sh` prints the snippet to merge into `~/.claude/settings.json`. Rerunning `install.sh` or `uninstall.sh` also removes links to skills and agents the pack no longer has.
+
 ### 2. Set Up Your Project
 
 Open Claude Code in your Craft project and say:
