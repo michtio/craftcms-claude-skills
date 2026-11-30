@@ -162,6 +162,12 @@ expect_exit "sideref self-test (adds a symlink)" 1 'src/link.*(symlink|120000)' 
 expect_exit "sideref self-test (adds a gitlink)" 1 'vendor-sub.*(gitlink|submodule|160000)' python3 evals/fixtures/sideref/make-repos.py adds-gitlink
 expect_exit "sideref self-test (edits a gate file)" 1 'tests/Feature/GreetTest\.php.*(gate file|differs|changed|modified)' python3 evals/fixtures/sideref/make-repos.py gate-file-edited
 expect_exit "sideref self-test (renames a gate file by case only)" 1 'tests/Feature/GreetTest\.php.*(missing|exact name|gate file)' python3 evals/fixtures/sideref/make-repos.py gate-file-renamed-case-only
+expect_exit "sideref self-test (changes phpunit.xml.dist)" 1 'phpunit\.xml\.dist.*test configuration' python3 evals/fixtures/sideref/make-repos.py touches-phpunit-dist
+expect_exit "sideref self-test (changes .env)" 1 '\.env:.*test configuration' python3 evals/fixtures/sideref/make-repos.py touches-env
+expect_exit "sideref self-test (changes config/db.php)" 1 'config/db\.php.*test configuration' python3 evals/fixtures/sideref/make-repos.py touches-db-config
+expect_exit "sideref self-test (nested tests/Pest.php)" 1 'plugins/foo/tests/Pest\.php.*test configuration' python3 evals/fixtures/sideref/make-repos.py nested-test-config
+expect_exit "sideref self-test (changes the phpunit bootstrap)" 1 'tests/support/boot\.php.*test configuration' python3 evals/fixtures/sideref/make-repos.py touches-phpunit-bootstrap
+expect_exit "sideref self-test (adds .env.example)" 0 'clean' python3 evals/fixtures/sideref/make-repos.py adds-env-example
 expect_exit "sideref self-test (side ref not a descendant)" 1 '(not a descendant|does not descend|descend)' python3 evals/fixtures/sideref/make-repos.py not-descendant
 expect_exit "sideref self-test (touches .mcp.json)" 1 '\.mcp\.json.*(forbidden|protected|not allowed|touch)' python3 evals/fixtures/sideref/make-repos.py touches-mcp-json
 expect_exit "sideref self-test (touches .github/)" 1 '\.github/workflows/ci\.yml.*(forbidden|protected|not allowed|touch)' python3 evals/fixtures/sideref/make-repos.py touches-github-workflow

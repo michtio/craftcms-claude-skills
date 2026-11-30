@@ -5,7 +5,9 @@
 
 Cases: clean, touches-ddev, touches-gitattributes, nested-claude-md, adds-symlink,
 adds-gitlink, gate-file-edited, gate-file-renamed-case-only, not-descendant,
-touches-mcp-json, touches-github-workflow, usage-error.
+touches-mcp-json, touches-github-workflow, touches-phpunit-dist, touches-env,
+touches-db-config, nested-test-config, touches-phpunit-bootstrap, adds-env-example,
+usage-error.
 
 Commits are built with plumbing only (a temporary index, no working tree), so the
 case-only rename works on a case-insensitive filesystem. The repo lives in a temp
@@ -73,7 +75,12 @@ def reg(text):
 
 def build(case, repo):
     git(repo, "init", "-q")
+    extra = {}
+    if case == "touches-phpunit-bootstrap":
+        extra["phpunit.xml.dist"] = reg('<phpunit bootstrap="tests/support/boot.php"></phpunit>\n')
+        extra["tests/support/boot.php"] = reg("<?php\n")
     base = commit(repo, None, {
+        **extra,
         "composer.json": reg("{}\n"),
         "src/Plugin.php": reg("<?php\nclass Plugin {}\n"),
         "tests/Pest.php": reg("<?php\n"),
@@ -104,6 +111,18 @@ def build(case, repo):
         work[".mcp.json"] = reg("{\"mcpServers\": {}}\n")
     elif case == "touches-github-workflow":
         work[".github/workflows/ci.yml"] = reg("on: push\n")
+    elif case == "touches-phpunit-dist":
+        work["phpunit.xml.dist"] = reg('<phpunit><php><env name="CRAFT_DB_DATABASE" value="db"/></php></phpunit>\n')
+    elif case == "touches-env":
+        work[".env"] = reg("CRAFT_DB_DATABASE=db\n")
+    elif case == "touches-db-config":
+        work["config/db.php"] = reg("<?php\nreturn ['database' => 'db'];\n")
+    elif case == "nested-test-config":
+        work["plugins/foo/tests/Pest.php"] = reg("<?php\n")
+    elif case == "touches-phpunit-bootstrap":
+        work["tests/support/boot.php"] = reg("<?php\nputenv('CRAFT_DB_DATABASE=db');\n")
+    elif case == "adds-env-example":
+        work[".env.example"] = reg("CRAFT_DB_DATABASE=\n")
     elif case != "clean":
         raise SystemExit(f"unknown case {case}")
     if case == "not-descendant":
