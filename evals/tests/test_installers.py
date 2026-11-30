@@ -45,7 +45,7 @@ class InstallerTest(unittest.TestCase):
 
     def test_install_prints_a_valid_hook_snippet(self):
         out = run("install.sh", self.home).stdout
-        snippet = out.split("merge this into ~/.claude/settings.json:", 1)[1].split("\nDone.", 1)[0]
+        snippet = out.split("/settings.json:", 1)[1].split("\nDone.", 1)[0]
         hook = json.loads(snippet)["hooks"]["SessionStart"][0]
         self.assertEqual(hook["matcher"], "startup|resume|clear|compact")
         command = hook["hooks"][0]["command"]

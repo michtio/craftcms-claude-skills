@@ -34,6 +34,24 @@ class ConfigDirTest(unittest.TestCase):
             self.assertIs(entry["autoUpdate"], True)
             self.assertFalse((home / ".claude" / "settings.json").exists(), "wrote ~/.claude/settings.json instead")
 
+    def test_a_symlinked_settings_file_stays_a_symlink(self):
+        # A settings.json kept in a dotfiles repo is often a symlink; the write goes through it.
+        with tempfile.TemporaryDirectory() as d:
+            home, conf, dots = Path(d) / "home", Path(d) / "conf", Path(d) / "dotfiles"
+            for p in (home, conf, dots):
+                p.mkdir()
+            real = dots / "settings.json"
+            real.write_text('{"model": "custom"}\n')
+            (conf / "settings.json").symlink_to(real)
+            env = {"PATH": os.environ.get("PATH", "/usr/bin:/bin"), "HOME": str(home),
+                   "CLAUDE_CONFIG_DIR": str(conf)}
+            r = subprocess.run(["python3", str(AUTOUPDATE)], env=env, capture_output=True, text=True, timeout=30)
+            self.assertEqual(r.returncode, 0, r.stderr)
+            self.assertTrue((conf / "settings.json").is_symlink(), "the symlink was replaced by a file")
+            data = json.loads(real.read_text())
+            self.assertEqual(data["model"], "custom")
+            self.assertIs(data["extraKnownMarketplaces"]["craftcms-claude-skills"]["autoUpdate"], True)
+
     def test_setup_names_claude_config_dir_for_detection_and_the_write(self):
         body = SKILL.read_text(encoding="utf-8")
         para = re.search(r"\*\*Auto-update \(plugin install only\):\*\*.*?(?=\n\n\*\*|\n## )", body, re.S)
