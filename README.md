@@ -195,9 +195,21 @@ Agents build feature by feature (vertical slices), not layer by layer. Tests are
 | [Skills Overview](docs/skills-overview.md) | All 16 skills with triggers, companion skills, reference counts, boundaries |
 | [Prompt Guide](docs/prompt-guide.md) | 40+ real-world prompts organized by task type |
 | [Agents](docs/agents.md) | 8 agents with tools, gate patterns, composition examples |
+| [Skills Profile](docs/profile.md) | `.ai/skills-profile.json`: setup answers, gate flow, outside builders |
+| [Outside Builders](docs/outside-builders.md) | Protocol for a local AI or script building a slice: call form, exit codes, isolation |
+| [Brief Format](docs/brief-format.md) | The brief a builder reads and the hand-back it writes |
 | [Contributing](docs/contributing.md) | Adding plugin references, improving skills, reporting issues |
 | [Code of Conduct](CODE_OF_CONDUCT.md) | Contributor Covenant 2.1 — expected behavior and enforcement |
 | [Security Policy](SECURITY.md) | Supported versions, private vulnerability reporting, what's in and out of scope |
+
+## Extension Points
+
+One optional file, `.ai/skills-profile.json`, lets a team tool plug into the pack. Without it, nothing changes.
+
+- **Project setup** reads it to answer the setup questions in advance (gate tests, hosting, passwordless login, dev root) and to add the team's extra steps. Each step runs only after an explicit yes. A rerun applies only what changed.
+- **Outside builders** (a local AI, a script) can build an approved slice through `craft-gated-build`. They work in a throwaway clone, under the same gates as `craft-feature-builder`: locked gate tests first, a checked hand-back, the review checker, the lock check and a 3-round cap. Their commits reach the project only after a protected-path check and the review checker pass. Builder commands come from the repository, so none runs without your yes.
+
+Format: [docs/profile.md](docs/profile.md). Builder protocol: [docs/outside-builders.md](docs/outside-builders.md).
 
 ## Requirements
 
@@ -231,7 +243,7 @@ Anything that needs a specific Craft release carries a tag: `[5.10+]` for a feat
 - **Below the minimum safe version** (currently 5.12.3, the latest release with security fixes): a warning, plus a pointer to `ddev composer audit`. Craft doesn't backport security fixes to older minors.
 - **Craft 4:** a one-line end-of-life notice.
 
-How it works: a read-only POSIX shell script ([`bin/craft-version.sh`](bin/craft-version.sh), copied into each skill). It reads `composer.json`, `composer.lock` and `vendor/craftcms/cms/src/config/app.php` in the current folder, its `cms/` subfolder or up to three parent folders. It never writes files, never touches the network, and prints nothing outside Craft projects.
+How it works: a read-only POSIX shell script ([`scripts/craft-version.sh`](scripts/craft-version.sh), copied into each skill). It reads `composer.json`, `composer.lock` and `vendor/craftcms/cms/src/config/app.php` in the current folder, its `cms/` subfolder or up to three parent folders. It never writes files, never touches the network, and prints nothing outside Craft projects.
 
 It runs in two places:
 

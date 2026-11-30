@@ -73,8 +73,14 @@ fi
         git diff --quiet "$gate" HEAD -- $files
         committed=$?
         # shellcheck disable=SC2086
-        git diff --quiet "$gate" -- $files
-        tree=$?
+        tree=0
+        # shellcheck disable=SC2086
+        git diff --quiet "$gate" -- $files || tree=1
+        for f in $files; do
+            [ "$(git rev-parse -q --verify "$gate:$f")" = "$(git hash-object --no-filters -- "$f" 2>/dev/null)" ] || tree=1
+        done
+        # shellcheck disable=SC2086
+        if git ls-files -v -- $files | grep -q '^[a-zS] '; then tree=1; fi
         echo "Gate flow: locked ($gate)"
         echo "Lock check (committed): exit $committed"
         echo "Lock check (working tree): exit $tree"

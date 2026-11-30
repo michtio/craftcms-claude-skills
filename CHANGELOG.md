@@ -1,5 +1,25 @@
 # Changelog
 
+## 1.32.0 -- 2026-11-27
+
+Outside builders (a local AI, a script) can build a slice under the pack's gates, and a team tool can answer the setup questions ahead of time. Both are driven by one optional file, `.ai/skills-profile.json`. Without it, nothing changes. The locked gate tests from 1.31.0 also get a stricter lock check.
+
+### Added
+
+- **Skills profile** -- `.ai/skills-profile.json`, with its schema at `schema/skills-profile.schema.json` and docs at `docs/profile.md`, holds the gate flow, outside builders, setup answers, choices and extra setup steps. The same file serves the Laravel pack. `scripts/profile_check.py` validates it.
+- **`craft-gated-build` skill** -- with a profile that names builders, the main session runs one slice like this: `craft-gate-writer` first, then each builder in profile order with a brief file, the hand-back check, the review checker, the lock check, the gate rerun and the 3-round cap. When every builder fails, `craft-feature-builder` takes over from the same brief. Tested with stub builders only; a run with a real outside builder follows after this release.
+- **Builder commands need your yes** -- builder commands come from a file in the repository, so the gated build prints each one and runs none without an explicit yes. Without a yes (including a non-interactive run), `craft-feature-builder` builds the slice and the report says the builders were not confirmed.
+- **Outside-builder isolation** -- each outside builder works in a throwaway clone (`scripts/make_clone.py`) and never gets the real project path. Its commits come back only as a side ref, `refs/gated-build/<slice>`. A plumbing-only check (`scripts/sideref_check.py`) refuses changes to protected paths (`.ddev/`, `.git*`, `.github/`, `.claude/`, `.vibe/`, `CLAUDE.md`, `AGENTS.md`, hook-runner and editor config, and the like), as well as symlinks, gitlinks and gate-file changes. The review checker reads the side-ref diff, which is fast-forwarded into the project only after both pass. `scripts/repo_guard.py` snapshots and restores the real repository's git control files, `.ddev/`, `.claude/` and `.vibe/` around every builder run.
+- **Brief and hand-back formats** -- `docs/brief-format.md` and `docs/outside-builders.md` are standalone, readable by any builder. `scripts/handback_check.py` checks a hand-back's required lines before the checker runs. `scripts/run_builder.py` runs one builder with its timeout and kills the whole process tree.
+- **Profile in `craft-project-setup`** -- a valid profile answers the setup questions it covers (gate tests, hosting, passwordless login, dev root), sets the MCP choices and adds extra steps. Each extra step is listed in the review and runs last, only after an explicit yes. Setup never runs a builder command. An invalid profile is reported and ignored as a whole.
+- **Neutral-wording check** -- `scripts/neutral_check.py` fails CI when a pack file names a model or vendor as a builder.
+
+### Changed
+
+- **Lock check** -- the working-tree lock check now compares each gate file's bytes with the gate commit (`git hash-object --no-filters`). It also fails when a gate file is marked skip-worktree or assume-unchanged: those flags hid an edit from `git diff` and `git status`, and survived `git reset --hard`. This applies to `craft-feature-builder`, both reviewers and the docs. `evals/lock_check.py` checks that every copy matches and that each known bypass is caught.
+- **Rerunning `craft-project-setup`** -- on an already configured repository it shows a per-file difference, applies only what changed in the profile or the pack, and never touches hand-edited sections without a yes.
+- **`bin/` is now `scripts/`** -- a plugin's root `bin/` is on the Bash tool's PATH, and claude.ai and Cowork do not install a plugin that has one. Every pack script, the session-start hook, CI and the docs now use `scripts/`. If you run the maintenance scripts by hand, use `sh scripts/check.sh` and `sh scripts/release.sh`.
+
 ## 1.31.0 -- 2026-11-27
 
 The builder no longer grades its own homework. When a plugin has an isolated Pest suite, a separate agent writes the gate tests from the acceptance criteria before the build, and the builder may not change them. Reviewers treat PASS lines as claims, every fix loop stops after 3 rounds, and read-only agent cases can be measured over a few repeated runs.

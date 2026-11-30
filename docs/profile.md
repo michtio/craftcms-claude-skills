@@ -2,14 +2,14 @@
 
 A project can carry one profile file that answers the setup questions in advance and names the outside builders the gated-build flow may use. The file is optional. Without it, nothing in the pack changes.
 
-Status: the profile format and its checker ship now. The gated build reads `builders` and `gate_tests` (the `craft-gated-build` skill). Project setup reads the answers, choices and extra steps once that feature ships.
+The gated build reads `builders` and `gate_tests` (the `craft-gated-build` skill). Project setup (`craft-project-setup`) reads `gate_tests`, the answers, the choices and the extra steps; it never runs a builder command.
 
 ## Location
 
 `.ai/skills-profile.json` at the project root, committed with the project. The schema is `schema/skills-profile.schema.json` (JSON Schema 2020-12). Check a file with:
 
 ```bash
-python3 bin/profile_check.py .ai/skills-profile.json
+python3 scripts/profile_check.py .ai/skills-profile.json
 ```
 
 It exits 0 when the file is valid, 1 with a message naming the key when it is not, and 2 on a usage error.
@@ -31,9 +31,9 @@ Unknown keys are kept and ignored, at every level. `version` is the only key who
 | `gate_tests` | `locked` or `builder-written` | Who writes the gate tests. `locked`: a separate gate writer writes them and they are locked before the build. `builder-written`: the builder writes its own tests. |
 | `builders` | list | Outside builders, tried in the order listed. Each item has `name`, `command` and `timeout_minutes`. |
 | `builders[].name` | string, required | A label for the builder. Never a model or vendor name in the pack's own files. |
-| `builders[].command` | string, required | The command to run. It is called as `<command> <brief-file> <handback-file>`. |
+| `builders[].command` | string, required | The command to run. It is called as `<command> <brief-file> <handback-file>`, and only after the user says yes to the printed list of builder commands. |
 | `builders[].timeout_minutes` | number above 0 | Minutes to wait before the run counts as failed. |
-| `setup.steps` | list | Extra setup steps, in order. Each item has `name` and `command`. They run after the generated files exist. |
+| `setup.steps` | list | Extra setup steps, in order. Each item has `name` and `command`. They run after the generated files exist, and only after the user says yes to the printed list. |
 | `verdicts` | object | Review verdict settings. Used by the Laravel pack and ignored by Craft. |
 | `craft.answers` | object | Answers to the project setup questions, so they are not asked again. |
 | `craft.answers.hosting` | string | The hosting target, for example `craft-cloud`. |

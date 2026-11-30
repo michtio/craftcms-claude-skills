@@ -46,7 +46,7 @@ def run(*args):
 
 class ProfileChecker(unittest.TestCase):
     def test_valid_exits_0(self):
-        r = run("bin/profile_check.py", "evals/fixtures/profile/valid.json")
+        r = run("scripts/profile_check.py", "evals/fixtures/profile/valid.json")
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
 
     def test_valid_uses_every_ad2_key(self):
@@ -63,19 +63,19 @@ class ProfileChecker(unittest.TestCase):
     def test_each_invalid_exits_1_and_names_key(self):
         for name, needle in INVALID.items():
             with self.subTest(fixture=name):
-                r = run("bin/profile_check.py", f"evals/fixtures/profile/{name}")
+                r = run("scripts/profile_check.py", f"evals/fixtures/profile/{name}")
                 self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
                 self.assertIn(needle, r.stdout + r.stderr)
 
     def test_unsupported_schema_keyword_exits_2(self):
-        r = run("bin/profile_check.py", "--schema",
+        r = run("scripts/profile_check.py", "--schema",
                 "evals/fixtures/profile/schema-unknown-keyword.json",
                 "evals/fixtures/profile/valid.json")
         self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
         self.assertIn("minimum", r.stdout + r.stderr)
 
     def test_real_schema_uses_only_supported_keywords(self):
-        r = run("bin/profile_check.py", "evals/fixtures/profile/valid.json")
+        r = run("scripts/profile_check.py", "evals/fixtures/profile/valid.json")
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
 
     def test_unknown_keys_kept(self):
@@ -104,38 +104,38 @@ class Docs(unittest.TestCase):
 
 class NeutralChecker(unittest.TestCase):
     def test_names_a_model_fails(self):
-        r = run("bin/neutral_check.py", "evals/fixtures/neutral/names-a-model.md")
+        r = run("scripts/neutral_check.py", "evals/fixtures/neutral/names-a-model.md")
         self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
         self.assertIn("names-a-model.md", r.stdout + r.stderr)
         self.assertIn("qwen", (r.stdout + r.stderr).lower())
 
     def test_allowed_mention_passes(self):
-        r = run("bin/neutral_check.py", "evals/fixtures/neutral/allowed-mention.md")
+        r = run("scripts/neutral_check.py", "evals/fixtures/neutral/allowed-mention.md")
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
 
     def test_pack_is_neutral(self):
-        r = run("bin/neutral_check.py", *[p for p in PACK_PATHS.split()
+        r = run("scripts/neutral_check.py", *[p for p in PACK_PATHS.split()
                                           if (REPO / p).exists()])
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
 
     def test_names_with_version_fails(self):
-        r = run("bin/neutral_check.py", "evals/fixtures/neutral/names-with-version.md")
+        r = run("scripts/neutral_check.py", "evals/fixtures/neutral/names-with-version.md")
         self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
         self.assertIn("qwen", (r.stdout + r.stderr).lower())
 
     def test_allowed_phrase_exempts_only_itself(self):
-        r = run("bin/neutral_check.py", "evals/fixtures/neutral/allowed-plus-builder.md")
+        r = run("scripts/neutral_check.py", "evals/fixtures/neutral/allowed-plus-builder.md")
         self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
         self.assertIn("qwen", (r.stdout + r.stderr).lower())
 
     def test_empty_allow_phrase_is_usage_error(self):
-        r = run("bin/neutral_check.py", "--allow",
+        r = run("scripts/neutral_check.py", "--allow",
                 "evals/fixtures/neutral/allow-empty-phrase.tsv",
                 "evals/fixtures/neutral/allowed-mention.md")
         self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
 
     def test_directory_scans_any_extension(self):
-        r = run("bin/neutral_check.py", "evals/fixtures/neutral/dir-with-sh")
+        r = run("scripts/neutral_check.py", "evals/fixtures/neutral/dir-with-sh")
         self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
         self.assertIn("script.sh", r.stdout + r.stderr)
 
@@ -144,23 +144,23 @@ class NeutralChecker(unittest.TestCase):
             with self.subTest(line=line), tempfile.TemporaryDirectory() as d:
                 f = Path(d) / "a.md"
                 f.write_text(f"use {line} here\n")
-                r = run("bin/neutral_check.py", str(f))
+                r = run("scripts/neutral_check.py", str(f))
                 self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
         with tempfile.TemporaryDirectory() as d:
             f = Path(d) / "a.md"
             f.write_text("a word like Ruglmore is not a model\n")
-            r = run("bin/neutral_check.py", str(f))
+            r = run("scripts/neutral_check.py", str(f))
             self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
 
     def test_directory_skips_binary_and_undecodable(self):
         with tempfile.TemporaryDirectory() as d:
             (Path(d) / "nul.bin").write_bytes(b"qwen\x00\x01")
             (Path(d) / "bad.txt").write_bytes(b"\xff\xfe qwen \xff")
-            r = run("bin/neutral_check.py", d)
+            r = run("scripts/neutral_check.py", d)
             self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
 
     def test_deny_list_minimum(self):
-        p = REPO / "bin/data/builder-names.txt"
+        p = REPO / "scripts/data/builder-names.txt"
         self.assertTrue(p.is_file(), "deny list missing")
         terms = {l.strip().lower() for l in p.read_text().splitlines()
                  if l.strip() and not l.lstrip().startswith("#")}
@@ -168,7 +168,7 @@ class NeutralChecker(unittest.TestCase):
             self.assertIn(t, terms)
 
     def test_allowlist_has_reasons(self):
-        p = REPO / "bin/data/builder-names-allow.tsv"
+        p = REPO / "scripts/data/builder-names-allow.tsv"
         self.assertTrue(p.is_file(), "allowlist missing")
         rows = [l for l in p.read_text().splitlines()
                 if l.strip() and not l.lstrip().startswith("#")]
@@ -181,7 +181,7 @@ class NeutralChecker(unittest.TestCase):
 
 class CheckSh(unittest.TestCase):
     def setUp(self):
-        self.text = (REPO / "bin/check.sh").read_text()
+        self.text = (REPO / "scripts/check.sh").read_text()
 
     def test_must_fail_lines_present(self):
         for name in INVALID:
@@ -205,7 +205,7 @@ class CheckSh(unittest.TestCase):
                 self.assertNotIn("evals/fixtures/profile", line)
 
     def test_check_sh_green(self):
-        r = subprocess.run(["sh", "bin/check.sh"], cwd=REPO, capture_output=True,
+        r = subprocess.run(["sh", "scripts/check.sh"], cwd=REPO, capture_output=True,
                            text=True, timeout=900)
         self.assertEqual(r.returncode, 0, r.stdout[-3000:] + r.stderr[-1000:])
 

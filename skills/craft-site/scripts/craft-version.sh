@@ -9,9 +9,9 @@
 #
 # Runs from the plugin's SessionStart hook (hooks/hooks.json) and from the
 # `!` line in every SKILL.md (copies in skills/*/scripts/, kept identical by
-# bin/sync-version-script.sh).
+# scripts/sync-version-script.sh).
 #
-# The three CRAFT_SAFE_FLOOR values are written by bin/refresh-craft-data.sh;
+# The three CRAFT_SAFE_FLOOR values are written by scripts/refresh-craft-data.sh;
 # don't edit them by hand.
 
 CRAFT_SAFE_FLOOR="5.12.3"

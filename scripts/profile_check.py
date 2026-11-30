@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Validate skills profile files against schema/skills-profile.schema.json.
 
-Usage: python3 bin/profile_check.py [--schema <file>] <file>...
+Usage: python3 scripts/profile_check.py [--schema <file>] <file>...
 
 Exit 0 when every file is valid, 1 when one is invalid (messages name the
 key), 2 on a usage error or a schema that uses an unsupported keyword. Standard library only. Implements the subset of JSON

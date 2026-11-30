@@ -6,7 +6,7 @@ tooling for whoever edits `skills/*/SKILL.md` or `agents/*.md`.
 
 ## Two tiers
 
-**Every push: deterministic, no model.** `sh bin/check.sh` (also what CI runs) checks
+**Every push: deterministic, no model.** `sh scripts/check.sh` (also what CI runs) checks
 frontmatter, version tags, every Craft symbol and the MCP/config tables against the
 `craftcms/cms` source index, the `facts` of every behaviour case (`facts_check.py`)
 and lexical routing against `routing-baseline.json` (`lexical_route.py`). These catch
@@ -87,7 +87,7 @@ uv run --with tiktoken python3 evals/measure_tokens.py --compare evals/snapshot-
 
 Frontmatter (`description`, `when_to_use`, an agent's `skills:` field) is
 parsed via the system `ruby` interpreter — the same parser
-`bin/validate-skills.sh` uses — not a Python YAML library, since this host
+`scripts/validate-skills.sh` uses — not a Python YAML library, since this host
 has no `pyyaml` and ruby is already a hard requirement for this repo's
 tooling (ships with macOS and every GitHub ubuntu runner). This keeps the
 documented `uv run --with tiktoken python3 ...` invocation unchanged; no
@@ -192,7 +192,7 @@ Each case is a full read-only agentic answer (`Skill,Read,Grep,Glob`), so a case
 - **The 1,536-character listing window is a real cliff, not a soft guideline.**
   Claude Code concatenates `description + " - " + when_to_use` and truncates
   the combined text in the always-loaded skill listing beyond 1,536
-  characters (`bin/validate-skills.sh` enforces this at CI time). A
+  characters (`scripts/validate-skills.sh` enforces this at CI time). A
   description that reads fine in the file can have its tail silently
   dropped from routing consideration. `measure_tokens.py`'s "ALWAYS-LOADED
   SKILL LISTING" table reports `listing_chars` per skill — watch it stay

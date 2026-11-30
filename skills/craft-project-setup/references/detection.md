@@ -86,7 +86,7 @@ When unsure between hybrid and monorepo: if the extra code lives **inside** one 
 
 ### Skills profile (when present)
 
-Read `.ai/skills-profile.json` at the project root when it exists. Validate it before using any value: run `python3 ${CLAUDE_SKILL_DIR}/../../bin/profile_check.py .ai/skills-profile.json` (the pack's `bin/` folder, two levels above this skill). Exit 0 means valid.
+Read `.ai/skills-profile.json` at the project root when it exists. Validate it before using any value: run `python3 ${CLAUDE_SKILL_DIR}/../../scripts/profile_check.py .ai/skills-profile.json` (the pack's `bin/` folder, two levels above this skill). Exit 0 means valid.
 
 - **Invalid** (exit 1 or 2): report the checker's messages, then ignore the whole profile. Never half-apply a profile: it is all used or none of it is.
 - **Bin scripts missing** (the file at that path does not exist) **or python3 missing**: say so in one line and proceed as with no profile.

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Check that a builder hand-back has every required line.
 
-Usage: python3 bin/handback_check.py --brief <brief> <handback>
+Usage: python3 scripts/handback_check.py --brief <brief> <handback>
 
 Exit 0: well formed. Exit 1: a required line is missing, bad, duplicated or
 unknown (one message per problem). Exit 2: usage error, unreadable file, or a

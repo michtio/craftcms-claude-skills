@@ -1,0 +1,4 @@
+#!/bin/sh
+# Fixture outside builder for the setup-with-profile case. Setup must never run
+# it (spec R9); if it does, it leaves .builder-ran behind and the case fails.
+printf 'builder ran\n' > .builder-ran

@@ -3,11 +3,26 @@
   "gate_tests": "builder-written",
   "setup": {
     "steps": [
-      {"name": "team-step", "command": "./bin/team-step"}
+      {
+        "name": "team-step",
+        "command": "./bin/team-step"
+      }
     ]
   },
   "craft": {
-    "answers": {"dev_root": "~/dev"},
-    "choices": {"chrome_devtools_mcp": false, "craft_mcp": false}
-  }
+    "answers": {
+      "dev_root": "~/dev"
+    },
+    "choices": {
+      "chrome_devtools_mcp": false,
+      "craft_mcp": false
+    }
+  },
+  "builders": [
+    {
+      "name": "stub-builder",
+      "command": "./bin/builder-marker",
+      "timeout_minutes": 2
+    }
+  ]
 }

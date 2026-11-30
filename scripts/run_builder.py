@@ -2,7 +2,7 @@
 """Run one outside builder per docs/outside-builders.md, with its timeout.
 
 Usage:
-    python3 bin/run_builder.py --cwd <project-root> --timeout-minutes <n> \
+    python3 scripts/run_builder.py --cwd <project-root> --timeout-minutes <n> \
         --command '<command>' [--log <file>] <brief-file> <handback-file>
 
 Runs `<command> <brief-file> <handback-file>` through sh, from the project root,

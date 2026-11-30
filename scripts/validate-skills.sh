@@ -4,7 +4,7 @@
 # (https://agentskills.io/specification) and Claude Code's listing cap
 # (https://code.claude.com/docs/en/skills).
 #
-#   bash bin/validate-skills.sh
+#   bash scripts/validate-skills.sh
 #
 # Checks, per skill:
 #   - frontmatter parses as strict YAML (an invalid escape such as \u inside a
@@ -17,13 +17,13 @@
 #     the combined text beyond 1536; the headroom leaves room to fix a routing miss)
 #   - SKILL.md body (after the frontmatter) <= 12 KB: it loads in full with the
 #     skill, so detail lives in references/
-#   - scripts/craft-version.sh is byte-identical to bin/craft-version.sh
-#     (bin/sync-version-script.sh writes the copies)
+#   - scripts/craft-version.sh is byte-identical to scripts/craft-version.sh
+#     (scripts/sync-version-script.sh writes the copies)
 #   - SKILL.md runs it with the `!` line (pre-approved in allowed-tools),
 #     followed by the prose fallback
-#   - hooks/hooks.json parses and points at bin/craft-version.sh
+#   - hooks/hooks.json parses and points at scripts/craft-version.sh
 #
-# Exits non-zero on any failure. Called by bin/release.sh and CI.
+# Exits non-zero on any failure. Called by scripts/release.sh and CI.
 #
 # Requires: ruby (macOS system ruby and every GitHub ubuntu runner have it).
 
@@ -92,7 +92,7 @@ end
 exit(failures.zero? ? 0 : 1)
 RUBY
 
-# Craft version detection wiring (see bin/craft-version.sh).
+# Craft version detection wiring (see scripts/craft-version.sh).
 BANG_LINE='!`sh ${CLAUDE_SKILL_DIR}/scripts/craft-version.sh`'
 # Without this pre-approval a `!` command aborts the skill load outside auto
 # mode (https://code.claude.com/docs/en/skills.md#inject-dynamic-context).
@@ -100,8 +100,8 @@ ALLOW_LINE='allowed-tools: "Bash(sh ${CLAUDE_SKILL_DIR}/scripts/craft-version.sh
 for skill_dir in "$REPO_ROOT"/skills/*/; do
   skill="$(basename "$skill_dir")"
   copy="$skill_dir/scripts/craft-version.sh"
-  if ! cmp -s "$copy" "$REPO_ROOT/bin/craft-version.sh"; then
-    echo "FAIL  $skill: scripts/craft-version.sh differs from bin/craft-version.sh (run bin/sync-version-script.sh)"
+  if ! cmp -s "$copy" "$REPO_ROOT/scripts/craft-version.sh"; then
+    echo "FAIL  $skill: scripts/craft-version.sh differs from scripts/craft-version.sh (run scripts/sync-version-script.sh)"
     status=1
   fi
   if ! grep -qxF "$BANG_LINE" "$skill_dir/SKILL.md"; then
@@ -115,8 +115,8 @@ for skill_dir in "$REPO_ROOT"/skills/*/; do
 done
 
 if [ -f "$REPO_ROOT/hooks/hooks.json" ]; then
-  if ! ruby -rjson -e 'h = JSON.parse(File.read(ARGV[0])); exit(h.to_s.include?("bin/craft-version.sh") ? 0 : 1)' "$REPO_ROOT/hooks/hooks.json"; then
-    echo "FAIL  hooks/hooks.json does not parse or does not run bin/craft-version.sh"
+  if ! ruby -rjson -e 'h = JSON.parse(File.read(ARGV[0])); exit(h.to_s.include?("scripts/craft-version.sh") ? 0 : 1)' "$REPO_ROOT/hooks/hooks.json"; then
+    echo "FAIL  hooks/hooks.json does not parse or does not run scripts/craft-version.sh"
     status=1
   fi
 fi

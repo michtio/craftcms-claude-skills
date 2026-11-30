@@ -86,7 +86,7 @@ def discover_skill_names() -> list[str]:
 
 def parse_frontmatter(text: str) -> dict:
     """Parse a SKILL.md's YAML frontmatter via system ruby (same parser
-    bin/validate-skills.sh and evals/measure_tokens.py use)."""
+    scripts/validate-skills.sh and evals/measure_tokens.py use)."""
     m = re.split(r"(?m)^---\s*$", text, maxsplit=2)
     if len(m) < 3 or m[0].strip():
         return {}

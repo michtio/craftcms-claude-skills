@@ -41,7 +41,7 @@ Five steps. Each step's full procedure lives in a reference; read it before doin
 
 Hybrid vs monorepo: extra code **inside** one Craft install (sharing its `composer.json`) is hybrid; packages with **their own** `composer.json` that install independently are a monorepo.
 
-When `.ai/skills-profile.json` exists and validates, it answers Step 2's questions, sets choices and adds extra steps to the Step 4 review; invalid or absent, the flow above applies unchanged (`references/detection.md`, `references/generation.md`).
+When `.ai/skills-profile.json` exists and validates, it answers Step 2's questions, sets choices and adds extra steps to the Step 4 review; invalid or absent, the flow above applies unchanged (`references/detection.md`, `references/generation.md`). Setup never runs a `builders` command and never starts a gated build: those belong to `craft-gated-build`, which asks first.
 
 - Offer Chrome DevTools MCP when `.claude.json` has none.
 - [5.12+] On Craft 5.12+ projects, optionally offer connecting Claude Code to Craft's own MCP server; point at the `craft-mcp` skill rather than writing setup steps into the generated config.

@@ -1,6 +1,6 @@
 # Agents
 
-Eight specialized sub-agents, each with a dedicated model, effort level, and tool scope. Agents are invoked from within Claude Code to handle specific types of work. Each preloads its core skills on every run (startup at most 48 KB, about 12K tokens, checked by `bin/agent_budget.py`) and loads the rest on demand through the Skill tool, and enforces project conventions.
+Eight specialized sub-agents, each with a dedicated model, effort level, and tool scope. Agents are invoked from within Claude Code to handle specific types of work. Each preloads its core skills on every run (startup at most 48 KB, about 12K tokens, checked by `scripts/agent_budget.py`) and loads the rest on demand through the Skill tool, and enforces project conventions.
 
 Models are set with the `opus` / `sonnet` aliases, so agents follow each family to its current version instead of pinning one. Builders list both `TodoWrite` and the `Task*` tools because a background subagent keeps only `TodoWrite`, while a foreground one inherits whichever the main session has. Agents with a browser-verification step list `mcp__chrome-devtools`; it resolves only when Chrome DevTools MCP is installed (see the `ddev` skill). Plugin subagents ignore `hooks`, `mcpServers`, and `permissionMode`, so none are set. See the [subagents docs](https://code.claude.com/docs/en/sub-agents) for the frontmatter fields.
 
@@ -392,13 +392,13 @@ Writes a slice's gate tests before the build, from the acceptance criteria alone
 1. **When.** The gate flow is used when `tests/Pest.php` exists, `phpunit.xml.dist` pins `CRAFT_DB_DATABASE`, and `CLAUDE.md` has no `Gate tests: builder-written` line. Otherwise the builder writes its own tests, red first, and the hand-back opens with `Gate flow: builder-written (<reason>)`.
 2. **Write and run red.** One test per acceptance criterion, under `tests/` only, each run red for a reason the missing feature explains (a bootstrap or syntax error does not count).
 3. **Commit.** Only the test files, as `test(gate): <slice id>`. The hand-back lists the commit, the files and each test's red reason.
-4. **Lock.** The builder never edits those files and pastes the exit codes of `git diff --quiet <gate commit> HEAD -- <gate files>` and `git diff --quiet <gate commit> -- <gate files>` (working tree against the gate commit). A gate test it disputes is reported, not changed. The reviewers flag any change to a gate file.
+4. **Lock.** The builder never edits those files and pastes the exit codes of `git diff --quiet <gate commit> HEAD -- <gate files>` and `git diff --quiet <gate commit> -- <gate files> && sh -c 'g=$1; shift; for f; do [ "$(git rev-parse -q --verify "$g:$f")" = "$(git hash-object --no-filters -- "$f" 2>/dev/null)" ] || exit 1; done; ! git ls-files -v -- "$@" | grep -q "^[a-zS] "' lock <gate commit> <gate files>` (working tree against the gate commit), both from the repository root. The second compares each gate file's bytes with the gate commit, so it also catches staged edits, a gate file marked skip-worktree or assume-unchanged (which hides the edit from `git diff` and `git status`), clean filters and a file deleted or untracked. A gate test it disputes is reported, not changed. The reviewers flag any change to a gate file.
 
 The lock is checked with git, not hooks: plugin subagents ignore the `hooks`, `mcpServers` and `permissionMode` frontmatter fields (https://code.claude.com/docs/en/sub-agents).
 
 ## Agent caps
 
-Every agent that can start agents declares a cap, checked in CI by `bin/agent_budget.py`: at most 5 for the deep reviewer, 4 for the feature builder (gate writer, checker, two re-checks), 3 for the site builder, 0 for every agent without the `Agent` tool. The cap line in the agent file reads `At most N agents per <run|review>`; a missing line or a cap above 5 fails the build.
+Every agent that can start agents declares a cap, checked in CI by `scripts/agent_budget.py`: at most 5 for the deep reviewer, 4 for the feature builder (gate writer, checker, two re-checks), 3 for the site builder, 0 for every agent without the `Agent` tool. The cap line in the agent file reads `At most N agents per <run|review>`; a missing line or a cap above 5 fails the build.
 
 ## Round caps
 

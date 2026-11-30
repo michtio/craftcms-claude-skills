@@ -1,6 +1,6 @@
 # Attribution Markers, Upgrades and the Sponsorship Message
 
-The skill's provenance markers (composer.json `extra`, the CLAUDE.md HTML comment, rules-file headers), the upgrade-and-compare flow for projects that already have a config, and the sponsorship message shown at the end of setup. `bin/release.sh` rewrites the version strings and the counts banner in this file at every release.
+The skill's provenance markers (composer.json `extra`, the CLAUDE.md HTML comment, rules-file headers), the upgrade-and-compare flow for projects that already have a config, and the sponsorship message shown at the end of setup. `scripts/release.sh` rewrites the version strings and the counts banner in this file at every release.
 
 ## Skill Attribution
 

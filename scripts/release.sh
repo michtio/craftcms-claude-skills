@@ -3,9 +3,9 @@
 # Bump the version across every manifest site in one pass, plus stamp the
 # CHANGELOG date for the matching heading.
 #
-#   bin/release.sh <version>
+#   scripts/release.sh <version>
 #
-#   bin/release.sh 1.3.1
+#   scripts/release.sh 1.3.1
 #
 # This script ONLY edits files. It does NOT commit, tag, or push — review
 # the diff yourself before publishing. The companion workflow at
@@ -53,8 +53,8 @@
 set -euo pipefail
 
 if [ "$#" -ne 1 ]; then
-  echo "Usage: bin/release.sh <version>" >&2
-  echo "Example: bin/release.sh 1.3.1" >&2
+  echo "Usage: scripts/release.sh <version>" >&2
+  echo "Example: scripts/release.sh 1.3.1" >&2
   exit 64
 fi
 
@@ -70,8 +70,8 @@ REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
 # Refuse to bump anything while a SKILL.md frontmatter is invalid or over the
 # spec/listing limits — a broken frontmatter ships silently otherwise.
-echo "Running every deterministic gate (bin/check.sh)"
-if ! sh "$REPO_ROOT/bin/check.sh"; then
+echo "Running every deterministic gate (scripts/check.sh)"
+if ! sh "$REPO_ROOT/scripts/check.sh"; then
   echo "error: fix the failing gates above before releasing." >&2
   exit 65
 fi
@@ -215,7 +215,7 @@ CURRENT_BRANCH="$(git -C "$REPO_ROOT" rev-parse --abbrev-ref HEAD)"
 
 echo
 echo "Before tagging, refresh the Craft data (symbol map, minimum safe version, version table, source index):"
-echo "  sh bin/refresh-craft-data.sh"
+echo "  sh scripts/refresh-craft-data.sh"
 echo
 echo "Then the release-time AI evals, scoped to what changed since the last tag (check the call count first):"
 echo "  python3 evals/release_evals.py --dry-run"
