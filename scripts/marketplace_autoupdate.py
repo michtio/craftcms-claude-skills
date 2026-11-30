@@ -1,0 +1,73 @@
+#!/usr/bin/env python3
+"""Turn on auto-update for the craftcms-claude-skills marketplace in the user settings file.
+
+Sets `"autoUpdate": true` on the `craftcms-claude-skills` entry of `extraKnownMarketplaces` in
+~/.claude/settings.json, merging: every other key is kept, and the entry's `source` is kept (or added
+as the GitHub repo when missing). The original bytes are saved to `settings.json.bak` first, and the
+new file is written to a temp file in the same directory and renamed over the old one. A file that is
+not valid JSON, or whose top level is not an object, is refused and left untouched (exit 1). When the
+entry already has auto-update on, nothing is written.
+
+`craft-project-setup` runs this only after the user's yes. CRAFTCMS_SKILLS_SETTINGS_FILE overrides the
+settings path for tests only.
+
+    python3 scripts/marketplace_autoupdate.py
+"""
+from __future__ import annotations
+
+import json
+import os
+import sys
+import tempfile
+from pathlib import Path
+
+MARKETPLACE = "craftcms-claude-skills"
+SOURCE = {"source": "github", "repo": "michtio/craftcms-claude-skills"}
+
+
+def write_atomic(path: Path, data: bytes) -> None:
+    """Write DATA to a temp file beside PATH, then rename it over PATH."""
+    fd, tmp = tempfile.mkstemp(prefix=path.name + ".", suffix=".tmp", dir=path.parent)
+    try:
+        with os.fdopen(fd, "wb") as fh:
+            fh.write(data)
+        if path.exists():
+            os.chmod(tmp, path.stat().st_mode & 0o777)
+        os.replace(tmp, path)
+    except BaseException:
+        Path(tmp).unlink(missing_ok=True)
+        raise
+
+
+def main() -> int:
+    path = Path(os.environ.get("CRAFTCMS_SKILLS_SETTINGS_FILE") or Path.home() / ".claude/settings.json")
+    raw = path.read_bytes() if path.exists() else None
+    try:
+        settings = json.loads(raw) if raw is not None else {}
+    except ValueError as exc:
+        print(f"{path} is not valid JSON ({exc}); nothing written.", file=sys.stderr)
+        return 1
+    markets = settings.get("extraKnownMarketplaces", {}) if isinstance(settings, dict) else None
+    entry = markets.get(MARKETPLACE, {}) if isinstance(markets, dict) else None
+    if not isinstance(entry, dict):
+        print(f"{path}: unexpected structure (expected objects); nothing written.", file=sys.stderr)
+        return 1
+    if entry.get("autoUpdate") is True and "source" in entry:
+        print(f"Auto-update is already on for {MARKETPLACE} in {path}.")
+        return 0
+
+    entry.setdefault("source", SOURCE)
+    entry["autoUpdate"] = True
+    markets[MARKETPLACE] = entry
+    settings["extraKnownMarketplaces"] = markets
+
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if raw is not None:
+        write_atomic(path.with_name(path.name + ".bak"), raw)
+    write_atomic(path, (json.dumps(settings, indent=2) + "\n").encode())
+    print(f"Auto-update turned on for {MARKETPLACE} in {path}.")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
