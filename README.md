@@ -37,6 +37,8 @@ Set up Claude for this Craft project
 
 The `craft-project-setup` skill detects your project type (plugin, site, module, hybrid, or monorepo) and generates a tailored `CLAUDE.md` and `.claude/rules/` directory.
 
+It also offers to hide skills, plugins and MCP servers installed for other work (marketing, other frameworks) in this project only, so they stop costing tokens at every step. It lists each with its cost and writes `.claude/settings.local.json` only after your yes.
+
 ### 3. Start Building
 
 The skills trigger automatically based on what you're doing. Just describe what you need:
