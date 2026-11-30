@@ -51,6 +51,14 @@ Build a blog with topics, authors, and a flexible body builder using CKEditor
 
 Claude loads the right skills, follows Craft conventions, and uses the correct field handles, DDEV commands, and project config workflow.
 
+## Staying up to date
+
+How you update depends on how you installed:
+
+- **Plugin** -- third-party marketplaces do not auto-update by default. Turn auto-update on under `/plugin` > Marketplaces > craftcms-claude-skills (`craft-project-setup` offers to do it for you), or update by hand with `claude plugin update craftcms-claude-skills@craftcms-claude-skills`. When a newer release exists, a one-line notice at session start names both versions and that command. The check makes at most one request a day to the GitHub releases API, sends no project or user data, gives up after 3 seconds and stays silent on any failure. It does not run when `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC`, `DISABLE_UPDATES` or `DISABLE_AUTOUPDATER` is set.
+- **Manual clone** -- update with `git pull` in the clone, then rerun `bash install.sh` to link any new skills or agents. There is no update notice: it comes from a plugin hook, and a manual install gets only the hooks you merge into `~/.claude/settings.json` yourself (`install.sh` prints the Craft version hook; the update notice is written for the plugin, so it is not offered). Watch the [GitHub releases](https://github.com/michtio/craftcms-claude-skills/releases) instead.
+- **`npx skills`** -- update by running `npx skills add michtio/craftcms-claude-skills --all` again. This route installs skills only: no hooks, so no update notice and no Craft version line at session start.
+
 ## Example Prompts
 
 Just describe what you need — skills trigger automatically and produce high-quality results. A few to show the range, grouped by domain:
