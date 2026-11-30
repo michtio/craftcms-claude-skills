@@ -167,10 +167,12 @@ class Docs(unittest.TestCase):
                 self.assertIn(line, t)
 
     def test_docs_are_standalone(self):
-        # Readable by a builder that is not Claude: no "Claude" in the format docs.
+        # Readable by a builder that is not Claude: no "Claude" in the format docs. The pack's own
+        # identifiers (the trust file path and its variable, S6 R10) name the pack, not a tool.
         for rel in ("docs/brief-format.md", "docs/outside-builders.md"):
             with self.subTest(doc=rel):
-                self.assertNotIn("claude", text(rel).lower())
+                body = text(rel).lower().replace("craftcms-claude-skills", "").replace("craftcms_claude_skills", "")
+                self.assertNotIn("claude", body)
 
 
 class LockFix(unittest.TestCase):
