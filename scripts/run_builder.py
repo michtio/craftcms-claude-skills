@@ -47,6 +47,9 @@ import subprocess
 import sys
 import time
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import builders_check  # noqa: E402
+
 USAGE_ERROR = 64
 NAME = re.compile(r"[A-Za-z0-9._-]{1,64}")
 
@@ -59,17 +62,29 @@ class Usage(argparse.ArgumentParser):
 
 
 def from_builders(ap, path, name):
-    """The timeout and command of one builder of the --builders file; a name that is unsafe or not in the
-    file is a usage error, so nothing runs."""
+    """The timeout, command and project root of one builder of the --builders file. A name that is unsafe or
+    not in the file, or an entry builders_check.py would skip, is a usage error, so nothing runs."""
     if not NAME.fullmatch(name):
         ap.error(f"--name must match {NAME.pattern}")
     try:
         with open(path, encoding="utf-8") as fh:
             data = json.load(fh)
-        builder = next(b for b in data["builders"] if b["name"] == name)
-        return float(builder["timeout_minutes"]), builder["command"]
+        builder = next(b for b in data["builders"] if isinstance(b, dict) and b.get("name") == name)
+        root = data["project_root"]
+        if not isinstance(root, str):
+            raise TypeError("project_root")
     except (OSError, ValueError, KeyError, TypeError, StopIteration) as err:
         ap.error(f"no builder {name} in {path} ({type(err).__name__})")
+    reason = builders_check.problem(builder)
+    if reason:
+        ap.error(f"builder {name} in {path} is not usable ({reason})")
+    return float(builder["timeout_minutes"]), builder["command"], root
+
+
+def overlaps(a, b):
+    """True when one real path is the other or lies inside it."""
+    a, b = os.path.realpath(a), os.path.realpath(b)
+    return a == b or a.startswith(b.rstrip(os.sep) + os.sep) or b.startswith(a.rstrip(os.sep) + os.sep)
 
 
 def group_alive(pgid):
@@ -119,7 +134,9 @@ def main():
     if args.builders is not None or args.name is not None:
         if any(v is not None for v in direct) or args.builders is None or args.name is None:
             ap.error("use --builders with --name, or --timeout-minutes and --command, not both")
-        args.timeout_minutes, args.command = from_builders(ap, args.builders, args.name)
+        args.timeout_minutes, args.command, root = from_builders(ap, args.builders, args.name)
+        if os.path.isdir(args.cwd) and overlaps(args.cwd, root):
+            ap.error("--cwd must be the builder's clone, never inside or around the project root of --builders")
     elif any(v is None for v in direct):
         ap.error("--timeout-minutes and --command are required without --builders")
     if not (args.timeout_minutes > 0 and math.isfinite(args.timeout_minutes)) or not os.path.isdir(args.cwd):

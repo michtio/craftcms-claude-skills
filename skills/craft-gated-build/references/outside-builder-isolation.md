@@ -78,7 +78,7 @@ Every git command you run in the real repository during this procedure adds `-c 
 
 ## Fix rounds
 
-A round goes to the same builder in the same clone: append `## Findings (round <n>)` to `<work>/brief-<name>.md`, delete the old hand-back, and repeat from step 3 (a fresh snapshot each round). Step 7 fetches its new HEAD into the same side ref (`+` replaces it). The builder fixes on top of its own commits, so after a round that already merged, the next `merge --ff-only` is again a fast-forward. Three rounds per builder, as in SKILL.md section 7.
+A round goes to the same builder in the same clone: append `## Findings (round <n>)` to `<work>/brief-<name>.md`, delete the old hand-back, rerun the step 1.7 `check` with `--unattended` (a name it drops ends the builder: `Skipped: <name> (not confirmed)`), and repeat from step 3 (a fresh snapshot each round). Step 7 fetches its new HEAD into the same side ref (`+` replaces it). The builder fixes on top of its own commits, so after a round that already merged, the next `merge --ff-only` is again a fast-forward. Three rounds per builder, as in SKILL.md section 7.
 
 ## Clean-up
 

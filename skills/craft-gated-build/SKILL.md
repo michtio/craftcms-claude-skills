@@ -74,14 +74,14 @@ python3 <pack>/scripts/run_builder.py --builders <work>/run.json --name <name> -
   --log <work>/log-<name>.txt <work>/brief-<name>.md <work>/handback-<name>.md
 ```
 
-Under 9 minutes: foreground, with a Bash timeout above the timeout; longer: background, waiting for the completion notice without polling.
+Under 9 minutes: foreground, Bash timeout above it; longer: background, wait for the notice, no polling.
 
 | Exit | Next |
 |---|---|
 | 0 | steps 5 to 7 |
 | 3 | record `<name> (exit 3, unavailable)`, next builder |
 | 124 or `builder exit: timeout` | record `<name> (timeout)`, next builder |
-| 64 (`run_builder.py` usage error) | fix the call and rerun; never a builder result |
+| 64 (usage error) | name not in `run.json`: `Skipped: <name> (not confirmed)`; else fix the call; never a builder result |
 | other | record `<name> (exit <n>, failed)`, next builder |
 
 After every exit: the reference's guard check first. In a fix round, exit 3, a timeout or any other nonzero exit ends that builder: record it, reset, next builder.
