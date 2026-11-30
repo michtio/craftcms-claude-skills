@@ -2,7 +2,7 @@
 """Turn on auto-update for the craftcms-claude-skills marketplace in the user settings file.
 
 Sets `"autoUpdate": true` on the `craftcms-claude-skills` entry of `extraKnownMarketplaces` in
-~/.claude/settings.json, merging: every other key is kept, and the entry's `source` is kept (or added
+settings.json in $CLAUDE_CONFIG_DIR (default ~/.claude), merging: every other key is kept, and the entry's `source` is kept (or added
 as the GitHub repo when missing). The original bytes are saved to `settings.json.bak` first, and the
 new file is written to a temp file in the same directory and renamed over the old one. A file that is
 not valid JSON, or whose top level is not an object, is refused and left untouched (exit 1). When the
@@ -40,7 +40,8 @@ def write_atomic(path: Path, data: bytes) -> None:
 
 
 def main() -> int:
-    path = Path(os.environ.get("CRAFTCMS_SKILLS_SETTINGS_FILE") or Path.home() / ".claude/settings.json")
+    conf = os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude"
+    path = Path(os.environ.get("CRAFTCMS_SKILLS_SETTINGS_FILE") or Path(conf) / "settings.json")
     raw = path.read_bytes() if path.exists() else None
     try:
         settings = json.loads(raw) if raw is not None else {}
