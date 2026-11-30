@@ -19,6 +19,8 @@
 #   handback          the hand-back checker (scripts/handback_check.py) with must-fail fixtures
 #   lock              the gate-test lock command: every copy matches docs/agents.md and catches known bypasses (evals/lock_check.py)
 #   run-builder       scripts/run_builder.py passes the builder's exit code through and kills it at the timeout
+#   builders, trust   scripts/builders_check.py skips hidden characters and duplicate names; scripts/builder_trust.py
+#                     skips an unconfirmed builder unattended and refuses shell syntax (evals/fixtures/builders/)
 #   repo-guard        scripts/repo_guard.py detects and restores changed real-repo control files
 #   sideref           scripts/sideref_check.py rejects unsafe side refs (evals/fixtures/sideref/make-repos.py)
 #   profile, neutral  profile schema checker and the neutral-wording check, with must-fail fixtures
@@ -127,6 +129,14 @@ must_fail "hand-back self-test (unknown R id)" python3 scripts/handback_check.py
 gate      "repo guard (snapshot, tamper, detect, restore)" python3 scripts/repo_guard.py --self-test
 grep_ok   "run-builder (exit 3 passes through)" '^builder exit: 3$' python3 scripts/run_builder.py --cwd evals/fixtures/gated-build --timeout-minutes 1 --command ./bin/stub-unavailable /nonexistent/brief.md /nonexistent/handback.md
 grep_ok   "run-builder (timeout kills the builder)" '^builder exit: timeout$' python3 scripts/run_builder.py --cwd evals --timeout-minutes 0.01 --command 'sleep 30;' /nonexistent/brief.md /nonexistent/handback.md
+expect_exit "builders-check (valid builder printed for the yes)" 0 '^stub-ok: \./bin/stub-ok \(timeout 5 min\)$' python3 scripts/builders_check.py --profile evals/fixtures/gated-build/.ai/skills-profile.json --root evals/fixtures/gated-build --out /dev/null
+expect_exit "builders-check self-test (right-to-left override skipped)" 0 '^Skipped: builders\.1 \(invalid command' python3 scripts/builders_check.py --profile evals/fixtures/builders/hidden-and-duplicate.json --root evals/fixtures/gated-build --out /dev/null
+expect_exit "builders-check self-test (newline skipped)" 0 '^Skipped: builders\.2 \(invalid command' python3 scripts/builders_check.py --profile evals/fixtures/builders/hidden-and-duplicate.json --root evals/fixtures/gated-build --out /dev/null
+expect_exit "builders-check self-test (duplicate name skipped)" 0 '^Skipped: builders\.3 \(duplicate name stub-ok\)$' python3 scripts/builders_check.py --profile evals/fixtures/builders/hidden-and-duplicate.json --root evals/fixtures/gated-build --out /dev/null
+expect_exit "builders-check self-test (broken call exits 2)" 2 'usage' python3 scripts/builders_check.py
+expect_exit "builder-trust self-test (unconfirmed, unattended)" 0 '^Skipped: stub-ok \(not confirmed\)$' env CRAFTCMS_CLAUDE_SKILLS_TRUST_FILE=/nonexistent/trusted-builders.json python3 scripts/builder_trust.py check --builders evals/fixtures/builders/checked.json --out /dev/null --unattended
+expect_exit "builder-trust self-test (shell syntax cannot be trusted)" 0 '^Skipped: chained \(cannot be trusted: shell syntax\)$' env CRAFTCMS_CLAUDE_SKILLS_TRUST_FILE=/nonexistent/trusted-builders.json python3 scripts/builder_trust.py check --builders evals/fixtures/builders/checked.json --out /dev/null --unattended
+expect_exit "builder-trust self-test (usage error exits 2)" 2 'usage' python3 scripts/builder_trust.py
 gate      "contents blocks (references > 30 KB)" python3 scripts/contents.py --check
 gate      "symbols skills/"                python3 scripts/craft_source.py verify
 must_fail "symbols self-test (craft\\services\\Mcp::getTools())" python3 scripts/craft_source.py verify evals/fixtures/symbols/bad-symbol.md

@@ -52,6 +52,8 @@ Unknown keys are kept and ignored, at every level. `version` is the only key who
 
 An outside builder is any command that reads a brief and writes a hand-back. It can be a local AI running on the developer's machine, a hosted service, or a script. The pack never names one. The pack tries the builders in order and falls back to its own builder when none succeeds.
 
+Before the yes, `scripts/builders_check.py` skips a builder with an invalid name, a command holding a character that can hide what it runs, a timeout that is not above 0, or a duplicate name. Your yes is kept once per machine in a trust file outside the repository (`~/.config/craftcms-claude-skills/trusted-builders.json`), keyed on the repository and the exact name, command and timeout: a trusted builder is marked `(trusted)` and runs without asking, non-interactive runs included, and any change asks again. Revoke an entry with `python3 <pack>/scripts/builder_trust.py remove --root <project root> --name <name>`. Details: Trusted builders in `docs/outside-builders.md`.
+
 ## Example
 
 ```json

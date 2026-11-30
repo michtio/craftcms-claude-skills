@@ -1,6 +1,12 @@
 # Changelog
 
-## 1.32.2 -- unreleased
+## 1.33.0 -- unreleased
+
+### Added
+
+- **Trusted builders** -- you confirm an outside builder once per machine. After your yes, `scripts/builder_trust.py add` keeps it in a trust file outside every repository (`~/.config/craftcms-claude-skills/trusted-builders.json`, moved by `XDG_CONFIG_HOME` or `CRAFTCMS_CLAUDE_SKILLS_TRUST_FILE`, mode 0600), keyed on the real path of the project's git top-level, its `origin` URL without credentials and the builder's exact name, command and timeout, plus the sha256 of every repository file the command runs. `builder_trust.py check` marks a trusted builder `(trusted)` and writes the list the gated build runs from, so it runs without asking, non-interactive runs included; any change asks again, and the rest are reported as `Skipped: <name> (not confirmed)`. Task runners (`make`, `just`, `composer`, `npm`, `npx`, `pnpm`, `yarn`, `ddev`, `php craft`, `python3 -m`) are marked `(runs repo code)`. Shell syntax, inline code, `env -C` and unresolvable programs are never trusted. A trust file inside the project or any git work tree, writable by others, owned by another user or corrupt is ignored. The key is taken in the real project, never in the throwaway clone. `add` runs only after a yes in your own message; `list` and `remove --root <project root> --name <name>` show and revoke entries. Same protocol and file format as the Laravel pack, each with its own trust file. Docs: `docs/outside-builders.md` (Trusted builders).
+- **Builder command check** -- before the yes, `scripts/builders_check.py` skips any builder whose name is not `^[A-Za-z0-9._-]{1,64}$`, whose command is empty or holds a character that can hide what it runs (a right-to-left override, a zero-width or control character, a line or paragraph separator), whose timeout is not a number above 0, or whose name an earlier builder already has. Each skipped builder is named in the report with its reason.
+- **`run_builder.py --builders <file> --name <name> --cwd <clone>`** -- the gated build runs a builder by name from the run file `builder_trust.py check` wrote, so its command and timeout are never retyped from the profile into a shell line. An unknown name or a mixed call exits 64 and runs nothing. Before each builder the run file is rebuilt from the checked list.
 
 ### Fixed
 

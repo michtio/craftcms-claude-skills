@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "builders": [
+    {"name": "stub-ok", "command": "./bin/stub-ok", "timeout_minutes": 5},
+    {"name": "rtl", "command": "./bin/stub-ok ‮ kcatta"},
+    {"name": "newline", "command": "./bin/stub-ok\nrm -rf ~"},
+    {"name": "stub-ok", "command": "./bin/stub-fail"},
+    {"name": "zero", "command": "./bin/stub-ok", "timeout_minutes": 0}
+  ]
+}
