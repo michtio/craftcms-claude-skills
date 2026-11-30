@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.34.0 -- unreleased
+
+### Added
+
+- **Hide unrelated skills, plugins and MCP servers (`craft-project-setup`)** -- setup runs `scripts/skills_inventory.py`, a read-only inventory of what a session in the project loads: personal skills (`$CLAUDE_CONFIG_DIR/skills`, default `~/.claude/skills`), project skills, enabled plugins with their skills and agents, and MCP servers by source (user, project, plugin), each with its description and an estimated listing cost in tokens. It reads what is installed, never a fixed list. It flags a skill name present from two sources (such as the pack installed as a plugin and also linked from a manual clone) and a pack plugin older than the latest release (asked from the GitHub latest-release API with a 3 second limit; unknown when that fails). Setup proposes the items whose description is unrelated to the project (unsure ones stay on), shows them with their cost, asks per MCP server (with its source and cost) whether to deny it in this project, and only after an explicit yes in your own message runs `skills_inventory.py apply`, which writes the project's `.claude/settings.local.json` alone: `skillOverrides` (`"off"`), `enabledPlugins` (`false`), `disabledMcpjsonServers` for the project's `.mcp.json` servers and `deniedMcpServers` for user and plugin servers (a hard block for this project). Every other key is kept, the original is saved to a timestamped backup, user settings are never touched, and a file that is not valid JSON is left alone. A rerun lists skills added since and what was hidden before. For the claude.ai connectors, setup explains `ENABLE_CLAUDEAI_MCP_SERVERS=false` per shell instead of `disableClaudeAiConnectors`, which nothing can turn back on.
+
+### Changed
+
+- **Shared settings writer** -- `scripts/marketplace_autoupdate.py` and `scripts/skills_inventory.py` now share the merge, backup, atomic write and concurrent-change refusal in `scripts/settings_io.py`. A backup name that already exists gets a numeric suffix instead of being overwritten.
+
 ## 1.33.0 -- 2026-11-30
 
 ### Added
