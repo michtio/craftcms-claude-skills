@@ -378,6 +378,15 @@ class UpdateMessagesTest(unittest.TestCase):
         self.assert_silent(result)
         self.assertEqual(self.recorded(), INSTALLED, f"{STATE_FILE} not written on a fresh install")
 
+    def test_downgrade_shows_nothing_and_records_the_installed_version(self):
+        # R16 says "after an update": going back to an older version is not one.
+        self.record("99.0.0")
+        self.fresh_cache()
+        with StubRelease(release_json(LATEST, body_with_block(RELEASE_HIGHLIGHTS))) as stub:
+            result = self.run_check(stub.url)
+        self.assert_silent(result)
+        self.assertEqual(self.recorded(), INSTALLED, f"{STATE_FILE} not updated after a downgrade")
+
     def test_missing_or_unreadable_changelog_shows_the_message_without_highlights(self):
         for case in ("missing", "unreadable"):
             with self.subTest(changelog=case):
