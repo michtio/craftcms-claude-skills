@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.35.0 -- 
+
+### Highlights
+
+- New: The update notice now shows the release highlights and a link to the release notes.
+- New: The first session after an update now says once what changed in the new version.
+- Improved: Release notes and the installer output now end with a sponsorship line.
+
+### Installation and updates
+
+- The update notice now shows the new release's highlights, a link to its release page and a sponsorship line, while Claude's context still gets only the version line.
+- Added a message shown once on the first session start after an update, with the new version's highlights from the installed changelog, its release link and a sponsorship line.
+- `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC`, `DISABLE_UPDATES` and `DISABLE_AUTOUPDATER` now stop only the release lookup, not the message after an update, which makes no request.
+- The update messages now honor `NO_COLOR`.
+- Published GitHub releases and the `install.sh` output now end with a sponsorship line.
+- Every changelog section from 1.35.0 on now opens with a `### Highlights` block, which `scripts/release.sh` and `scripts/check.sh` enforce (see `docs/contributing.md`).
+
 ## 1.34.0 -- 2026-11-30
 
 ### Added
