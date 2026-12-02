@@ -5,30 +5,46 @@
 # "startup"). Prints at most one JSON object for Claude Code, otherwise nothing:
 #
 # - Update notice: when the installed version is below the latest GitHub
-#   release, a systemMessage for the user with the version line, the release's
-#   highlights, its link and one sponsorship line; Claude gets the version line
-#   alone as additionalContext.
+#   release, a systemMessage for the user with the version line, the update
+#   command, the release's highlights, its link and the sponsorship lines;
+#   Claude gets the version line alone as additionalContext.
 # - "Just updated": on the first session start after the installed version
 #   went up, a systemMessage with the highlights of the installed CHANGELOG.md,
-#   the release link and the sponsorship line, once per version. No request and
-#   nothing for Claude. The last seen version is kept in
-#   ${CLAUDE_PLUGIN_DATA}/installed-version; a fresh install or a downgrade
-#   only records it.
+#   the release link and the sponsorship lines, once per version. No request
+#   and nothing for Claude. The last seen version is kept in
+#   ${CLAUDE_PLUGIN_DATA}/installed-version. Without that file, an
+#   update-check cache whose first line is a check time means the pack was
+#   installed before 1.35.0 (the first release to keep the record), so the
+#   message shows; without either it is a fresh install. A fresh install or a
+#   downgrade only records the version.
+#   Two sessions starting at the same moment can both show the message: no
+#   lock is taken, which is accepted.
 #
-# Both together make one object with one sponsorship line.
+# Both together share one frame and one sponsorship section.
+#
+# Layout: the message starts on a new line, inside full-width rules of ═; each
+# title sits on a colored bar between two rules (Craft red for "just updated",
+# yellow for "update available"); upper-case section labels with a blank line
+# above; highlights as ▸ bullets; URLs and the update command on lines of their
+# own, so a narrow terminal does not wrap them mid-line. NO_COLOR keeps the
+# layout and drops every escape.
 #
 # - At most one request a day after a successful lookup, and one an hour after
 #   a failed one: the check time, the latest version and its highlights are
 #   cached in ${CLAUDE_PLUGIN_DATA}/update-check (line 1 the time, line 2 the
 #   version, then one highlight a line); until then the cache is used.
-# - curl with a 3 second limit, or nothing when curl is absent. The highlights
-#   are read from the release's `body` with python3; without it the notice
-#   shows without them.
+# - curl with a 3 second limit, or nothing when curl is absent.
+# - Highlights are read by scripts/highlights_check.py with python3, which
+#   drops every control, format and line or paragraph separator character
+#   (Unicode Cc, Cf, Zl, Zp) and counts the 100-character limit in characters.
+#   python3 is used only when it works: on macOS, /usr/bin/python3 without
+#   the Command Line Tools opens an install dialog when run, so it counts as
+#   absent while `xcode-select -p` fails. Without python3 both messages show
+#   without highlights.
 # - Sends a plain GET with no project path, user name or home path.
 # - No request, and no update notice, when CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC,
 #   DISABLE_UPDATES or DISABLE_AUTOUPDATER is set. The "just updated" message
 #   still shows: it makes no request.
-# - Color only on the new version and the heart, none when NO_COLOR is set.
 # - Silent and exit 0 on every failure, including a data folder it cannot
 #   write. Writes nothing inside the plugin root.
 #
@@ -37,8 +53,9 @@
 DEFAULT_URL="https://api.github.com/repos/michtio/craftcms-claude-skills/releases/latest"
 RELEASE_URL="https://github.com/michtio/craftcms-claude-skills/releases/tag/v"
 UPDATE_COMMAND="claude plugin update craftcms-claude-skills@craftcms-claude-skills"
-SPONSOR="Like the pack? Sponsor it: https://github.com/sponsors/michtio or https://buymeacoffee.com/michtio"
-MAX_HIGHLIGHT=120
+SPONSOR_TEXT="If these skills save you time, consider supporting their development:"
+SPONSOR_LINKS="https://github.com/sponsors/michtio  ·  https://buymeacoffee.com/michtio"
+WIDTH=64
 ONE_DAY=86400
 ONE_HOUR=3600
 
@@ -62,47 +79,34 @@ is_behind() {
     }'
 }
 
-# highlights: reads markdown on stdin and prints the bullets of a `### Highlights`
-# block that is its first ### subsection, one `<Prefix>: <sentence>` a line, at
-# most four, without control characters. Prints nothing when there is no block.
+# is_stamp VALUE: a check time this script could have written (digits, short
+# enough for the shell arithmetic).
+is_stamp() {
+    case $1 in
+        '' | *[!0-9]*) return 1 ;;
+    esac
+    [ ${#1} -le 12 ]
+}
+
+# python_ok: true when python3 can run without side effects. Checked once.
+python_ok() {
+    if [ -z "${python:-}" ]; then
+        python=no
+        py=$(command -v python3) || return 1
+        # Do not run the macOS stub: without the Command Line Tools it opens an install dialog.
+        if [ "$py" = /usr/bin/python3 ] && [ "$(uname -s)" = Darwin ]; then
+            xcode-select -p >/dev/null 2>&1 || return 1
+        fi
+        python3 -I -c 'import json, re, unicodedata' >/dev/null 2>&1 && python=yes
+    fi
+    [ "$python" = yes ]
+}
+
+# highlights ARG...: the safe highlights printed by highlights_check.py --extract*,
+# or nothing without a working python3.
 highlights() {
-    awk -v max="$MAX_HIGHLIGHT" '
-        { sub(/\r$/, "") }
-        /^###[ \t]/ && !open {
-            if ($0 ~ /^###[ \t]+Highlights[ \t]*$/) { open = 1; next }
-            exit
-        }
-        !open { next }
-        /^#/ { exit }
-        /^- (New|Improved|Fixed): ./ {
-            line = substr($0, 3)
-            gsub(/[[:cntrl:]]/, "", line)
-            if (length(line) > max) next
-            print line
-            if (++shown == 4) exit
-        }
-    '
-}
-
-# changelog_highlights FILE VERSION: the highlights of the `## VERSION` section.
-changelog_highlights() {
-    awk -v ver="$2" '
-        /^## / { if (open) exit; if ($2 == ver) { open = 1; next } }
-        open { print }
-    ' "$1" | highlights
-}
-
-# body_highlights: reads the release JSON on stdin and prints the highlights of its `body`.
-body_highlights() {
-    command -v python3 >/dev/null 2>&1 || return 0
-    python3 -I -c '
-import json, sys
-try:
-    body = json.load(sys.stdin).get("body")
-except Exception:
-    body = None
-sys.stdout.write(body if isinstance(body, str) else "")
-' | highlights
+    python_ok || return 0
+    python3 -I "$root/scripts/highlights_check.py" "$@"
 }
 
 # fetch URL: prints the release JSON, or nothing.
@@ -117,9 +121,11 @@ tag_version() {
     sed -n 's/.*"tag_name"[[:space:]]*:[[:space:]]*"[vV]\{0,1\}\([0-9][0-9.]*\)".*/\1/p' | head -n 1
 }
 
-# json TEXT: TEXT as the inside of a JSON string, control characters dropped.
+# json: reads text on stdin and prints it as the inside of a JSON string: ESC
+# as \u001b, newlines as \n, every other control character dropped.
 json() {
-    printf '%s' "$1" | tr -d '\000-\037\177' | sed 's/[\\"]/\\&/g'
+    tr -d '\000-\011\013-\032\034-\037\177' | sed -e 's/[\\"]/\\&/g' -e "s/$ESC/\\\\u001b/g" |
+        awk '{ printf "%s%s", (NR > 1 ? "\\n" : ""), $0 }'
 }
 
 # write FILE TEXT: replace FILE with TEXT atomically; false when it cannot.
@@ -129,16 +135,47 @@ write() {
     return 1
 }
 
-# section HEADLINE VERSION HIGHLIGHTS: one message block as JSON string text,
-# each line ending in an escaped newline.
-section() {
-    out="$1\\n"
+# say TEXT: append one line to the message.
+say() {
+    message="$message$1
+"
+}
+
+# rule: append a full-width rule of ═.
+rule() {
+    say "$frame$RULE$reset"
+}
+
+# title BAR TEXT: TEXT on a colored bar as wide as the rules.
+title() {
+    # ✦ and → are one column but three bytes: count them as one.
+    plain=$(printf '%s' "$2" | sed -e 's/✦/*/g' -e 's/→/>/g')
+    pad=$((WIDTH - ${#plain} - 1))
+    [ "$pad" -gt 0 ] || pad=0
+    say "$1 $2$(printf "%${pad}s" '')$reset"
+}
+
+# label TEXT: a section label with a blank line above it.
+label() {
+    say ""
+    say "  $bold$1$reset"
+}
+
+# whats_new BULLET HIGHLIGHTS: the WHAT'S NEW section, or nothing without highlights.
+whats_new() {
+    [ -n "$2" ] || return 0
+    label "WHAT'S NEW"
     while IFS= read -r h; do
-        [ -n "$h" ] && out="$out  - $(json "$h")\\n"
+        [ -n "$h" ] && say "  $1▸$reset $h"
     done <<EOF
-$3
+$2
 EOF
-    printf '%s  Release notes: %s%s\\n' "$out" "$RELEASE_URL" "$2"
+}
+
+# release_notes VERSION: the RELEASE NOTES section.
+release_notes() {
+    label "RELEASE NOTES"
+    say "  $RELEASE_URL$1"
 }
 
 main() {
@@ -152,29 +189,45 @@ main() {
         "$root/.claude-plugin/plugin.json" | head -n 1)
     is_version "$installed" || return 0
 
+    ESC=$(printf '\033')
+    RULE=$(printf "%${WIDTH}s" '' | sed 's/ /═/g')
     if [ -n "${NO_COLOR:-}" ]; then
-        on="" off="" heart='\u2665 '
+        reset="" bold="" frame="" red_bar="" yellow_bar="" red="" yellow="" green="" heart="♥"
     else
-        on='\u001b[32m' off='\u001b[0m' heart='\u001b[31m♥\u001b[0m '
+        reset="$ESC[0m"
+        bold="$ESC[1m"
+        frame="$ESC[38;2;229;66;43m"
+        red_bar="$ESC[1;97;48;2;229;66;43m"
+        yellow_bar="$ESC[1;30;48;2;250;204;21m"
+        red="$ESC[38;2;229;66;43m"
+        yellow="$ESC[38;2;250;204;21m"
+        green="$ESC[32m"
+        heart="$ESC[31m♥$reset"
     fi
 
     # "Just updated": once per version, and only when the record can be kept.
     state="$data/installed-version"
-    recorded=$(sed -n 1p "$state" 2>/dev/null)
+    cache="$data/update-check"
+    if [ -f "$state" ]; then
+        recorded=$(sed -n 1p "$state")
+    elif is_stamp "$(sed -n 1p "$cache" 2>/dev/null)"; then
+        # Installed before 1.35.0: that release keeps the cache but no record.
+        recorded=0
+    else
+        recorded=""
+    fi
     updated=""
     if [ "$recorded" != "$installed" ]; then
         write "$state" "$installed
 " || return 0
         if is_version "$recorded" && is_behind "$recorded" "$installed"; then
-            updated=$(section "craftcms-claude-skills updated to $on$installed$off." "$installed" \
-                "$(changelog_highlights "$root/CHANGELOG.md" "$installed")")
+            updated=yes
+            installed_notes=$(highlights --extract "$installed" "$root/CHANGELOG.md")
         fi
     fi
 
     behind=""
-    line=""
     if [ -z "${CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC:-}${DISABLE_UPDATES:-}${DISABLE_AUTOUPDATER:-}" ]; then
-        cache="$data/update-check"
         now=$(date +%s)
         checked=""
         latest=""
@@ -182,14 +235,12 @@ main() {
         if [ -f "$cache" ]; then
             checked=$(sed -n 1p "$cache")
             latest=$(sed -n 2p "$cache")
-            notes=$(sed -n '3,$p' "$cache")
+            # Filtered when written; drop ASCII controls again in case the file was edited.
+            notes=$(sed -n '3,$p' "$cache" | tr -d '\000-\011\013-\037\177')
         fi
 
-        case $checked in
-            '' | *[!0-9]*) checked=0 ;;
-        esac
-        # A value this long is corrupt and would overflow the shell arithmetic.
-        [ ${#checked} -gt 12 ] && checked=0
+        # A corrupt value would break or overflow the shell arithmetic.
+        is_stamp "$checked" || checked=0
         age=$((now - checked))
         ttl=$ONE_DAY
         is_version "$latest" || ttl=$ONE_HOUR
@@ -200,7 +251,7 @@ main() {
             stamp=$now
             if is_version "$fresh"; then
                 latest=$fresh
-                notes=$(printf '%s' "$response" | body_highlights)
+                notes=$(printf '%s' "$response" | highlights --extract-release)
             elif is_version "$latest"; then
                 # Failed: keep the cached good version and its highlights, and back-date
                 # the stamp so it is retried in an hour.
@@ -209,27 +260,56 @@ main() {
                 latest=""
                 notes=""
             fi
-            [ -n "$notes" ] && notes="$notes
+            cached=$notes
+            [ -n "$cached" ] && cached="$cached
 "
             write "$cache" "$stamp
 $latest
-$notes" || true
+$cached" || true
         fi
 
-        if is_version "$latest" && is_behind "$installed" "$latest"; then
-            line="craftcms-claude-skills $latest is available (installed: $installed). Update with: $UPDATE_COMMAND"
-            behind=$(section "craftcms-claude-skills $on$latest$off is available (installed: $installed). Update with: $UPDATE_COMMAND" \
-                "$latest" "$notes")
-        fi
+        is_version "$latest" && is_behind "$installed" "$latest" && behind=yes
     fi
 
     [ -n "$updated$behind" ] || return 0
-    message="$updated$behind$heart$SPONSOR"
-    if [ -n "$line" ]; then
+
+    message=""
+    say ""
+    rule
+    if [ -n "$updated" ]; then
+        title "$red_bar" "✦  CRAFT CMS SKILLS  ✦  updated to $installed"
+        rule
+        whats_new "$red" "$installed_notes"
+        release_notes "$installed"
+    fi
+    if [ -n "$behind" ]; then
+        line="craftcms-claude-skills $latest is available (installed: $installed). Update with: $UPDATE_COMMAND"
+        if [ -n "$updated" ]; then
+            say ""
+            rule
+            title "$yellow_bar" "✦  UPDATE AVAILABLE  ✦  $installed → $latest"
+        else
+            title "$yellow_bar" "✦  CRAFT CMS SKILLS  ✦  UPDATE AVAILABLE  $installed → $latest"
+        fi
+        rule
+        say ""
+        say "  craftcms-claude-skills $green$latest$reset is available (installed: $installed). Update with: $UPDATE_COMMAND"
+        label "UPDATE COMMAND"
+        say "  $UPDATE_COMMAND"
+        whats_new "$yellow" "$notes"
+        release_notes "$latest"
+    fi
+    say ""
+    say "  $heart  $bold$SPONSOR_TEXT$reset"
+    say "  $SPONSOR_LINKS"
+    rule
+
+    text=$(printf '%s' "$message" | json)
+    if [ -n "$behind" ]; then
         printf '{"systemMessage": "%s", "hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": "%s"}}\n' \
-            "$message" "$(json "$line")"
+            "$text" "$(printf '%s' "$line" | json)"
     else
-        printf '{"systemMessage": "%s"}\n' "$message"
+        printf '{"systemMessage": "%s"}\n' "$text"
     fi
 }
 
