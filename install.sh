@@ -152,4 +152,5 @@ HOOK
 echo ""
 echo "Done."
 echo ""
-echo "Like the pack? Sponsor it: https://github.com/sponsors/michtio or https://buymeacoffee.com/michtio"
+echo "If these skills save you time, consider supporting their development:"
+echo "  https://github.com/sponsors/michtio  ·  https://buymeacoffee.com/michtio"

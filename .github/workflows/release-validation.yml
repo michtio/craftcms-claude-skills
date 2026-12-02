@@ -130,7 +130,7 @@ jobs:
           fi
 
           # Every published release ends with the sponsorship line (R18).
-          printf '\n---\n\nLike the pack? Sponsor it: https://github.com/sponsors/michtio or https://buymeacoffee.com/michtio\n' >> /tmp/release-notes.md
+          printf '\n---\n\nIf these skills save you time, consider supporting their development: https://github.com/sponsors/michtio · https://buymeacoffee.com/michtio\n' >> /tmp/release-notes.md
 
           echo "Release notes (first 20 lines):"
           head -20 /tmp/release-notes.md
