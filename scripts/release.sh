@@ -48,7 +48,7 @@
 #   (e.g. `1.4.x` for a v1.4.x tag, `main` for the latest line). See README →
 #   Versioning for the full policy.
 #
-# Requires: jq, perl, python3 (every dev box, every CI runner has them).
+# Requires: jq, perl, python3 (refused up front without a working python3).
 
 set -euo pipefail
 
@@ -67,6 +67,20 @@ if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[A-Za-z0-9.-]+)?$ ]]; then
 fi
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+
+# python3 runs the Highlights check below and most of check.sh. Refuse up front,
+# before any edit, so a missing interpreter is not reported as a bad block. On
+# macOS, /usr/bin/python3 without the Command Line Tools is a stub that opens an
+# install dialog: never run it.
+PYTHON3="$(command -v python3 || true)"
+if [ -n "$PYTHON3" ] && [ "$PYTHON3" = /usr/bin/python3 ] && [ "$(uname -s)" = Darwin ] \
+    && ! xcode-select -p >/dev/null 2>&1; then
+  PYTHON3=""
+fi
+if [ -z "$PYTHON3" ] || ! python3 -c 'import json, re, unicodedata' >/dev/null 2>&1; then
+  echo "error: scripts/release.sh needs a working python3; install it (on macOS: xcode-select --install) and run it again." >&2
+  exit 69
+fi
 
 # From 1.35.0 on, the version's CHANGELOG section must exist and open with a
 # valid `### Highlights` block (the update notice shows it). Checked first, so a
