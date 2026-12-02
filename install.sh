@@ -151,3 +151,5 @@ cat <<HOOK
 HOOK
 echo ""
 echo "Done."
+echo ""
+echo "Like the pack? Sponsor it: https://github.com/sponsors/michtio or https://buymeacoffee.com/michtio"
