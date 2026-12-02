@@ -48,7 +48,7 @@
 #   (e.g. `1.4.x` for a v1.4.x tag, `main` for the latest line). See README →
 #   Versioning for the full policy.
 #
-# Requires: jq, perl (every dev box, every CI runner has both).
+# Requires: jq, perl, python3 (every dev box, every CI runner has them).
 
 set -euo pipefail
 
@@ -67,6 +67,14 @@ if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[A-Za-z0-9.-]+)?$ ]]; then
 fi
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+
+# From 1.35.0 on, the version's CHANGELOG section must exist and open with a
+# valid `### Highlights` block (the update notice shows it). Checked first, so a
+# refusal leaves every file untouched.
+if ! python3 "$REPO_ROOT/scripts/highlights_check.py" --version "$VERSION" "$REPO_ROOT/CHANGELOG.md"; then
+  echo "error: write a valid '### Highlights' block in the '## $VERSION -- ' CHANGELOG section first (docs/contributing.md, Release Process)." >&2
+  exit 65
+fi
 
 # Refuse to bump anything while a SKILL.md frontmatter is invalid or over the
 # spec/listing limits — a broken frontmatter ships silently otherwise.
