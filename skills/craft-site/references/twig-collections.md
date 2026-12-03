@@ -5,7 +5,7 @@
 
 ## Documentation
 
-- Laravel Collections: https://laravel.com/docs/10.x/collections (Craft 5 ships `illuminate/collections` ^10)
+- Laravel Collections: https://laravel.com/docs/10.x/collections (Craft 5 ships `illuminate/collections` ^10; [changed 5.12.5] ^10 or ^11, so check `composer.lock` and read https://laravel.com/docs/11.x/collections when it resolved to 11)
 - Craft element queries: https://craftcms.com/docs/5.x/development/element-queries.html
 - Twig arrow functions: https://twig.symfony.com/doc/3.x/templates.html#arrow-functions
 

@@ -436,12 +436,20 @@ public function canCreateDrafts(User $user): bool
 | `canDelete()` | Not self, `deleteUsers` required, can only delete admins if you're an admin |
 | `canDuplicate()` | Always `false` — users cannot be duplicated |
 
+### Global Set
+
+| Method | Logic |
+|--------|-------|
+| `canView()` | `editGlobalSet:{globalSetUid}` |
+| `canSave()` | `editGlobalSet:{globalSetUid}` [changed 5.12.5]. Before 5.12.5: always `true`, so code that saved a global set after `Elements::canSave()` let any user through; check the permission yourself on older versions |
+| `canDuplicate()`, `canDelete()` | Always `false` |
+
 ### Asset
 
 | Method | Logic |
 |--------|-------|
 | `canView()` | `viewAssets:{volumeUid}` + peer check |
-| `canSave()` | `saveAssets:{volumeUid}` + peer check |
+| `canSave()` | `saveAssets:{volumeUid}` + peer check; [changed 5.12.5] a volume change also needs it in the original volume, and a move into another volume's folder (`newFolderId`, `newLocation`) in that volume. Before 5.12.5: only the asset's current volume was checked |
 | `canDelete()` | `deleteAssets:{volumeUid}` + peer check |
 
 ## Defense Patterns for Plugins

@@ -14,6 +14,7 @@ Source, verified against `craftcms/cms` 5.11.5.1:
 - Parser (accepted parameters and their order): https://github.com/craftcms/cms/blob/5.11.5.1/src/web/twig/tokenparsers/CacheTokenParser.php
 - Compiled output (Live Preview and token bypass): https://github.com/craftcms/cms/blob/5.11.5.1/src/web/twig/nodes/CacheNode.php
 - Keys, resource capture, temporary-URL check: https://github.com/craftcms/cms/blob/5.11.5.1/src/services/TemplateCaches.php
+- Site-token bypass [5.12.5+]: https://github.com/craftcms/cms/blob/5.12.5/src/services/TemplateCaches.php (`_isTemplateCachingEnabled()`)
 
 For the PHP data cache, `enableTemplateCaching`, and the caching layer overview, see the `craftcms` skill's `caching.md`. For full-page caching, see `plugins/blitz.md`.
 
@@ -27,7 +28,7 @@ For the PHP data cache, `enableTemplateCaching`, and the caching layer overview,
 - Expecting the per-URL default to vary by query string. Output is keyed by URL "without regard for the query string": `?page=2`, `?q=shoes` and `?utm_source=x` all share one entry.
 - Writing `{% cache for "1 hour" %}`, `{% cache for 3600 %}` or `{% cache tag('nav') %}`. None of these parse. `for` takes a number then a bare unit (`for 1 hour`), and the tag has no `tag()` parameter.
 - Putting parameters in any order. The parser reads them in one fixed order: `globally`, `using key`, `for`/`until`, `if`/`unless`.
-- Testing in Live Preview. Caching is skipped for preview and tokenized requests (`CacheNode`, `TemplateCaches::_isTemplateCachingEnabled()`), so a cache bug never reproduces there.
+- Testing in Live Preview or through a site-token URL. Caching is skipped for preview and tokenized requests (`CacheNode`, `TemplateCaches::_isTemplateCachingEnabled()`), and [changed 5.12.5] for requests with a site token (the `siteToken` param or `X-Craft-Site-Token` header, used to view a disabled site), so a cache bug never reproduces there. Before 5.12.5: a site-token request could store output in `{% cache %}` and serve it to everyone, so on older versions clear template caches after previewing a disabled site, or add `unless craft.app.request.getSiteToken()` to the tag.
 
 ## How the Tag Stores Output
 
@@ -42,7 +43,7 @@ Verified behaviour, quoted from the docs and confirmed in source:
 | Invalidation: "Your template caches will automatically clear when any elements (entries, assets, etc.) within the tags are saved or deleted." Element queries inside the tag are tracked too, so a newly created entry that the query would return also clears it. | docs |
 | Resources: the tag "captures code and styles registered with `{% js %}`, `{% script %}` and `{% css %}` tags. External references from `{% js %}` and `{% css %}` tags will be stored as well." | docs; `endTemplateCache()` clears and stores the JS, script, CSS, file, HTML, meta-tag, asset-bundle and JS-import buffers |
 | Temporary transform URLs: the tag "detects un-generated image transform URLs within it and holds off caching the template until the next request so those temporary image URLs aren't cached." | docs; `endTemplateCache()` skips the save when the body contains `assets/generate-transform` |
-| Skipped entirely for Live Preview, tokenized requests, console requests, and when `enableTemplateCaching` is `false`. | `CacheNode::compile()`, `_isTemplateCachingEnabled()` |
+| Skipped entirely for Live Preview, tokenized requests, site-token requests [5.12.5+], console requests, and when `enableTemplateCaching` is `false`. | `CacheNode::compile()`, `_isTemplateCachingEnabled()` |
 
 Parameter grammar, in the only order the parser accepts:
 

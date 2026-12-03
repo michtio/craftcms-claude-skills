@@ -99,7 +99,7 @@ return GeneralConfig::create()
 | `pageTrigger` | `string` | `'p'` | URL param or segment for pagination (`?p=2` or `/p2`). |
 | `pathParam` | `?string` | `'p'` | Query param Craft checks for the request path. `null` for PATH_INFO-only routing. |
 | `usePathInfo` | `bool` | `false` | Use PATH_INFO instead of query params in generated URLs. |
-| `siteToken` | `string` | `'siteToken'` | Query param for requesting a specific site. |
+| `siteToken` | `string` | `'siteToken'` | Query param for requesting a specific site (also the `X-Craft-Site-Token` header). Such requests skip `{% cache %}` and send `X-Robots-Tag: none` [5.12.5+]. |
 | `tokenParam` | `string` | `'token'` | Query param for Craft tokens (preview, verification). |
 | `indexTemplateFilenames` | `string[]` | `['index']` | Filenames Craft looks for as directory index templates. |
 | `postLoginRedirect` | `mixed` | `''` | Redirect after front-end login. |

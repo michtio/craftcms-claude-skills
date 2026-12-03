@@ -19,15 +19,15 @@
 - L654-699 **Field Layouts**: getFieldLayout, defineFieldLayouts
 - L700-730 **URI/Routing**
 - L731-754 **Searchable Attributes**
-- L755-809 **Propagation**: getSupportedSites, Assets in Custom volumes [5.12+] (`new Asset()` siteId, asset lookups)
-- L810-817 **Nested Element Queries**
-- L818-983 **CP Edit Pages**: getCpEditUrl, elements/edit route, asCpScreen, slide-outs, extending User edit screens
-- L984-1032 **Preview Targets**: previewTargets, EVENT_REGISTER_PREVIEW_TARGETS
-- L1033-1041 **Rendering Elements [5.12+]**
-- L1042-1063 **Eager Loading**: eagerLoadingMap
-- L1064-1107 **Generated Fields [5.8+]**: computed values saved on elements
-- L1108-1131 **Soft Delete and Garbage Collection**: Gc::EVENT_RUN, delete-for-site soft deletes [changed 5.12]
-- L1132-1156 **Element Events Reference**: ~40 events
+- L755-817 **Propagation**: getSupportedSites, Assets in Custom volumes [5.12+] (`new Asset()` siteId, asset lookups)
+- L818-825 **Nested Element Queries**
+- L826-991 **CP Edit Pages**: getCpEditUrl, elements/edit route, asCpScreen, slide-outs, extending User edit screens
+- L992-1040 **Preview Targets**: previewTargets, EVENT_REGISTER_PREVIEW_TARGETS
+- L1041-1049 **Rendering Elements [5.12+]**
+- L1050-1071 **Eager Loading**: eagerLoadingMap
+- L1072-1115 **Generated Fields [5.8+]**: computed values saved on elements
+- L1116-1139 **Soft Delete and Garbage Collection**: Gc::EVENT_RUN, delete-for-site soft deletes [changed 5.12]
+- L1140-1164 **Element Events Reference**: ~40 events
 <!-- /contents -->
 
 ## Documentation
@@ -806,6 +806,14 @@ Craft::$app->getElements()->saveElement($asset);
 Setting `siteId` alone puts the asset in that one site (runtime-verified). `setEnabledForSite([...])` adds every listed site, because `getSupportedSites()` propagates to sites with an `enabledForSite` value (source reading). [changed 5.12] Before 5.12: every asset was saved to every site, so none of this mattered.
 
 Looking assets up by ID: `Assets::getAssetById($id)` with no `$siteId` [changed 5.12] falls back to the asset in another site (`site('*')->preferSites([current])->unique()`). `Asset::find()->id($id)->one()` stays scoped to the current site and misses Custom-volume assets that aren't in it.
+
+### Renaming, Moving and Replacing Assets [changed 5.12.5]
+
+Source: [`src/elements/Asset.php`](https://github.com/craftcms/cms/blob/5.12.5/src/elements/Asset.php), [`src/services/Assets.php`](https://github.com/craftcms/cms/blob/5.12.5/src/services/Assets.php).
+
+- A `filename` param posted with an asset save (`elements/save`, a front-end form) is ignored [changed 5.12.5]: `Asset::setAttributesFromRequest()` drops it. Post `newFilename` to rename, or `newLocation` (`{folder:<id>}<filename>`) to move and rename. Before 5.12.5: a posted `filename` was applied without the validation and file move that `newFilename` does. In PHP, set `$asset->newFilename`.
+- Moving an asset to another volume (`newLocation`, `newFolderId`) needs `saveAssets:<volumeUid>` (or `savePeerAssets` for someone else's asset) in the target volume as well as the current one [changed 5.12.5]. `Asset::canSave()` checks both, plus the target folder, so a user without access to the target volume gets a 403.
+- `Assets::replaceAssetFile()` throws `craft\errors\AssetDisallowedExtensionException` when the filename's extension isn't in `allowedFileExtensions` [changed 5.12.5], including when it keeps the asset's current filename. Catch it in import code. Before 5.12.5 the current filename wasn't validated.
 
 ## Nested Element Queries
 
