@@ -2,7 +2,8 @@
 sponsorship in the update messages.
 
 R15: when behind, the update notice of R12 also shows the user the release highlights, a link to the release
-page and one sponsorship line. Claude's context keeps only the R12 version line.
+page and one sponsorship line. Claude's context keeps only the R12 version line; since 2026-12-03 that line is
+no longer repeated in systemMessage (the title bar shows both versions and the UPDATE section the command).
 R16: on the first session start after the installed version changes, the user sees a "just updated" message
 once, with the highlights from the installed CHANGELOG.md, the link and the sponsorship line. No request, no
 Claude context, silent on failure, not suppressed by the opt-out variables.
@@ -62,7 +63,9 @@ Contract fixed by these tests (the builder implements against it):
           highlights are read from `body` of the same request and cached with it.
         - Output: one JSON object on stdout.
             * systemMessage (shown to the user; compared after stripping ANSI escapes `\\x1b\\[[0-9;]*m`):
-              when behind, the R12 version line; when just updated, a title line holding `CRAFT CMS SKILLS`
+              when behind, a title line holding `UPDATE AVAILABLE`, the latest and the installed version, and
+              NOT the R12 version line (decision 2026-12-03); when just updated, a title line holding
+              `CRAFT CMS SKILLS`
               and `updated to <installed>`; each highlight as `<Prefix>: <sentence>` on a
               line of its own; the release link
               `https://github.com/michtio/craftcms-claude-skills/releases/tag/v<version>` for each version
@@ -75,7 +78,11 @@ Contract fixed by these tests (the builder implements against it):
                   directly below it;
                 - just updated: title line with `CRAFT CMS SKILLS` and `updated to <installed>`;
                   behind: title line with `UPDATE AVAILABLE`, the latest and the installed version; the R12
-                  version line still appears somewhere in the message;
+                  version line appears nowhere in the message (it lives in additionalContext only);
+                - frame width (decision 2026-12-03): every rule line and every title line has the same length W
+                  (characters after stripping ANSI, the whole line); W is at least 60 and at least the length of
+                  every other non-empty line (trailing whitespace ignored) except the highlight lines starting
+                  with `▸ `, which may be longer and wrap. Nothing else sticks out of the frame;
                 - section labels on lines of their own, all upper case, each with a blank line above:
                   `WHAT'S NEW` (only when that message has highlights; the highlights follow it),
                   `RELEASE NOTES` (the next line is the release URL alone, decoration before it allowed),
@@ -188,8 +195,8 @@ def version_line(latest: str = LATEST, installed: str = INSTALLED) -> str:
     return f"craftcms-claude-skills {latest} is available (installed: {installed}). Update with: {UPDATE_COMMAND}"
 
 
-SPONSOR_FOOTER = ("Like the pack? Sponsor it: https://github.com/sponsors/michtio or "
-                  "https://buymeacoffee.com/michtio")
+SPONSOR_FOOTER = ("If these skills save you time, consider supporting their development: "
+                  "https://github.com/sponsors/michtio or https://buymeacoffee.com/michtio")
 
 
 def body_with_block(lines: list[str]) -> str:
@@ -371,6 +378,13 @@ class UpdateMessagesTest(unittest.TestCase):
         self.assertEqual(len(titles), 1, f"expected one title line with CRAFT CMS SKILLS and 'updated to "
                                           f"{INSTALLED}':\n{message}")
 
+    def assert_behind_without_version_line(self, message: str):
+        titles = [line for line in message.splitlines() if "UPDATE AVAILABLE" in line and has_version(
+            line, LATEST) and has_version(line, INSTALLED)]
+        self.assertEqual(len(titles), 1, f"expected one title line with UPDATE AVAILABLE, {LATEST} and "
+                                          f"{INSTALLED}:\n{message}")
+        self.assertNotIn(version_line(), message, "the R12 version line is repeated in systemMessage")
+
     def raw_message(self, payload: dict) -> str:
         text = payload.get("systemMessage")
         self.assertIsInstance(text, str, "systemMessage missing")
@@ -403,8 +417,18 @@ class UpdateMessagesTest(unittest.TestCase):
                             f"the {kind} title line has no rule directly above and below:\n{message}")
             titles.append(i)
         self.assertEqual(titles, sorted(titles), f"the just updated block must come first:\n{message}")
-        if any(kind == "behind" for kind, _, _ in blocks):
-            self.assertIn(version_line(), message, "the R12 version line is gone from the message")
+        self.assertNotIn(version_line(), message, "the R12 version line is repeated in the message")
+
+        widths = {len(lines[i]) for i in rules + titles}
+        self.assertEqual(len(widths), 1, f"rules and title lines differ in length {sorted(widths)}:\n{message}")
+        width = widths.pop()
+        self.assertGreaterEqual(width, 60, f"the frame is {width} characters, below 60:\n{message}")
+        for i in nonempty:
+            if i in rules or i in titles or lines[i].strip().startswith(BULLET_MARK):
+                continue
+            self.assertLessEqual(len(lines[i].rstrip()), width,
+                                 f"line {i} is {len(lines[i].rstrip())} characters, wider than the {width}-character "
+                                 f"frame: {lines[i]!r}\n{message}")
 
         def is_label(i: int, text: str) -> bool:
             s = lines[i].strip()
@@ -460,7 +484,7 @@ class UpdateMessagesTest(unittest.TestCase):
         self.assertEqual(stub.count, 1, "expected exactly one request")
         payload = self.payload(result)
         message = self.message(payload)
-        self.assertIn(version_line(), message)
+        self.assert_behind_without_version_line(message)
         self.assert_highlights(message, RELEASE_HIGHLIGHTS)
         self.assert_link_and_sponsor(message, LATEST)
         self.assertEqual(self.context(payload), version_line(), "additionalContext must be the version line only")
@@ -474,17 +498,17 @@ class UpdateMessagesTest(unittest.TestCase):
         self.assertEqual(stub.count, 1, "the second run made a request")
         payload = self.payload(second)
         message = self.message(payload)
-        self.assertIn(version_line(), message)
+        self.assert_behind_without_version_line(message)
         self.assert_highlights(message, RELEASE_HIGHLIGHTS)
         self.assert_link_and_sponsor(message, LATEST)
         self.assertEqual(self.context(payload), version_line())
 
-    def test_behind_without_a_block_shows_the_version_line_link_and_sponsorship_only(self):
+    def test_behind_without_a_block_shows_the_title_link_and_sponsorship_only(self):
         with StubRelease(release_json(LATEST, BODY_WITHOUT_BLOCK)) as stub:
             result = self.run_check(stub.url)
         payload = self.payload(result)
         message = self.message(payload)
-        self.assertIn(version_line(), message)
+        self.assert_behind_without_version_line(message)
         self.assert_no_highlights(message)
         self.assertNotIn("wording inside an entry", message)
         self.assert_link_and_sponsor(message, LATEST)
@@ -602,7 +626,7 @@ class UpdateMessagesTest(unittest.TestCase):
         payload = self.payload(result)
         message = self.message(payload)
         self.assert_updated_title(message)
-        self.assertIn(version_line(), message)
+        self.assert_behind_without_version_line(message)
         self.assert_highlights(message, INSTALLED_HIGHLIGHTS + RELEASE_HIGHLIGHTS)
         self.assert_link_and_sponsor(message, INSTALLED, LATEST)
         self.assertEqual(self.context(payload), version_line())
@@ -645,6 +669,7 @@ class UpdateMessagesTest(unittest.TestCase):
             self.record(RECORDED)
             raw = self.raw_message(self.payload(self.run_check(stub.url, {"NO_COLOR": "1"})))
         self.assertNotIn("\x1b", raw, "NO_COLOR is set but the message holds an escape character")
+        self.assert_layout(raw, [("updated", INSTALLED, INSTALLED_HIGHLIGHTS), ("behind", LATEST, RELEASE_HIGHLIGHTS)])
 
     # --- unsafe characters, character length, broken python3 -----------------
 
@@ -660,7 +685,7 @@ class UpdateMessagesTest(unittest.TestCase):
                     result = self.run_check(stub.url, {"NO_COLOR": "1", "LC_ALL": locale, "LANG": locale})
                 self.assertEqual(result.stderr, "")
                 raw = self.raw_message(self.payload(result))
-                self.assertIn(version_line(), raw)
+                self.assert_behind_without_version_line(raw)
                 for ch in UNSAFE:
                     self.assertNotIn(ch, raw, f"U+{ord(ch):04X} reached systemMessage")
 
@@ -703,7 +728,7 @@ class UpdateMessagesTest(unittest.TestCase):
                 self.assertEqual(result.stderr, "", "a broken python3 wrote to stderr")
                 message = self.message(self.payload(result))
                 if case == "behind":
-                    self.assertIn(version_line(), message)
+                    self.assert_behind_without_version_line(message)
                     self.assert_no_highlights(message)
                     self.assert_link_and_sponsor(message, LATEST)
                 else:
