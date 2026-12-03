@@ -53,6 +53,7 @@ When `.ai/skills-profile.json` exists and validates, it answers Step 2's questio
 - **Hosting target**: sites, hybrid and monorepo only, never standalone plugins/modules. Ask only when no hosting signal exists; record a "Hosting" block, `Hosting: TBD` when undecided, and include `craft-cloud`, `servd` or `craft-fortrabbit` to match.
 - **Passwordless login**: only when the site has a front-end member area. `craftpulse/craft-warp` detected means it's already chosen: don't ask. On **yes**, suggest Warp and write `Auth: passwordless via Warp (proposed)`; suggest only, never `composer require` without approval. On **no**, write `Auth: password-based`.
 - **Dev root** (`devRootPath`): the parent folder the planner clones research repos into.
+- **Pack learnings**: one question, default yes; writes one `Pack learnings: report|off` line and lists `.ai/pack-learnings.jsonl` in `.gitignore` (`references/generation.md`).
 
 ### Step 3: Generate the configuration → `references/generation.md`
 
@@ -107,6 +108,7 @@ The `templates/` directory contains starter files for each project type. Read th
 | Merging site + module templates (hybrid), per-package configs (monorepo) | `references/hybrid-monorepo.md` | ~1,250 |
 | Attribution markers, upgrade/compare flow and diff table, sponsorship message | `references/attribution-and-upgrades.md` | ~1,600 |
 | Inventory, proposing unrelated items, the per-server MCP question, `apply`, claude.ai connectors | `references/hide-unrelated.md` | ~1,500 |
+| End of a build or review only: asking to report queued learnings, duplicate search, posting | `references/pack-learnings.md` | ~1,200 |
 
 ## Important
 

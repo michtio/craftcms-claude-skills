@@ -1,0 +1,2 @@
+{"id": "a1f0c3d2", "time": "2026-12-03T10:00:00Z", "agent": "craft-feature-builder", "text": "The craftcms skill is silent about calling .eagerly() on a relation inside a Matrix loop", "scrubbed": []}
+{"id": "b7e2d914", "time": "2026-12-03T10:05:00Z", "agent": "craft-review-checker", "text": "Entry::EVENT_DEFINE_RULES needs fieldId and ownerId set, see https://craftcms.com/docs/5.x/extend/events.html", "scrubbed": []}

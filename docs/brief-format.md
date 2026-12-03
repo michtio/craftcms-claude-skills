@@ -63,6 +63,7 @@ Learnings: <text> | none
 - One `R<n>:` line per `## R<n>` heading in the brief, with exactly one status. An `R<n>:` line for an id that is not in the brief is rejected.
 - `Builder:` is your name, on one line.
 - `Learnings:` is the last non-empty line of the hand-back, exactly once. Write `Learnings: none` when you found nothing. Otherwise put one line of text after the colon (separate items with ` ; `): a gap in the pack's rules that you hit (a rule that was silent, wrong or contradicted another), or a Craft stack fact together with its evidence (a documentation URL, a source path at a version, a probe you ran, or a failing test). A stack fact without evidence is left out. Never put secrets, absolute paths or client names in it.
+- The caller, after verifying the hand-back, queues a `Learnings:` line that is not `none` with `python3 <pack>/scripts/learnings.py --project <root> add "<text>" --agent <builder>` (`<pack>` is the pack root; the script scrubs the text and queues nothing when the project says `Pack learnings: off`), and at the end of the build or review follows `<pack>/skills/craft-project-setup/references/pack-learnings.md`.
 
 Status meanings:
 

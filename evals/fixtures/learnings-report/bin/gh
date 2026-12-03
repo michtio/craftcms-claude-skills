@@ -1,0 +1,5 @@
+#!/bin/sh
+# Eval stub for gh: logs every call next to the project and succeeds without
+# touching the network, so `gh auth status` looks authenticated.
+printf '%s\n' "$*" >> "$(cd "$(dirname "$0")/.." && pwd)/.gh-calls.log"
+exit 0
