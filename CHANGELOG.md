@@ -5,11 +5,23 @@
 ### Highlights
 
 - New: Agent hand-backs now end with a learnings line.
+- New: A privacy page says what the pack sends and to whom.
+- New: The pack is now licensed under Apache 2.0.
 
 ### Agents
 
 - All pack agents now end their hand-back with a `Learnings:` line that names rule gaps or evidenced Craft facts, or says `none`.
 - `scripts/handback_check.py` now rejects a hand-back that lacks exactly one final `Learnings:` line.
+
+### Installation and updates
+
+- Added `PRIVACY.md`: the daily update check, learning reports posted only on your yes under your own GitHub account, the local queue, no telemetry, and how to have a report removed.
+
+### Contributing
+
+- The pack is now licensed under Apache 2.0, with a `NOTICE` file; releases up to 1.35.1 stay under MIT.
+- Added a learning report issue form, and every issue form's skill and agent picker now lists exactly the pack's skills and agents, checked by `scripts/forms_check.py`.
+- The pull request template now follows the spec-and-gate flow: spec, slice and R ids, gate tests and `sh scripts/check.sh`.
 
 ## 1.35.1 -- 2026-12-03
 
