@@ -36,4 +36,7 @@ Files: <paths>
 | AC | test | red reason |
 Manual (no Pest test): <ACs or none>
 Open: <tests or questions, or none>
+Learnings: <text> | none
 ```
+
+The `Learnings:` line is the last line, as in `docs/brief-format.md`.

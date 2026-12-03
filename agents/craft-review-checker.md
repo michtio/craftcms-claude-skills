@@ -44,3 +44,5 @@ Citation: <file:line or source path>   (required for refuted)
 ```
 
 Read the code before you rule. Refute only with a citation; without one, rule unsure.
+
+End your hand-back with one line `Learnings: <text> | none` (format: `docs/brief-format.md`).

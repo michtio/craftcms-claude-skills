@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.36.0 -- 
+
+### Highlights
+
+- New: Agent hand-backs now end with a learnings line.
+
+### Agents
+
+- All pack agents now end their hand-back with a `Learnings:` line that names rule gaps or evidenced Craft facts, or says `none`.
+- `scripts/handback_check.py` now rejects a hand-back that lacks exactly one final `Learnings:` line.
+
 ## 1.35.1 -- 2026-12-03
 
 ### Highlights

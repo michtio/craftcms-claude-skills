@@ -109,6 +109,6 @@ One independent checker reads your diff. At most 3 agents per run: the checker, 
 
 ## Handoff
 
-Include `Checker: skipped (N lines) | security | security + conventions · agents: N · open Important: …`.
+Include `Checker: skipped (N lines) | security | security + conventions · agents: N · open Important: …`. End the hand-back with one line `Learnings: <text> | none` (format: `docs/brief-format.md`).
 
 After the last gate passes, Grep the templates you touched for `{% include` without `only`, and, if Chrome DevTools MCP tools are available to you, take a screenshot of each key page for the user to review.

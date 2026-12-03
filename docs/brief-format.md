@@ -45,7 +45,7 @@ Then two more sections:
 
 ## The hand-back
 
-After the work, write the hand-back file. It has exactly these five kinds of line. Each starts at the beginning of its line, in plain text, with no list marker, no bold and no code fence in the real file:
+After the work, write the hand-back file. It has exactly these six kinds of line. Each starts at the beginning of its line, in plain text, with no list marker, no bold and no code fence in the real file:
 
 ```
 Gate flow: locked (<sha>)
@@ -53,6 +53,7 @@ Lock check (committed): exit <n>
 Lock check (working tree): exit <n>
 R<n>: PASS|FAIL|PENDING
 Builder: <name>
+Learnings: <text> | none
 ```
 
 - `Gate flow:` is `locked (<sha>)` when the brief has a gate commit (`<sha>` is 7 to 40 hex characters and must match the brief's `Gate commit:`; one may be a prefix of the other). It is `builder-written (<reason>)` when the brief says `Gate commit: none`, for example `Gate flow: builder-written (no gate tests for this slice)`.
@@ -61,6 +62,7 @@ Builder: <name>
 - Both lock lines are required when the flow is `locked`. Each must be `exit 0`. A nonzero code means a gate file changed, and the slice does not pass. With `builder-written` they are not required.
 - One `R<n>:` line per `## R<n>` heading in the brief, with exactly one status. An `R<n>:` line for an id that is not in the brief is rejected.
 - `Builder:` is your name, on one line.
+- `Learnings:` is the last non-empty line of the hand-back, exactly once. Write `Learnings: none` when you found nothing. Otherwise put one line of text after the colon (separate items with ` ; `): a gap in the pack's rules that you hit (a rule that was silent, wrong or contradicted another), or a Craft stack fact together with its evidence (a documentation URL, a source path at a version, a probe you ran, or a failing test). A stack fact without evidence is left out. Never put secrets, absolute paths or client names in it.
 
 Status meanings:
 
@@ -75,7 +77,7 @@ Format rules:
 - Each required line appears exactly once. A duplicate is rejected.
 - A line must start at column 0, with nothing before it.
 - Lines inside a fenced code block (three backticks or three tildes) are ignored, so the real file must not put them in one.
-- Any other text is allowed (notes, disputed tests) if it does not start with one of the line shapes above.
+- Any other text is allowed (notes, disputed tests) if it does not start with one of the line shapes above and comes before the `Learnings:` line.
 
 A complete sample hand-back for a brief with R2 and R5 and a gate commit `3f2a9c1`:
 
@@ -86,6 +88,7 @@ Lock check (working tree): exit 0
 R2: PASS
 R5: PASS
 Builder: sample-builder
+Learnings: none
 ```
 
 ## Check

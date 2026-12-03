@@ -3,7 +3,7 @@
 
 Usage: python3 scripts/handback_check.py --brief <brief> <handback>
 
-Exit 0: well formed. Exit 1: a required line is missing, bad, duplicated or
+Exit 0: well formed. Exit 1: a required line (the last is Learnings) is missing, bad, duplicated or
 unknown (one message per problem). Exit 2: usage error, unreadable file, or a
 brief with no R ids. Validates form only: a FAIL or PENDING status is well
 formed. Whether the slice passed is the caller's decision.
@@ -140,6 +140,19 @@ def main(argv):
         problems.append("missing line: Builder")
     elif len(builders) > 1:
         problems.append("duplicate line: Builder")
+
+    # Learnings: exactly one line, and it is the last non-empty line
+    learn = [l for l in lines if l.startswith("Learnings:")]
+    if not learn:
+        problems.append("missing line: Learnings")
+    else:
+        if len(learn) > 1:
+            problems.append("duplicate line: Learnings")
+        elif not re.match(r"^Learnings: \S", learn[0]):
+            problems.append("bad line: Learnings (needs text or none after the colon)")
+        last = next((l for l in reversed(lines) if l.strip()), "")
+        if not last.startswith("Learnings:"):
+            problems.append("bad line: Learnings (must be the last non-empty line)")
 
     for p in problems:
         print(p)
