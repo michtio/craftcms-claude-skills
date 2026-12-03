@@ -173,25 +173,7 @@ Releases are cut with `scripts/release.sh <version>`, e.g. `scripts/release.sh 1
 
 Before running it, write the CHANGELOG entry under a heading of the exact form `## X.Y.Z -- ` (two hyphens and a trailing space, no date yet) -- the stamping step only matches a heading written that way.
 
-From 1.35.0 on, the section opens with a `### Highlights` block, the first `###` subsection (a short intro paragraph before it is fine). The update notice and the "just updated" message show these lines to users, so write them for a user, not a contributor:
-
-```markdown
-## 1.35.0 -- 
-
-### Highlights
-
-- New: The update notice now shows the release highlights and a link to the release notes.
-- Improved: Release notes and the installer output now end with a sponsorship line.
-
-### Installation and updates
-```
-
-- One to four bullets, each starting with `- New: `, `- Improved: ` or `- Fixed: `.
-- After the prefix, one sentence in the past tense or with "now", at most 100 characters (the final period included), ending with a period.
-- Plain words: no file names (a word ending in `.md`, `.sh`, `.py`, `.json` or `.yml`), no paths or URLs (a word holding `/`; `and/or` is fine), no code, no backticks, no control or invisible characters.
-- Blank lines in the block are ignored; the block ends at the next heading.
-
-`scripts/release.sh` runs `scripts/highlights_check.py --version <version>` before it edits any file and refuses the release when the section is missing or its block breaks a rule. `scripts/check.sh` runs the same checker on every section from 1.35.0 on. Older sections are never checked.
+From 1.35.0 on, the section follows the [changelog rules](#changelog-rules): a `### Highlights` block first, then the entries. `scripts/release.sh` refuses a version whose Highlights block is missing or invalid, and `scripts/check.sh` fails on any broken rule.
 
 The script only edits files -- it does not commit, tag, or push. Review the diff, then:
 
@@ -203,6 +185,59 @@ git push origin main v1.19.0
 ```
 
 The `release-validation` GitHub Actions workflow fires on the tag push, confirms the manifest versions match the tag, and publishes the GitHub Release itself from the CHANGELOG section. **Never create the GitHub Release by hand** -- let the workflow do it, or the release notes will drift from what's actually tagged.
+
+## Changelog Rules
+
+From 1.35.0 on, every CHANGELOG section follows these rules; older sections are a published record and are never rewritten.
+
+### Highlights
+
+The section opens with a `### Highlights` block, the first `###` subsection (a short intro paragraph before it is fine). The update notice and the "just updated" message show these lines to users, so write them for a user, not a contributor:
+
+```markdown
+## 1.35.0 -- 
+
+### Highlights
+
+- New: The update notice now shows the highlights and a release link.
+- Improved: Release notes and the installer now end with a sponsor line.
+
+### Installation and updates
+
+- The update messages now honor `NO_COLOR`. ([#42](https://github.com/michtio/craftcms-claude-skills/pull/42))
+```
+
+- One to four bullets, each starting with `- New: `, `- Improved: ` or `- Fixed: `.
+- After the prefix, one sentence in the past tense or with "now", at most 100 characters (the final period included), ending with a period. Aim for 70 characters with the prefix: the update notice is 74 wide and wraps longer lines.
+- Plain words: no file names (a word ending in `.md`, `.sh`, `.py`, `.json` or `.yml`), no paths or URLs (a word holding `/`; `and/or` is fine), no code, no backticks, no control or invisible characters.
+- The block ends at the next heading or at the first blank line after its bullets.
+
+### Changelog entries
+
+Every change a user's Claude sessions notice gets one entry: a skill gives different guidance, an agent behaves differently, setup writes something new, install or update behavior changes. Eval cases, tests, `check.sh` gates, CI and release tooling get none. After the Highlights block:
+
+- **Sections.** A patch release follows the block with a flat list of entries, after a blank line and with no heading. A minor or major release uses `###` domain subheaders, only those it needs. No `### Added`, `### Changed` or `### Fixed` verb sections: the verb is already the first word of the entry. `###` is the deepest heading.
+- **One line.** Each entry is one `- ` line holding one sentence, never a second line or a nested bullet. If it needs a second sentence, that explanation belongs in the skill or the docs.
+- **Past tense or "now".** Start with a past-tense verb (`Added`, `Fixed`, `Improved`, `Removed`, `Renamed`, `Deprecated`, `Updated`) or with a subject and "now" for changed behavior: `` `craft-code-reviewer` now reports per requirement id. `` A fix describes the problem: `Fixed a bug where setup asked again for answers the profile already gave.`
+- **Final period**, then optionally one space and one PR or issue link as the last thing on the line: `([#42](https://github.com/michtio/craftcms-claude-skills/pull/42))`.
+- **At most 200 characters** before the link, the final period included.
+- **No bold lead-in** label, no em dash and no en dash (use a comma, a colon or two entries).
+- Backticks for names a user types or sees: skills, agents, commands, settings and environment variables. No design records, probe results or implementation detail; those belong in the spec or the docs.
+- A breaking change gets a `> [!WARNING]` callout above its entries, after a blank line, saying what breaks and what to do.
+
+The domains, one per line (add one here before using it as a subheader):
+
+<!-- changelog-domains -->
+- `Skills`
+- `Agents`
+- `Setup`
+- `Installation and updates`
+- `Contributing`
+<!-- /changelog-domains -->
+
+### Checks
+
+`scripts/release.sh` runs `scripts/highlights_check.py --version <version>` before it edits any file and refuses the release when the section is missing or its Highlights block breaks a rule. `scripts/check.sh` runs `scripts/highlights_check.py --entries CHANGELOG.md`, which checks the Highlights block and every entry rule above on each section from 1.35.0 on and names the section and the rule for each finding. Older sections are never checked.
 
 ## Token Budget
 
