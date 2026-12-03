@@ -50,235 +50,274 @@
 
 ## 1.34.0 -- 2026-11-30
 
-### Added
+### Agents
 
-- **Hide unrelated skills, plugins and MCP servers (`craft-project-setup`)** -- setup runs `scripts/skills_inventory.py`, a read-only inventory of what a session in the project loads: personal skills (`$CLAUDE_CONFIG_DIR/skills`, default `~/.claude/skills`), project skills, enabled plugins with their skills and agents, and MCP servers by source (user, project, plugin), each with its description and an estimated listing cost in tokens. It reads what is installed, never a fixed list. It flags a skill name present from two sources (such as the pack installed as a plugin and also linked from a manual clone) and a pack plugin older than the latest release (asked from the GitHub latest-release API with a 3 second limit; unknown when that fails). Setup proposes the items whose description is unrelated to the project (unsure ones stay on), shows them with their cost, asks per MCP server (with its source and cost) whether to deny it in this project, and only after an explicit yes in your own message runs `skills_inventory.py apply`, which writes the project's `.claude/settings.local.json` alone: `skillOverrides` (`"off"`), `enabledPlugins` (`false`), `disabledMcpjsonServers` for the project's `.mcp.json` servers and `deniedMcpServers` for user and plugin servers (a hard block for this project). Every other key is kept, the original is saved to a timestamped backup, user settings are never touched, and a file that is not valid JSON is left alone. A rerun lists skills added since and what was hidden before. For the claude.ai connectors, setup explains `ENABLE_CLAUDEAI_MCP_SERVERS=false` per shell instead of `disableClaudeAiConnectors`, which nothing can turn back on.
+- `craft-feature-builder`, `craft-site-builder`, `craft-debugger` and `craft-code-reviewer` now list the three Chrome DevTools server names, so they see the browser server whatever its name.
+- The builders and `craft-debugger` now also list `mcp__craft`, so they see a Craft MCP server named `craft`; the planner, deep reviewer, review checker and gate writer list no MCP server.
+- Documented that work in a Craft repo uses the pack's agents, or a general-purpose agent only with an explicit tool list, never an unscoped one (`docs/agents.md`, `docs/brief-format.md`).
+- Added an "Inline MCP servers" section to `docs/agents.md`: define a server with `mcpServers` in a project or user agent so it never loads in the main session (plugin agents ignore it).
 
-### Changed
+### Setup
 
-- **Agents see only their own MCP servers** -- the pack's agents previously saw no browser server unless it was named exactly `chrome-devtools`, because Claude Code matches a `tools` entry to one exact server name (a prefix such as `mcp__chrome-devtools*` matches nothing; probed). The browser agents (`craft-feature-builder`, `craft-site-builder`, `craft-debugger`, `craft-code-reviewer`) now list `mcp__chrome-devtools`, `mcp__chrome-devtools-isolated` and `mcp__plugin_chrome-devtools-mcp_chrome-devtools`; the builders and the debugger also list `mcp__craft`. The planner, deep reviewer, review checker and gate writer list no MCP server. `craft-mcp` and `craft-project-setup` now suggest naming Craft's server `craft` and say a server under another name is not visible to the pack's agents.
-- **Scoped-agent run rule** -- `docs/agents.md` and `docs/brief-format.md` say work in a Craft repo uses the pack's agents, or a general-purpose agent only with an explicit tool list, never an unscoped one. `docs/agents.md` gains an "Inline MCP servers" section: define a server in a project or user agent with `mcpServers` so it never loads in the main session (plugin agents ignore it).
-- **Shared settings writer** -- `scripts/marketplace_autoupdate.py` and `scripts/skills_inventory.py` now share the merge, backup, atomic write and concurrent-change refusal in `scripts/settings_io.py`. A backup name that already exists gets a numeric suffix instead of being overwritten.
+- Added a hide-unrelated-items step to `craft-project-setup`: `scripts/skills_inventory.py` lists the skills, plugins and MCP servers a session loads, each with its listing cost in tokens.
+- The inventory flags a skill name present from two sources and a pack plugin older than the latest release (a 3 second GitHub check; unknown when it fails).
+- Setup now proposes the items unrelated to the project (unsure ones stay on) and asks per MCP server whether to deny it in this project.
+- After an explicit yes, `skills_inventory.py apply` writes only the project's `.claude/settings.local.json`: `skillOverrides`, `enabledPlugins`, `disabledMcpjsonServers` and `deniedMcpServers`.
+- `skills_inventory.py apply` keeps every other key, saves a timestamped backup, never touches user settings and leaves a file that is not valid JSON alone.
+- Rerunning setup now lists the skills added since and what was hidden before.
+- `craft-project-setup` now explains `ENABLE_CLAUDEAI_MCP_SERVERS=false` per shell for the claude.ai connectors, instead of `disableClaudeAiConnectors`, which nothing can turn back on.
+- `craft-mcp` and `craft-project-setup` now suggest naming Craft's MCP server `craft` and say a server under another name is not visible to the pack's agents.
+
+### Installation and updates
+
+- `scripts/marketplace_autoupdate.py` and `scripts/skills_inventory.py` now share one settings writer that backs up, writes atomically and refuses when the file changes meanwhile.
+- A backup name that already exists now gets a numeric suffix instead of being overwritten.
 
 ## 1.33.0 -- 2026-11-30
 
-### Added
+### Skills
 
-- **Trusted builders** -- you confirm an outside builder once per machine. After your yes, `scripts/builder_trust.py add` keeps it in a trust file outside every repository (`~/.config/craftcms-claude-skills/trusted-builders.json`, moved by `XDG_CONFIG_HOME` or `CRAFTCMS_CLAUDE_SKILLS_TRUST_FILE`, mode 0600), keyed on the real path of the project's git top-level, its `origin` URL without credentials and the builder's exact name, command and timeout, plus the sha256 of every repository file the command runs. `builder_trust.py check` marks a trusted builder `(trusted)` and writes the list the gated build runs from, so it runs without asking, non-interactive runs included; any change asks again, and the rest are reported as `Skipped: <name> (not confirmed)`. Task runners (`make`, `just`, `composer`, `npm`, `npx`, `pnpm`, `yarn`, `ddev`, `php craft`, `python3 -m`) are marked `(runs repo code)`. Shell syntax, inline code, `env -C` and unresolvable programs are never trusted. A trust file inside the project or any git work tree, writable by others, owned by another user or corrupt is ignored. The key is taken in the real project, never in the throwaway clone. `add` runs only after a yes in your own message; `list` and `remove --root <project root> --name <name>` show and revoke entries. Same protocol and file format as the Laravel pack, each with its own trust file. Docs: `docs/outside-builders.md` (Trusted builders).
-- **Builder command check** -- before the yes, `scripts/builders_check.py` skips any builder whose name is not `^[A-Za-z0-9._-]{1,64}$`, whose command is empty or holds a character that can hide what it runs (a right-to-left override, a zero-width or control character, a line or paragraph separator), whose timeout is not a number above 0, or whose name an earlier builder already has. Each skipped builder is named in the report with its reason.
-- **`run_builder.py --builders <file> --name <name> --cwd <clone>`** -- the gated build runs a builder by name from the run file `builder_trust.py check` wrote, so its command and timeout are never retyped from the profile into a shell line. An unknown name or a mixed call exits 64 and runs nothing. Before each builder the run file is rebuilt from the checked list.
-- **Update notice** -- with the plugin install, a session start shows one line when a newer release exists, naming both versions and `claude plugin update craftcms-claude-skills@craftcms-claude-skills`, and gives Claude the same line. `scripts/update-check.sh` runs as a second SessionStart hook (matcher `startup`): at most one request a day to the GitHub latest-release API (an hour after a failed one), cached in `${CLAUDE_PLUGIN_DATA}`, a 3 second limit, no project or user data, silent on any failure. It makes no request when `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC`, `DISABLE_UPDATES` or `DISABLE_AUTOUPDATER` is set. The Craft version hook is unchanged.
-- **Auto-update question (`craft-project-setup`)** -- on a plugin install, setup asks once whether to turn on auto-update for the marketplace (third-party marketplaces are off by default). Only on a yes, `scripts/marketplace_autoupdate.py` sets `autoUpdate: true` on the `craftcms-claude-skills` entry of `extraKnownMarketplaces` in `settings.json` in `$CLAUDE_CONFIG_DIR` (default `~/.claude`), writing through a symlinked file: every other key and the entry's `source` are kept, the original is saved to a timestamped `settings.json.bak-<time>`, and a file that is not valid JSON, or that changes while it is being updated, is left alone. On a no, a manual install or a refused file, the report ends with the `/plugin` > Marketplaces steps.
-- **Staying up to date** -- the README lists each install route with how it updates and what it lacks (plugin: auto-update, the notice, the update command; `npx skills`: `npx skills check` and `npx skills update`, no hooks, no notice).
-- **Working on the pack** -- a manual clone is now documented as the way to work on the pack, not as an install route. `install.sh` says so, prints that a clone updates with `git pull` and gets no update notice, and both `install.sh` and `uninstall.sh` now link into `$CLAUDE_CONFIG_DIR` when it is set (default `~/.claude`).
+- Added an auto-update question to `craft-project-setup`: on a plugin install, setup asks once whether to turn on auto-update for the marketplace, which is off by default for third-party marketplaces.
+- Only after a yes does `scripts/marketplace_autoupdate.py` set `autoUpdate: true` on the pack's `extraKnownMarketplaces` entry in `settings.json` in `$CLAUDE_CONFIG_DIR` (default `~/.claude`).
+- The auto-update change keeps every other key, saves a timestamped backup, writes through a symlinked file and leaves a file that is invalid or changing alone.
+- On a no, a manual install or a refused file, the setup report now ends with the `/plugin` > Marketplaces steps.
 
-### Fixed
+### Agents
 
-- **Manual install leaves no broken links** -- `install.sh` and `uninstall.sh` now remove links in `~/.claude/skills` and `~/.claude/agents` that point into the pack but whose skill or agent is gone (such as the removed `craft-simplifier` agent). Links pointing elsewhere are never touched.
-- **Session-start hook for the manual install** -- the plugin install adds the hook that prints the project's Craft version; `install.sh` now prints the snippet to add it to `~/.claude/settings.json`, and the README says so.
+- Added trusted builders: you confirm an outside builder once per machine, then `scripts/builder_trust.py add` stores it in `~/.config/craftcms-claude-skills/trusted-builders.json`, outside repos.
+- The trust file is moved by `XDG_CONFIG_HOME` or `CRAFTCMS_CLAUDE_SKILLS_TRUST_FILE`.
+- A trust entry is keyed on the project's git top-level, its `origin` URL without credentials, the builder's exact name, command and timeout and the sha256 of each repository file it runs.
+- `builder_trust.py check` now marks a trusted builder `(trusted)` and runs it without asking, in non-interactive runs too; any change asks again, and others show `Skipped: <name> (not confirmed)`.
+- Task runners (`make`, `just`, `composer`, `npm`, `npx`, `pnpm`, `yarn`, `ddev`, `php craft`, `python3 -m`) are now marked `(runs repo code)`.
+- Shell syntax, inline code, `env -C` and unresolvable programs are never trusted, and a trust file inside a git work tree, writable by others, owned by another user or corrupt is ignored.
+- `builder_trust.py add` runs only after a yes in your own message; `list` and `remove --root <project root> --name <name>` show and revoke entries (`docs/outside-builders.md`).
+- `scripts/builders_check.py` now skips a builder with an invalid name, an empty command or one that hides what it runs, a timeout not above 0 or a repeated name, and names the reason.
+- Added `run_builder.py --builders <file> --name <name> --cwd <clone>`: the gated build runs a builder by name from the checked run file, so its command is never retyped into a shell line.
+
+### Setup
+
+- Added a "Staying up to date" section to the README that lists each install route with how it updates and what it lacks.
+- A manual clone is now documented as the way to work on the pack, not an install route.
+
+### Installation and updates
+
+- Added an update notice: with the plugin install, a session start shows one line when a newer release exists, naming both versions and the update command.
+- The update check makes at most one GitHub request a day (an hour after a failure), with a 3 second limit and no project or user data.
+- The update notice makes no request when `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC`, `DISABLE_UPDATES` or `DISABLE_AUTOUPDATER` is set.
+- `install.sh` now says a manual clone updates with `git pull` and gets no update notice, and both `install.sh` and `uninstall.sh` now link into `$CLAUDE_CONFIG_DIR` when it is set.
+- Fixed a bug where a manual install left broken links, such as the removed `craft-simplifier` agent; `install.sh` and `uninstall.sh` now remove links into the pack whose skill or agent is gone.
+- `install.sh` now prints the snippet that adds the session-start hook (the project's Craft version) to `~/.claude/settings.json`, and the README says so.
 
 ## 1.32.1 -- 2026-11-30
 
-### Fixed
-
-- **Outside builders can no longer change the test configuration** -- `scripts/sideref_check.py` now refuses a side ref that adds, changes or deletes `phpunit.xml`, `phpunit.xml.dist`, `phpunit.dist.xml`, `tests/Pest.php`, `tests/TestCase.php`, `tests/bootstrap.php`, `tests/_bootstrap.php`, `config/db.php`, `.env` or any `.env.*` except `.env.example`, at any depth, as well as any bootstrap file the gate commit's phpunit files name outside `vendor/`. In 1.32.0 a builder could drop the `CRAFT_DB_DATABASE` pin, and the gate rerun in the real project would then run against the development database. Only the gate writer changes these files.
+- Fixed a bug where an outside builder could drop the `CRAFT_DB_DATABASE` pin from `phpunit.xml.dist`, so the gate rerun in the real project would hit the development database.
+- `scripts/sideref_check.py` now refuses a side ref that changes `phpunit.xml`, `tests/Pest.php`, `tests/TestCase.php`, test bootstraps, `config/db.php` or `.env` files other than `.env.example`.
+- The same check covers any bootstrap file the gate commit's phpunit files name outside `vendor/`; only the gate writer changes these files.
 
 ## 1.32.0 -- 2026-11-30
 
-Outside builders (a local AI, a script) can build a slice under the pack's gates, and a team tool can answer the setup questions ahead of time. Both are driven by one optional file, `.ai/skills-profile.json`. Without it, nothing changes. The locked gate tests from 1.31.0 also get a stricter lock check.
+### Skills
 
-### Added
+- Added the `craft-gated-build` skill: with a profile naming builders, the main session runs a slice through `craft-gate-writer`, each builder, the checks and the gate rerun, in at most 3 rounds.
+- When every outside builder fails, `craft-feature-builder` now takes over from the same brief.
+- `craft-project-setup` now reads a valid profile: it answers the gate tests, hosting, passwordless login and dev root questions, sets the MCP choices and adds extra steps.
+- Each extra setup step is listed in the review and runs last, only after an explicit yes; setup never runs a builder command, and an invalid profile is reported and ignored as a whole.
+- Rerunning `craft-project-setup` on a configured repository now shows a per-file difference, applies only what changed and never touches hand-edited sections without a yes.
 
-- **Skills profile** -- `.ai/skills-profile.json`, with its schema at `schema/skills-profile.schema.json` and docs at `docs/profile.md`, holds the gate flow, outside builders, setup answers, choices and extra setup steps. The same file serves the Laravel pack. `scripts/profile_check.py` validates it.
-- **`craft-gated-build` skill** -- with a profile that names builders, the main session runs one slice like this: `craft-gate-writer` first, then each builder in profile order with a brief file, the hand-back check, the review checker, the lock check, the gate rerun and the 3-round cap. When every builder fails, `craft-feature-builder` takes over from the same brief. Tested with stub builders only; a run with a real outside builder follows after this release.
-- **Builder commands need your yes** -- builder commands come from a file in the repository, so the gated build prints each one and runs none without an explicit yes. Without a yes (including a non-interactive run), `craft-feature-builder` builds the slice and the report says the builders were not confirmed.
-- **Outside-builder isolation** -- each outside builder works in a throwaway clone (`scripts/make_clone.py`) and never gets the real project path. Its commits come back only as a side ref, `refs/gated-build/<slice>`. A plumbing-only check (`scripts/sideref_check.py`) refuses changes to protected paths (`.ddev/`, `.git*`, `.github/`, `.claude/`, `.vibe/`, `CLAUDE.md`, `AGENTS.md`, hook-runner and editor config, and the like), as well as symlinks, gitlinks and gate-file changes. The review checker reads the side-ref diff, which is fast-forwarded into the project only after both pass. `scripts/repo_guard.py` snapshots and restores the real repository's git control files, `.ddev/`, `.claude/` and `.vibe/` around every builder run.
-- **Brief and hand-back formats** -- `docs/brief-format.md` and `docs/outside-builders.md` are standalone, readable by any builder. `scripts/handback_check.py` checks a hand-back's required lines before the checker runs. `scripts/run_builder.py` runs one builder with its timeout and kills the whole process tree.
-- **Profile in `craft-project-setup`** -- a valid profile answers the setup questions it covers (gate tests, hosting, passwordless login, dev root), sets the MCP choices and adds extra steps. Each extra step is listed in the review and runs last, only after an explicit yes. Setup never runs a builder command. An invalid profile is reported and ignored as a whole.
-- **Neutral-wording check** -- `scripts/neutral_check.py` fails CI when a pack file names a model or vendor as a builder.
+### Agents
 
-### Changed
+- Added `.ai/skills-profile.json` for the gate flow, outside builders, setup answers and extra steps; without it nothing changes (`docs/profile.md`, `scripts/profile_check.py`).
+- The gated build now prints each builder command and runs none without an explicit yes; otherwise `craft-feature-builder` builds the slice and says the builders were not confirmed.
+- Each outside builder now works in a throwaway clone (`scripts/make_clone.py`), never gets the real project path and returns commits only as the side ref `refs/gated-build/<slice>`.
+- Added `scripts/sideref_check.py`, which refuses side-ref changes to protected paths (`.ddev/`, `.git*`, `.github/`, `.claude/`, `.vibe/`, `CLAUDE.md`, `AGENTS.md`), symlinks, gitlinks and gate files.
+- The side-ref diff is fast-forwarded into the project only after both checks pass; `scripts/repo_guard.py` restores git control files, `.ddev/`, `.claude/` and `.vibe/` around every builder run.
+- Added `docs/brief-format.md`, `docs/outside-builders.md`, `scripts/handback_check.py` to check a hand-back's required lines and `scripts/run_builder.py` to run a builder with its timeout.
+- The gate lock check now compares each gate file's bytes with the gate commit and fails on a skip-worktree or assume-unchanged flag, in `craft-feature-builder`, both reviewers and the docs.
 
-- **Lock check** -- the working-tree lock check now compares each gate file's bytes with the gate commit (`git hash-object --no-filters`). It also fails when a gate file is marked skip-worktree or assume-unchanged: those flags hid an edit from `git diff` and `git status`, and survived `git reset --hard`. This applies to `craft-feature-builder`, both reviewers and the docs. `evals/lock_check.py` checks that every copy matches and that each known bypass is caught.
-- **Rerunning `craft-project-setup`** -- on an already configured repository it shows a per-file difference, applies only what changed in the profile or the pack, and never touches hand-edited sections without a yes.
-- **`bin/` is now `scripts/`** -- a plugin's root `bin/` is on the Bash tool's PATH, and claude.ai and Cowork do not install a plugin that has one. Every pack script, the session-start hook, CI and the docs now use `scripts/`. If you run the maintenance scripts by hand, use `sh scripts/check.sh` and `sh scripts/release.sh`.
+### Installation and updates
+
+- Renamed `bin/` to `scripts/`, because a plugin's root `bin/` is on the Bash PATH and claude.ai and Cowork do not install a plugin that has one.
+- Run the maintenance scripts by hand with `sh scripts/check.sh` and `sh scripts/release.sh`.
 
 ## 1.31.0 -- 2026-11-27
 
-The builder no longer grades its own homework. When a plugin has an isolated Pest suite, a separate agent writes the gate tests from the acceptance criteria before the build, and the builder may not change them. Reviewers treat PASS lines as claims, every fix loop stops after 3 rounds, and read-only agent cases can be measured over a few repeated runs.
+### Agents
 
-### Added
+- Added the `craft-gate-writer` agent: it writes a slice's gate tests from its acceptance criteria alone, runs each red for the expected reason and commits only `tests/` as `test(gate): <slice id>`.
+- `craft-gate-writer` runs on Sonnet, preloads `craft-pest` and cannot start agents; `craft-feature-builder` starts it, so it is not for direct use.
+- `craft-feature-builder` now locks gate tests when the plugin has `tests/Pest.php` and a pinned `CRAFT_DB_DATABASE`: it builds against the gate commit and never edits a gate file.
+- `craft-feature-builder` now checks the lock with `git diff --quiet` before hand-back and stops on a gate test it believes is wrong.
+- The `craft-feature-builder` hand-back now opens with `Gate flow: locked (<commit>)` or `Gate flow: builder-written (<reason>)`; a `Gate tests: builder-written` line in `CLAUDE.md` opts out.
+- `craft-feature-builder` now runs every new test red for the expected reason before its code, then green, and lists both in the hand-back.
+- Both reviewers now report as Important a changed or deleted gate file, an added skip or todo, a deleted test, fewer assertions or a looser matcher (`toBe(3)` to `toBeInt()`).
+- Both reviewers now rerun each named gate with its `--filter` when the suite is isolated, and otherwise report `claimed, not rerun`.
+- Every fix loop now stops after 3 rounds and hands back the open findings: builder attempts, the simplification pass, checker re-checks, the site builder's fix loops and the debugger's fix attempts.
+- `craft-debugger` now runs the one check that tells each of its 2 or 3 hypotheses apart before any fix, and ends with a hypothesis, check, result and kept or rejected table.
+- Documented in `docs/agents.md` that every agent stays at `high` effort and `medium` is the cheaper option, set in a copied agent file or with `CLAUDE_CODE_SUBAGENT_EFFORT`.
 
-- **`craft-gate-writer` agent** -- writes a slice's gate tests from its acceptance criteria alone (no implementation notes), runs each red for a reason the missing feature explains, and commits only `tests/` as `test(gate): <slice id>`. Sonnet, preloads `craft-pest` (15.8 KB at startup), no `Agent` tool. Started by `craft-feature-builder`, not for direct use.
-- **Locked gate tests (`craft-feature-builder`)** -- with `tests/Pest.php`, `CRAFT_DB_DATABASE` pinned in `phpunit.xml.dist` and no `Gate tests: builder-written` line in `CLAUDE.md`, the builder starts the gate writer first, builds against its commit, never edits a gate file, checks the lock with `git diff --quiet` (committed and uncommitted) before hand-back, and stops on a gate test it believes is wrong. The hand-back opens with `Gate flow: locked (<commit>)` or `Gate flow: builder-written (<reason>)`. Cap 3 to 4 agents per run.
-- **Test-weakening checks (both reviewers)** -- Important: a changed or deleted gate-commit file, added `->skip()`, `->todo()`, `->only()` or `markTestSkipped`, a deleted test, fewer assertions, or an exact matcher replaced by a looser one (`toBe(3)` to `toBeInt()`).
-- **Gate reruns (both reviewers)** -- a builder's PASS lines are claims: with an isolated suite the reviewer reruns each named gate with its `--filter`; otherwise it reports `claimed, not rerun`.
-- **Gate-tests question (`craft-project-setup`)** -- asked only when the project has an isolated Pest suite; writes `Gate tests: locked` or `Gate tests: builder-written` into the generated `CLAUDE.md`.
-- **Repeated eval runs** -- `release_evals.py --runs N` (at most 3) repeats read-only cases that opt in with `"runs"`, with no retries, and prints the pass count and tokens per run. New cases `review-weakened-tests` and `debugger-hypotheses` (3 of 3 each). `facts_check.py` fails CI when a builder case sets `runs` above 1, with a self-test.
-- **Effort guidance (`docs/agents.md`)** -- every agent stays at `high`; `medium` is documented as the cheaper option for the builders, reviewer, checker, gate writer and debugger, set in a copied agent file or with `CLAUDE_CODE_SUBAGENT_EFFORT`.
+### Setup
 
-### Changed
-
-- **Round caps** -- every fix loop stops after 3 rounds and hands back the open findings: a builder's attempts on one red gate, the simplification pass (one sweep plus at most two re-sweeps), checker re-checks, the site builder's fix loops and the debugger's fix attempts.
-- **`craft-debugger`** -- each of its 2 or 3 hypotheses gets the one check that tells it apart, run before any fix; the report ends with a `hypothesis | check | result | kept/rejected` table.
+- Added a gate-tests question to `craft-project-setup`, asked only with an isolated Pest suite, that writes `Gate tests: locked` or `Gate tests: builder-written` into the generated `CLAUDE.md`.
 
 ## 1.30.0 -- 2026-11-26
 
-Builders check their own work before handing back, and every agent that can start agents has a cap CI enforces.
+### Agents
 
-### Added
-
-- **Checker gate in `craft-feature-builder` and `craft-site-builder`** -- before handing back, a builder sizes its diff: under 50 changed lines touching nothing sensitive skips the checker; under 50 lines touching controllers, permissions, request input, migrations, `|raw`/`attr()` output, MCP or OAuth, or `config/` gets a security-only `craft-review-checker`; 50 lines or more gets security and conventions. Critical findings are fixed, gates re-run and the fix re-checked; at most 3 agents per run. When agents cannot start agents, the hand-back says the checker did not run.
-- **Fail-first tests (`craft-feature-builder`)** -- every new test runs red for the expected reason before its code, then green; the hand-back lists both.
-- **Reuse before writing (both builders)** -- before hand-writing a helper, check Craft's helpers, services and response formats (CSV via `Response::FORMAT_CSV`), `Craft::createGuzzleClient()`, `composer.lock` packages and existing components; the hand-back names anything hand-written that already existed.
-- **Builder eval case** -- `builder-checker-small-sensitive` runs the feature builder on a small controller change in a throwaway git copy of a fixture and expects one security-only checker. `release_evals.py` adds `copy_cwd`, `overlay`, `expect_agents` and a per-case `timeout`.
-
-### Changed
-
-- **Agent gate** (`bin/agent_budget.py`) -- prints each agent's cap; an agent with the `Agent` tool must declare `At most N agents per <run|review>` with N at most 5, and `craft-review-checker` must never have `Agent`. Three self-tests.
-- **`scenario_check.py`** -- stops each scenario at the routing decision (one turn instead of three), adds `--changed` to run only scenarios whose skills' listings changed since the last tag, and prints results as they arrive.
+- `craft-feature-builder` and `craft-site-builder` now size their diff before hand-back: under 50 lines touching nothing sensitive skips the checker, and 50 lines or more gets security and conventions.
+- Under 50 lines touching controllers, permissions, request input, migrations, `|raw` or `attr()` output, MCP, OAuth or `config/` now gets a security-only `craft-review-checker`.
+- Builders now fix Critical findings, rerun the gates and re-check, and the hand-back says when agents could not start the checker; at most 3 agents per run.
+- Both builders now check Craft's helpers, services, `Craft::createGuzzleClient()`, `composer.lock` packages and existing components before hand-writing a helper, and name any that duplicate one.
+- An agent that can start agents must now declare `At most N agents per <run|review>` with N at most 5, and `craft-review-checker` never gets the `Agent` tool.
 
 ## 1.29.0 -- 2026-11-26
 
-Deep review runs as a team. `craft-code-reviewer-deep` no longer does one long `xhigh` pass: it runs PHPStan and ECS (check mode) as evidence, starts read-only checkers for the lenses the diff reaches, has every Critical and Important finding challenged once by a fresh checker, and merges one report. Small diffs, and sessions where agents cannot start agents, get a single pass.
+### Skills
 
-### Added
+- Fixed a bug where the `craftcms` Redis config let the mutex share the cache's database, so `FLUSHDB` dropped held locks; both examples now use their own database and a note explains `shareDatabase`.
+- Removed an invalid `yiisoft/yii2-queue[redis]` requirement and `ddev craft` as the production queue worker from the Redis config.
+- Added the DDEV step for Redis (`REDIS_HOSTNAME=redis` in `.env`) and managed-host notes: Craft Cloud and Servd wire the cache themselves.
+- Fixed a bug where `craft-project-setup` did not load for "set the repo up so Claude knows our conventions" in a Craft project; its listing now says to use it instead of the generic `/init`.
+- Fixed `craft-cloud` `deploy-pipeline.md`, which said the extension wires cache, queue, session and mutex to Redis; only the cache does, the queue is SQS and sessions are in the database.
+- `ddev` now says how Craft reaches the Redis add-on and where the component config lives.
 
-- **`craft-review-checker` agent** -- one lens of a deep review (conventions, security, performance, migrations, CP JavaScript, release and hosting), started by the deep reviewer; also answers challenge rounds (uphold, refute with a citation, or unsure). Sonnet, preloads only `craftcms` (13.7 KB at startup). Not for direct use.
-- **Agent eval case** -- `deep-review-team-planted` runs the deep reviewer on a fixture plugin change with a planted IDOR, an N+1 query and a decoy; `release_evals.py` supports per-case `tools`, `max_turns`, `expect_agent` and `max_agents`, and counts agents started inside other agents.
-- **Redis behaviour case** -- the README Redis prompt, checked for the DDEV hostname, the mutex wrapper, sessions in `app.web.php` and the `FLUSHDB` trap.
-- **Routing scenarios: 18 to 28** -- field merges, categories/tags/globals to entries, and the README's example prompts word for word.
+### Agents
 
-### Changed
-
-- **`craft-code-reviewer-deep`** -- orchestrates instead of reviewing alone: effort `high` (was `xhigh`), no preloaded skills (38.8 to 7.2 KB at startup), at most 5 agents per review, a mode / checkers / agents line at the top of the report, and a "Dropped after challenge" section.
-- **Agent gate** (`bin/agent_budget.py`) -- the checker must start under 16 KB, the deep reviewer preloads nothing, and no reviewer agent uses `xhigh`, with a self-test.
-- **Source index** -- adds yii2-redis 2.1.3, so `yii\redis\*` symbols in the skills are verified.
-
-### Fixed
-
-- **Redis config (`craftcms`, `references/config-app.md`)** -- the mutex shared the cache's Redis database, so clearing caches (`FLUSHDB`) dropped held locks; it now uses its own database in both examples, and a note explains `FLUSHDB` and `shareDatabase`. Removed an invalid `yiisoft/yii2-queue[redis]` requirement (the driver ships in `yii2-queue`) and `ddev craft` as the production queue worker. Added the DDEV step: `REDIS_HOSTNAME=redis` in `.env`, since the add-on does not set it for Craft. Added managed-host notes (Craft Cloud and Servd wire the cache themselves).
-- **`craft-project-setup` routing** -- "set the repo up so Claude knows our conventions" in a Craft project loaded the built-in `/init` or no skill in 2 of 3 runs. The listing now says to use it instead of the generic `/init` in a Craft project (creating or updating CLAUDE.md, onboarding a developer, teaching Claude the project's conventions); 1,200 characters, lexical recall@1 132 to 133 of 165, no regressions.
-- **`ddev`** -- the Redis add-on section says how Craft reaches it and where the component config lives.
-- **`craft-cloud`** -- `deploy-pipeline.md` said the extension wires cache, queue, session and mutex to Redis; per the extension source only the cache uses Redis/Valkey, the queue is SQS and sessions are in the database (as `extension.md` already said).
+- Added the `craft-review-checker` agent, one lens of a deep review (conventions, security, performance, migrations, CP JavaScript, release, hosting) that also answers challenges; not for direct use.
+- `craft-code-reviewer-deep` now orchestrates instead of reviewing alone: it runs PHPStan and ECS in check mode as evidence and starts read-only checkers for the lenses the diff reaches.
+- `craft-code-reviewer-deep` now has every Critical and Important finding challenged once by a fresh checker, merges one report and lists a "Dropped after challenge" section.
+- `craft-code-reviewer-deep` now runs at effort `high` instead of `xhigh`, preloads no skills, starts at most 5 agents per review and opens its report with a mode, checkers and agents line.
+- Small diffs, and sessions where agents cannot start agents, now get a single review pass.
+- Reviewer agents no longer use `xhigh`, and the checker starts under 16 KB.
 
 ## 1.28.2 -- 2026-11-26
 
-### Changed
+### Contributing
 
-- **Routing scenarios: 8 to 18** (`evals/scenarios.json`) -- every skill now has at least one real-life scenario: flaky tests that leave entries in the dev database (`craft-pest`), a Dutch and French site with shared prices (`craft-content-modeling`), letting a colleague ask Claude about site content (`craft-mcp`), shipping a plugin version (`craft-plugin-release`), drag-sorting rows in a custom field's CP JavaScript (`craft-garnish`), onboarding a developer who uses Claude Code (`craft-project-setup`), field changes missing after a fortrabbit deploy (`craft-fortrabbit`), CDN images and a live basket count on Servd (`servd`), a stale Blitz-cached homepage and a wrong SEOmatic share image (`craft-plugins`). All 18 pass, in 18 model calls; each new one also passed a second run.
+- Added routing scenarios for every skill, such as flaky tests that pollute the dev database and a stale Blitz-cached homepage (`evals/scenarios.json`).
 
 ## 1.28.1 -- 2026-11-26
 
-### Fixed
+- Fixed a bug where a Sprig live-search prompt could load `craft-plugins` without `craft-site`, after the 1.28.0 cut dropped "Sprig, htmx"; the `craft-site` listing names Sprig/htmx live search again.
 
-- **`craft-site` routing for Sprig** -- the v1.28.0 listing cut dropped "Sprig, htmx" from the triggers, and a Sprig live-search prompt could load `craft-plugins` without `craft-site`. "Sprig/htmx live search" is back (listing 1,277 characters). All 8 routing scenarios pass; the Sprig one passed 4 of 4 runs.
+### Contributing
 
-### Changed
-
-- **Release gate for listing changes** -- `evals/scenario_check.py` (8 real-life scenarios, one call each) replaces a full `route.py` A/B; `bin/release.sh` and `evals/README.md` say so.
+- Replaced the full routing A/B with `evals/scenario_check.py` as the release gate for listing changes.
 
 ## 1.28.0 -- 2026-11-26
 
-Sharper skill listings. Every listing (description + when_to_use) now fits 1,300 characters, about 15% under Claude Code's 1,536-character cap, so there is room to fix a routing miss without truncation. The 14 listings over budget dropped repeated and low-signal terms (21,465 to 17,494 characters) and kept every "Always use when" and "Do NOT trigger" clause. Routing measured without a full A/B: the lexical check shows no regression (recall@1 130 to 131 of 165, recall@3 158 of 165), and 8 real-life scenario prompts run inside fixture projects all load the right skills, in 8 model calls.
+### Skills
 
-### Changed
+- Skill listings (description plus `when_to_use`) now fit 1,300 characters, down from up to 1,536, with every "Always use when" and "Do NOT trigger" clause kept.
+- `craft-cloud`, `craft-fortrabbit` and `servd` now have an "Always use when" clause: load when the project has the host's deploy file or the task deploys to that host.
 
-- **Listings at most 1,300 characters** (enforced by `bin/validate-skills.sh`) -- for example `craftcms` 1,536 to 1,285, `craft-site` 1,536 to 1,282, `craft-cloud` 1,534 to 1,215.
-- **Hosting skills** -- `craft-cloud`, `craft-fortrabbit` and `servd` gain an "Always use when" clause: load when the project has the host's deploy file or the task deploys to that host.
-- **Lexical routing baseline** (`evals/routing-baseline.json`) refreshed to the new listings.
+### Contributing
 
-### Added
-
-- **Routing scenarios** (`evals/scenarios.json`, `evals/scenario_check.py`) -- realistic prompts run inside the fixture projects (slow listing, plugin settings, plugin element type, drafts, Craft Cloud move, DDEV port conflict, Formie form, Sprig live search), each passing when an expected skill loads. One model call per scenario: a cheap routing check for listing changes.
+- `bin/validate-skills.sh` now enforces the 1,300 character listing limit.
+- Added eight real-life routing scenarios run inside fixture projects and a lexical routing baseline refreshed to the new listings (`evals/scenarios.json`, `evals/scenario_check.py`).
 
 ## 1.27.0 -- 2026-11-26
 
-Cuts the context the pack costs before it does any work. Every SKILL.md body now fits 12 KB, agents start at 24 to 46 KB (was 41 to 121 KB), and the ten references over 30 KB open with a line-numbered Contents block so a reader loads one section instead of 30 to 70 KB. Nothing a skill teaches was dropped: moved text is verbatim, and every behaviour-eval fact still holds (`bin/check.sh`). Release evals for the changed skills: 14 behaviour cases and the smoke set pass, in 18 model calls.
+### Skills
 
-### Changed
+- Every `SKILL.md` body now fits 12 KB: ten skills moved detail into references, for example `craft-project-setup` from 31.4 to 8.1 KB and `craftcms` from 28.6 to 10.4 KB.
+- Added 17 reference files, among them `craftcms/references/task-routing.md` and four `craft-project-setup` references, and first `references/` directories for `craft-twig-guidelines` and `ddev`.
+- Ten references over 30 KB, such as `architecture.md`, `cp.md`, `elements.md`, `graphql.md` and `events.md`, now open with a Contents block of line ranges so a reader loads one section.
+- `craftcms` now tells readers to read a reference's Contents block and then only the section they need with `offset` and `limit`.
+- The reviewer's Craft Cloud checklist moved to `craft-cloud/references/review-checklist.md`.
 
-- **SKILL.md bodies at most 12 KB** (enforced by `bin/validate-skills.sh`) -- ten skills moved detail into references and kept the routing, scope and highest-value rules in SKILL.md: `craft-project-setup` 31.4 to 8.1 KB, `craftcms` 28.6 to 10.4 KB, `craft-content-modeling` 28.1 to 11.6 KB, `craft-twig-guidelines` 23.2 to 8.4 KB, `craft-cloud` 18.5 to 10.5 KB, `craft-php-guidelines` 18.4 to 9.2 KB, `craft-site` 16.1 to 11.6 KB, `ddev` 15.4 to 11.5 KB, `craft-pest` 12.7 to 11.5 KB, `craft-plugin-release` 12.4 to 10.5 KB. 17 new reference files (150 in total), among them `craftcms/references/task-routing.md` (the full task-to-reference index), `craft-project-setup/references/detection.md`, `generation.md`, `hybrid-monorepo.md` and `attribution-and-upgrades.md`, and first `references/` directories for `craft-twig-guidelines` and `ddev`.
-- **Agents start at most 48 KB** (about 12K tokens, `bin/agent_budget.py`) -- the deep reviewer preloads `craftcms`, `craft-php-guidelines` and `craft-twig-guidelines` and loads `craft-site`, `craft-garnish` and `craft-pest` when the diff reaches them; the feature builder loads `craft-pest` before its first test. The reviewer's Craft Cloud checklist moved to `craft-cloud/references/review-checklist.md`.
-- **Contents blocks** (`bin/contents.py`) -- `architecture.md`, `cp.md`, `elements.md`, `graphql.md`, `events.md` and five more open with each section's line range; `craftcms` routes readers to read the block, then only the section with `offset`/`limit`. CI fails on a stale block.
-- **Release-time evals** -- trigger queries rerun only when a skill's listing changed, since routing never sees the body.
-- **`skills/craftcms/references/version-table.md`** -- regenerated: 618 rows.
+### Agents
+
+- Agents now start at 24 to 46 KB of context instead of 41 to 121 KB, with a 48 KB limit.
+- `craft-code-reviewer-deep` now preloads `craftcms`, `craft-php-guidelines` and `craft-twig-guidelines` and loads `craft-site`, `craft-garnish` and `craft-pest` only when the diff reaches them.
+- `craft-feature-builder` now loads `craft-pest` before its first test.
+
+### Contributing
+
+- `bin/contents.py` generates the Contents blocks, and CI fails on a stale one.
 
 ## 1.26.0 -- 2026-11-26
 
-Moves most quality checking off the model. Every push now runs `sh bin/check.sh`: deterministic gates that check the pack against the `craftcms/cms` 5.12.4 source, the behaviour cases' facts and a lexical routing baseline, with no model calls and no network. AI evals run only at release time, scoped to what changed. The new source checks found 14 errors in the pack (11 symbols that do not exist, 3 wrong defaults), all fixed below. This release's own evals ran through the new runner: 12 behaviour cases (those touched by the fixes) and 3 smoke trigger queries pass, in 21 model calls instead of a full run's ~300.
+### Skills
 
-### Added
+- Fixed a bug where `craft db/search-indexes` was named in four files; it does not exist, so the skills now say to rebuild with `resave/all --update-search-index` (Craft 5.5+).
+- Fixed a bug where `craft users/list` was named; the command is `users/list-admins`.
+- Fixed `config-app.md` logging: Craft 5 has no `App::logConfig()`, and the `log` component is now configured as an array, where `craft\log\Dispatcher` merges its default targets with `targets`.
+- Fixed custom condition rules: they extend a `Base*ConditionRule` class and implement `ElementConditionRuleInterface`, and the example now implements `elementType()` and `matchElement()`.
+- Removed the nonexistent `EVENT_REGISTER_FIELD_LAYOUT_TYPES`: custom elements get custom fields through a saved field layout.
+- Removed field groups, gone since Craft 5.0, from a migration example, and fixed sessions to be validated by `craft\elements\User::validateAuthKey()`, not `validateToken()`.
+- Fixed smaller symbols: `Craft::getLogger()`, `UrlHelper::cpUrl()`, and removed `TemplateCaches::invalidateCachesByElementId()` and `BaseYii::createApplication()`.
+- Fixed config defaults: `invalidUserTokenPath`, `extraAppLocales` and `extraAllowedFileExtensions` default to `null`.
 
-- **`bin/check.sh`** -- one command for every deterministic gate, run by CI and `bin/release.sh`: frontmatter, version-script golden tests, tag lint, symbols, tables, facts and routing. Each check also runs against a bad fixture that must fail, so a check that stops checking fails CI.
-- **Symbol verifier** (`bin/craft_source.py verify`) -- every Craft class, method, constant, event, service chain (`Craft::$app->getX()->y()`) and console command named in `skills/` must exist in the source index `bin/data/craft-source-index.tsv` (craftcms/cms 5.12.4 plus yii2 2.0.55 and yii2-queue 2.3.8, so members inherited from Yii resolve). Deliberate exceptions (plugin events, placeholders) live in `bin/data/symbol-allow.tsv` with a reason.
-- **Table checks** (`bin/craft_source.py tables`) -- every tool, resource and prompt in the MCP tool catalogue (name, OAuth scope, gate, URI), and the default column of config tables against `GeneralConfig`, `McpConfig` and `OAuthConfig`.
-- **Fact assertions** (`evals/facts_check.py`) -- every behaviour case names the reference text its answer depends on, checked without a model.
-- **Lexical routing check** (`evals/lexical_route.py`) -- BM25 of every trigger query against every listing, against a recorded baseline (recall@1 130/165, recall@3 158/165).
-- **Release-time evals** (`evals/release_evals.py`) -- runs `claude -p` only for cases that depend on files changed since the last tag, plus a smoke set; caches passes, runs each case once with one retry, stops at the first usage-limit message and reports it as an error, and prints the call count. `route.py --changed-only` A/Bs only changed listings. Trigger runs (here and in `trigger_check.py`) now offer only the Skill tool, so a build-style query can't spend its two turns exploring the filesystem before routing.
+### Contributing
 
-### Fixed
-
-- **Console commands** -- `craft db/search-indexes` doesn't exist: rebuild with `resave/all --update-search-index` [5.5+] (4 files). `craft users/list` doesn't exist (`users/list-admins` does).
-- **Logging** (`config-app.md`) -- Craft 5 has no `App::logConfig()`. The `log` component is configured as an array: `craft\log\Dispatcher` merges its default Monolog targets with `targets`, and `monologTargetConfig` sets `except` on the defaults.
-- **Element APIs** -- custom condition rules extend a `Base*ConditionRule` class and implement `ElementConditionRuleInterface` (there is no `ElementConditionRule`); the example now implements `elementType()` and `matchElement()`. There is no `EVENT_REGISTER_FIELD_LAYOUT_TYPES`: custom elements get custom fields through a saved field layout. Field groups (gone since 5.0) removed from a migration example. Sessions are validated by `craft\elements\User::validateAuthKey()`, not a `validateToken()`.
-- **Smaller symbols** -- `Craft::getLogger()` (not `Craft::$app->getLogger()`), `UrlHelper::cpUrl()` (not `Cp::cpUrl()`), no `TemplateCaches::invalidateCachesByElementId()`, no `BaseYii::createApplication()`.
-- **Config defaults** -- `invalidUserTokenPath`, `extraAppLocales` and `extraAllowedFileExtensions` default to `null`.
-
-### Changed
-
-- **CI** -- `skills-validation` is one job that runs `sh bin/check.sh`, and now also runs on `agents/**` and `evals/**`. Tag lint is 15 times faster with the same output.
-- **`bin/refresh-craft-data.sh`** -- also rebuilds the source index from the latest Craft release, then runs `bin/check.sh`.
-- **`skills/craftcms/references/version-table.md`** -- regenerated: 591 rows.
+- Added `bin/check.sh`, one command that runs every deterministic gate in CI and `bin/release.sh`: frontmatter, version script tests, tag lint, symbols, tables, facts and routing.
+- Added a symbol verifier (`bin/craft_source.py verify`) that checks every Craft class, method, event, service chain and console command in `skills/` against the `craftcms/cms` 5.12.4 source index.
+- Added table checks for the MCP tool catalogue and the config tables' default column, and `evals/facts_check.py` to check each behaviour case's reference text without a model.
+- Added `evals/lexical_route.py`, a lexical routing check against a baseline, and `evals/release_evals.py`, which runs only the cases whose files changed since the last tag.
+- `skills-validation` now runs `sh bin/check.sh` and also on `agents/**` and `evals/**`, and tag lint is 15 times faster.
+- `bin/refresh-craft-data.sh` now also rebuilds the source index from the latest Craft release and runs `bin/check.sh`.
 
 ## 1.25.0 -- 2026-11-26
 
-Brings the pack up to Craft 5.12.4: a new skill for Craft's MCP servers, OAuth server and personal access tokens, a rewrite of the GraphQL authentication docs, and every 5.12 behaviour change the pack touches, each with a version tag so 5.10 and 5.11 projects keep getting advice that works on their version. Verified on 2026-11-26 against the `craftcms/cms` 5.12.4 source, Craft's CHANGELOG through 5.12.4, and a throwaway 5.12.4 install for the runtime claims. Measured with `evals/behavior_check.py --runs 2 --plugin-dir`: the 14 new 5.12 cases pass 28 of 28 and the 7 version-awareness cases 14 of 14; `trigger_check.py` routes 14 of 14 `craft-mcp` prompts to the skill and none of the 8 negatives.
+### Skills
 
-### Added
+- Added the `craft-mcp` skill, the 15th: the authenticated, public and stdio (`mcp/serve`) servers, access levels, Settings → MCP and every `config/mcp.php` and `config/oauth.php` key.
+- `craft-mcp` also covers OAuth signing keys (`oauth/generate-keys`, `CRAFT_OAUTH_PRIVATE_KEY`, `CRAFT_OAUTH_PUBLIC_KEY`), client registration, token lifetimes, rate limits and personal access tokens.
+- `craft-mcp` also covers connecting Claude Code over HTTP or stdio on DDEV, production, Craft Cloud, Servd and fortrabbit, and the 71-tool snake_case catalogue with the OAuth level each tool needs.
+- `craft-mcp` also covers extending MCP from a plugin (tool names, annotations, scopes, `InputSchemaFieldInterface`, `McpOutputFieldInterface`, OAuth resources) and security.
+- Added pointers to `craft-mcp` from `craftcms`, `ddev`, `craft-cloud`, `servd`, `craft-fortrabbit`, `craft-project-setup` and `craft-content-modeling`.
+- Added `skills/craftcms/references/upgrade-5.12.md`, a 5.11 to 5.12.4 upgrade checklist of silent behavior changes, plugin-code changes and deploy steps.
+- GraphQL docs now have one authentication table for schema tokens, OAuth access tokens, personal access tokens and the public schema; `X-Craft-Authorization` is read first for schema tokens only.
+- GraphQL docs now cover per-user schemas and scopes, the `authenticated` key plugin components need, `currentUser`, settings queries, field layout conditions (5.12.1), OAuth offline (5.12.3).
+- GraphQL docs now say build servers keep schema tokens and members can sign in over OAuth for headless front ends.
+- `craft-twig-guidelines` and `craft-site` now cover `{% render %}` with `only` like `{% include %}`, collection `render()` and `loop`, and `renderElements()` deprecated for `Template::render()`.
+- They also cover case filters following the site language with ICU casing (observed for Turkish, Dutch and Greek) and Twig 3.29 to 3.31 deprecations, including `|spaceless`, which Craft does not log.
+- `craft-content-modeling` now covers Color alpha, 8-digit hex, the `ColorData` API, what breaks when templates append alpha, icon sets, `customIconPath`, `IconData` and the Markdown asset kind.
+- `craftcms` now covers volume propagation, the trap where adding a site to a single-site install empties Assets fields, `new Asset()` landing in the primary site and delete-for-site soft deletes.
+- `craftcms` now says `EVENT_AUTHORIZE_DELETE_FOR_SITE` fires, `.eagerly()` honors `limit`, `offset` and `orderBy` from 5.12, and empty-array nested query params match nothing.
+- `craftcms` now covers `touchOwnersOnSave`, `mustHaveField`, `mustHaveOwner` and `owner()` arrays.
+- `craftcms` deployment docs now cover `project-config/check`, the web installer working only in Dev Mode (5.12.1), `craft install --interactive=0` otherwise and `php-http/discovery`.
 
-- **`skills/craft-mcp/`** -- the 15th skill. Covers the authenticated, public and stdio (`mcp/serve`) servers, access levels and Settings → MCP, every `config/mcp.php` and `config/oauth.php` key, OAuth signing keys (`oauth/generate-keys`, `CRAFT_OAUTH_PRIVATE_KEY` / `CRAFT_OAUTH_PUBLIC_KEY`, which PEM formats work), dynamic client registration, token lifetimes and rate limits, and personal access tokens (which can't carry MCP scopes). It also covers connecting Claude Code over HTTP or stdio on DDEV, production, Craft Cloud, Servd and fortrabbit. Plus the 71-tool snake_case catalogue with the OAuth level each tool needs, and plugin extension (tools named like `my_plugin_orders_list`, annotations, scopes, `InputSchemaFieldInterface`, `McpOutputFieldInterface`, OAuth resources) and security. 7 reference files, a trigger eval set, and pointers from `craftcms`, `ddev`, `craft-cloud`, `servd`, `craft-fortrabbit`, `craft-project-setup` and `craft-content-modeling`.
-- **`skills/craftcms/references/upgrade-5.12.md`** -- a 5.11 to 5.12.4 upgrade checklist: silent behaviour changes, plugin-code changes and deploy steps, each line linking the reference that explains it.
-- **Evals** -- `evals/behavior-sets/craft-5.12.json` (14 cases run inside 5.11.5, 5.12.4 and plugin fixture projects), `trigger_check.py --plugin-dir` for skills that aren't installed yet, and `route.py` leaving out a skill that doesn't exist at the compared ref.
+### Agents
 
-### Changed
+- All six agents now work from the project's Craft version and the pack's version tags; for plugin work the plugin's own constraint governs, not the host site's version.
+- The agents now load `craft-mcp` for MCP work.
+- The planner and builders now require an approved `prd.md` and `plan.md`, and the reviewers report per requirement when given a spec.
 
-- **GraphQL** (`skills/craftcms/references/graphql.md`, `skills/craft-site/references/headless.md`) -- one authentication table for schema tokens, OAuth access tokens, personal access tokens and the public schema. `X-Craft-Authorization` is read first for schema tokens only; OAuth and personal access tokens must use `Authorization`. Also: per-user authenticated schemas and scopes, the `authenticated` key plugin schema components need, `currentUser`, settings queries, field layout conditions on authenticated requests [changed 5.12.1], OAuth requests while offline [changed 5.12.3], Color and Icon GraphQL modes, and why build servers keep schema tokens. Members can sign in over OAuth for headless front ends.
-- **Twig** (`skills/craft-twig-guidelines/SKILL.md`, `skills/craft-site/references/element-partials.md`) -- `{% render %}` with `only` like `{% include %}`, collection `render()` and `loop`, `renderElements()` deprecated for `Template::render()`, case filters following the site language with ICU casing (observed outputs for Turkish, Dutch and Greek), and Twig 3.29 to 3.31 deprecations, including `|spaceless` deprecations that Craft doesn't log.
-- **Fields** (`skills/craft-content-modeling/references/field-types.md`) -- Color alpha, 8-digit hex and the `ColorData` API, with what breaks in templates that append alpha. Icon sets, `customIconPath` and `IconData`. Default Tip and Warning, and the Markdown asset kind.
-- **Elements, assets and multi-site** (`elements.md`, `element-authorization.md`, `events.md`, `infrastructure.md`, `relations-and-eager-loading.md`) -- volume propagation and the trap when a single-site install adds a site (Assets fields come back empty), `new Asset()` landing in the primary site, delete-for-site soft deletes and `EVENT_AUTHORIZE_DELETE_FOR_SITE` now firing, `.eagerly()` honouring `limit`/`offset`/`orderBy` from 5.12, empty-array nested query params matching nothing, `touchOwnersOnSave`, `mustHaveField`/`mustHaveOwner`, `owner()` arrays.
-- **Ops** (`deployment.md`, `craft-project-setup`) -- `project-config/check`, the web installer working only in Dev Mode [changed 5.12.1] with `craft install --interactive=0` for everything else, and what Composer does with the optional `php-http/discovery` plugin.
-- **Agents** -- all six work from the project's Craft version and the pack's version tags. For plugin work the plugin's own constraint governs, not the host site's version. They load `craft-mcp` for MCP work. The planner and builders require an approved `prd.md` + `plan.md` spec, and the reviewers report per requirement when given one.
-- **`skills/craftcms/references/version-table.md`** -- regenerated: 587 rows.
+### Contributing
+
+- Added the `evals/behavior-sets/craft-5.12.json` cases, `trigger_check.py --plugin-dir` for skills not yet installed and a `route.py` fix for a skill missing at the compared ref.
 
 ## 1.24.0 -- 2026-11-26
 
-Makes the pack Craft-version-aware. In a Craft project, the skills now know which Craft version the project runs and compare it with version tags throughout the pack. They also warn when the version is below the minimum safe release. Measured with `evals/behavior_check.py --runs 2`, with the version detected from fixture projects instead of stated in the prompt: the three version cases from the 2026-11-04 baseline went from 2 of 6 to 6 of 6, and all 7 version cases pass, in both the symlink and the plugin install. Version tags are checked against Craft's CHANGELOG through 5.12.4.
+### Skills
 
-### Added
+- Added Craft version detection: in a Craft project the skills now know the Craft version and compare it with the version tags throughout the pack.
+- `scripts/craft-version.sh` (copied into every skill) reads `composer.json`, `composer.lock` and `vendor/craftcms/cms` in the current folder, `cms/` or up to three parents, read-only and offline.
+- For sites it reports the `craftcms/cms` version in `composer.lock` and in `vendor/`, with a `ddev composer install` note when they differ.
+- For plugins it reports the lowest Craft version the `craftcms/cms` constraint allows, so newer APIs need a constraint bump or a `version_compare` guard.
+- Below the minimum safe version (5.12.3) it now warns, naming published advisories and pointing to `ddev composer audit`; Craft does not backport security fixes to older minors.
+- On Craft 4 it now prints a one-line end-of-life notice, and prints nothing outside Craft projects.
+- Every `SKILL.md` now runs the script from a `!` line pre-approved in `allowed-tools`, with a prose fallback when shell execution is disabled.
+- Added version tags across the pack, such as `[5.10+]`, `[5.11.4+]`, `[changed 5.12]`, `[deprecated 5.10]`, `[removed 5.10]` and plugin tags like `[ckeditor 5.3+]`; the six older phrasings are gone.
+- Behavior changes now read as before and after, and features from 5.10 to 5.12 carry a `Before 5.x:` alternative where one exists.
+- Added `skills/craftcms/references/version-table.md`, generated from the tags: 241 rows of version, feature, older alternative and file.
+- Fixed `UsersController::EVENT_DEFINE_EDIT_SCREENS`, which is 5.1, not 5.0 (`references/elements.md`).
+- Fixed `allowedGraphqlOrigins` and `permissionsPolicyHeader`, now `[deprecated 5.3]`, alongside `craft\filters\Cors` and `craft\filters\Headers` `[5.3+]`.
+- Fixed the pre-5.10 dynamic-heading alternative, which now passes `tag()` an attributes array: `tag('h' ~ level, { text: title })`.
 
-- **Craft version detection** (`bin/craft-version.sh`, copied into every skill as `scripts/craft-version.sh`) -- a read-only POSIX `sh` script that reads `composer.json`, `composer.lock` and `vendor/craftcms/cms/src/config/app.php` in the current folder, its `cms/` subfolder or up to three parents. It never writes, never uses the network, and prints nothing outside Craft projects.
-  - Sites: the `craftcms/cms` version in `composer.lock` and the one installed in `vendor/`, with a `ddev composer install` note when they differ.
-  - Plugins: the lowest Craft version the `craftcms/cms` constraint allows, so newer APIs come with a constraint bump or a `version_compare` guard.
-  - Below the minimum safe version (5.12.3, the latest release with a security fix, whether under `### Security` or as a patch-release bullet): a warning that names the advisories when published and points to `ddev composer audit`. Craft doesn't backport security fixes to older minors.
-  - Craft 4: a one-line end-of-life notice.
-- **Where it runs** -- a `!` line in every SKILL.md (pre-approved in `allowed-tools`, so the skill still loads outside auto mode), with a prose fallback when shell execution is disabled. Plugin installs also get a `SessionStart` hook (`hooks/hooks.json`) on startup, resume, clear and compaction. Turn them off with `disableSkillShellExecution` and `disableAllHooks`; see the README's new "Craft Versions" section.
-- **Version tags across the pack** -- `[5.10+]`, `[5.11.4+]`, `[changed 5.12]`, `[deprecated 5.10]`, `[removed 5.10]`, and plugin tags that name the plugin (`[ckeditor 5.3+]`, `[changed blitz 5.13]`). The six older phrasings are gone. Behaviour changes read as before/after, and features from 5.10 to 5.12 carry a `Before 5.x:` alternative where one exists. The grammar is in `docs/contributing.md`.
-- **`skills/craftcms/references/version-table.md`** -- generated from the tags: 241 rows of version, feature, older alternative and the file that covers it.
-- **Tag linter** (`bin/craft_tags.py`) -- checks tag grammar, Craft versions written without a tag, and post-5.0 symbols (1,584, mapped from Craft's CHANGELOG) that appear with no tag covering them. CI fails on findings. False matches live in `bin/data/tag-lint-allow.tsv`, each with a reason.
-- **`bin/refresh-craft-data.sh`** -- one command, run at each release, that refreshes the symbol map, the minimum safe version and the version table.
-- **Evals** -- `evals/behavior-sets/version-awareness.json` (7 cases run inside fixture projects), per-case `cwd` and `--plugin-dir` in `behavior_check.py`, and `must_not_match_code` for patterns forbidden only in the code an answer ships. Golden-output tests for the script (`bin/test-craft-version.sh`, 11 fixtures under sh, dash and bash) run in CI.
+### Installation and updates
 
-### Changed
+- Plugin installs now get a `SessionStart` hook (`hooks/hooks.json`) that runs the version script on startup, resume, clear and compaction.
+- Turn the version script and hook off with `disableSkillShellExecution` and `disableAllHooks`; the README has a new "Craft Versions" section.
+- The README and plugin manifests now state the supported range as Craft 5.0 to 5.12.x.
+- `bin/release.sh` now dates a bare `## X.Y.Z` CHANGELOG heading and reminds you to run the data refresh.
 
-- **Supported range** -- README and the plugin manifests state Craft 5.0-5.12.x.
+### Contributing
 
-### Fixed
-
-- `UsersController::EVENT_DEFINE_EDIT_SCREENS` is 5.1, not 5.0 (`skills/craftcms/references/elements.md`).
-- `allowedGraphqlOrigins` and `permissionsPolicyHeader` are tagged `[deprecated 5.3]`, alongside `craft\filters\Cors` and `craft\filters\Headers` `[5.3+]`.
-- The pre-5.10 dynamic-heading alternative passes `tag()` an attributes array (`tag('h' ~ level, { text: title })`); `tag()` takes no string second argument.
-- `bin/release.sh` now dates a bare `## X.Y.Z` CHANGELOG heading, and reminds you to run the refresh.
+- Added the tag linter `bin/craft_tags.py`, which checks tag grammar, untagged Craft versions and untagged post-5.0 symbols, with false matches in `bin/data/tag-lint-allow.tsv`; CI fails on findings.
+- Added `bin/refresh-craft-data.sh`, run at each release to refresh the symbol map, the minimum safe version and the version table.
+- Added `evals/behavior-sets/version-awareness.json` and golden-output tests for the version script (`bin/test-craft-version.sh`).
 
 ## 1.23.0 -- 2026-11-10
 
