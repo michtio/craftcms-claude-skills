@@ -84,7 +84,7 @@
 
 ### Agents
 
-- Added trusted builders: you confirm an outside builder once per machine, then `scripts/builder_trust.py add` stores it in `~/.config/craftcms-claude-skills/trusted-builders.json`, outside repos.
+- Added trusted builders: you confirm an outside builder once per machine, then `scripts/builder_trust.py add` stores it in `~/.config/craftcms-claude-skills/trusted-builders.json`, outside any repository.
 - The trust file is moved by `XDG_CONFIG_HOME` or `CRAFTCMS_CLAUDE_SKILLS_TRUST_FILE`.
 - A trust entry is keyed on the project's git top-level, its `origin` URL without credentials, the builder's exact name, command and timeout and the sha256 of each repository file it runs.
 - `builder_trust.py check` now marks a trusted builder `(trusted)` and runs it without asking, in non-interactive runs too; any change asks again, and others show `Skipped: <name> (not confirmed)`.
