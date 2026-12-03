@@ -1,7 +1,7 @@
 name: Feature Request
 description: Suggest a new skill, plugin reference, or capability expansion
 title: "[Feature] "
-labels: ["enhancement"]
+labels: ["feature request"]
 body:
   - type: dropdown
     id: type

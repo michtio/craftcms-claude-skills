@@ -38,7 +38,7 @@ When `gh auth status` exits 0:
 - Comment: `gh issue comment <number> --repo michtio/craftcms-claude-skills --body-file <file>`.
 - Reaction: `gh api -X POST repos/michtio/craftcms-claude-skills/issues/<number>/reactions -f content=+1`.
 
-When `gh` is missing or not authenticated, post nothing yourself: print a prefilled link per new issue, `https://github.com/michtio/craftcms-claude-skills/issues/new?template=learning.yml&title=<url-encoded title>` (add `&what-happened=<url-encoded text>` when the link stays under about 2,000 characters), and the issue URL plus the comment text for each comment. Those count as posted only once the user says they filed them.
+When `gh` is missing or not authenticated, post nothing yourself: print a prefilled link per new issue, `https://github.com/michtio/craftcms-claude-skills/issues/new?template=learning.yml&title=<url-encoded "[Learning] " + title>` (add `&what-happened=<url-encoded text>` when the link stays under about 2,000 characters), and the issue URL plus the comment text for each comment. Those count as posted only once the user says they filed them.
 
 ## After posting
 
