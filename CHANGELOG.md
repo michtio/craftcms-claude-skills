@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.35.1 -- 2026-12-03
+
+### Highlights
+
+- Fixed: The pack's own checks pass again after the 1.35.0 release.
+
+### Contributing
+
+- Fixed a bug where the release check failed once 1.35.0 was released, because a test treated 1.35.0 as the next version. ([#46](https://github.com/michtio/craftcms-claude-skills/pull/46))
+
 ## 1.35.0 -- 2026-12-03
 
 ### Highlights
