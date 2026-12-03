@@ -24,7 +24,7 @@ An MCP client is an automated agent acting with a real user's authority; prompt-
 6. Behind proxies, set `trustedHosts` and `ipHeaders` so rate limits count per client.
 7. Keep signing keys in env vars or files outside the web root and git, with a separate pair per environment. Keep `securityKey` stable and secret.
 8. Only enable the public server when you've decided exactly which content is public; empty approvals expose nothing.
-9. Run 5.12.4 or later (below). [5.12+]
+9. Run 5.12.5 or later (below). [5.12+]
 
 ## Rate Limits
 
@@ -48,12 +48,12 @@ An MCP client is an automated agent acting with a real user's authority; prompt-
 
 ## Security Fixes in 5.12.x [5.12+]
 
-The CHANGELOG names these without detail; until the advisories are published, reference them by ID and severity only.
+The CHANGELOG names these without detail; until the advisories are published, reference them by ID and severity only. Published so far (checked 2026-12-03): GHSA-hgwm-4xxx-w8jq and GHSA-vvm6-wrc8-5fgh. The 5.12.5 advisories are pending. [5.12.5+]
 
 | Release | Advisory | Severity, type |
 |---|---|---|
-| 5.12.0 [5.12+] | GHSA-hgwm-4xxx-w8jq | Moderate, information disclosure |
-| 5.12.0 [5.12+] | GHSA-vvm6-wrc8-5fgh | Moderate, authorization bypass |
+| 5.12.0 [5.12+] | GHSA-hgwm-4xxx-w8jq (published) | Moderate, inactive account manipulation and PII disclosure via public registration |
+| 5.12.0 [5.12+] | GHSA-vvm6-wrc8-5fgh (published) | Moderate, site-scoped GraphQL tokens could delete entries, categories, tags and assets (incomplete fix for GHSA-7rr3-4jcm-x526) |
 | 5.12.1 [5.12.1+] | GHSA-pcf5-h66c-9wxw | Web installer restricted to Dev Mode; install with `craft install` otherwise (severity not stated) |
 | 5.12.2 [5.12.2+] | GHSA-24vg-rp56-rf5c | Low, authorization bypass |
 | 5.12.2 [5.12.2+] | GHSA-53c3-ggrg-m3hg | Moderate, SSRF |
@@ -61,8 +61,13 @@ The CHANGELOG names these without detail; until the advisories are published, re
 | 5.12.2 [5.12.2+] | GHSA-2xwp-6jjc-hfmm | Moderate, RCE |
 | 5.12.3 [5.12.3+] | (no ID published) | Low, sandboxed templates could replace `Twig\Markup` content |
 | 5.12.3 [5.12.3+] | (no ID published) | Low, authorization bypass |
+| 5.12.5 [5.12.5+] | GHSA-9p3q-pccj-957r (pending) | High, RCE |
+| 5.12.5 [5.12.5+] | GHSA-7xq7-8wfg-687g (pending) | High, SQL injection |
+| 5.12.5 [5.12.5+] | GHSA-8gcv-rgxx-7mqp, GHSA-37m7-32hj-46r3, GHSA-mgxq-8fxf-37q8 (pending) | Moderate, authorization bypasses |
+| 5.12.5 [5.12.5+] | GHSA-v7q4-6hr7-77w6 (pending) | Moderate, cache poisoning |
+| 5.12.5 [5.12.5+] | GHSA-96wg-7qqw-9946 (pending) | Moderate, permission escalation |
 
-Which of these touch MCP or OAuth isn't stated. The 5.12.1 changes that are MCP-relevant and public: field values on nested entries, Content Block fields and addresses now respect field layout conditions on save, and the MCP permission tools reject unknown permissions [changed 5.12.1]. Advise any site exposing MCP to run 5.12.4 or later.
+Which of these touch MCP or OAuth isn't stated. The 5.12.1 changes that are MCP-relevant and public: field values on nested entries, Content Block fields and addresses now respect field layout conditions on save, and the MCP permission tools reject unknown permissions [changed 5.12.1]. In 5.12.5 the MCP listing and search tools stopped accepting query-builder criteria and free-form `orderBy` (`tool-catalogue.md` → Behaviour Notes), and Matrix writes stopped deleting entries left out of `sortOrder`. Advise any site exposing MCP to run 5.12.5 or later, the pack's minimum safe version.
 
 ## Common Pitfalls
 
