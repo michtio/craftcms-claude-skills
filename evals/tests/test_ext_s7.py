@@ -332,7 +332,9 @@ class HooksTest(unittest.TestCase):
         self.hooks = [(g, h) for g in self.groups for h in g.get("hooks", [])]
 
     def test_second_session_start_hook_runs_update_check_and_craft_version_hook_is_unchanged(self):
-        self.assertEqual(len(self.hooks), 2, "expected two SessionStart hooks: craft-version and update-check")
+        # 1.36.0 added a third: the pack-learnings reminder (scripts/learnings_hook.py remind).
+        others = [h for _, h in self.hooks if "learnings_hook.py" not in h.get("command", "")]
+        self.assertEqual(len(others), 2, "expected two SessionStart hooks besides the learnings reminder: craft-version and update-check")
         found = [h for _, h in self.hooks if "update-check.sh" in h.get("command", "")]
         self.assertEqual(len(found), 1, "no SessionStart hook runs scripts/update-check.sh")
         hook = found[0]
