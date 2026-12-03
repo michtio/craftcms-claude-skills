@@ -206,7 +206,7 @@ def cmd_add(project: Path, text: str, agent: str | None) -> int:
     added = 0
     for part in parts:
         clean, removed = scrub(part)
-        if not clean:
+        if not clean or any(e.get("text") == clean for e in entries):
             continue
         eid = hashlib.sha1(f"{now}|{len(entries)}|{clean}".encode()).hexdigest()[:8]
         entry = {"id": eid, "time": now, "agent": agent_clean, "text": clean, "scrubbed": removed}

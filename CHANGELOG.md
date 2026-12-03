@@ -18,6 +18,7 @@
 
 - `craft-project-setup` now asks whether to report learnings to the pack (default yes) and writes `Pack learnings: report` or `off` to `CLAUDE.md`.
 - Learnings are queued in `.ai/pack-learnings.jsonl`, scrubbed of paths, domains, emails and secrets by `scripts/learnings.py`, and kept out of git.
+- Hooks now queue the pack agents' `Learnings:` lines themselves and remind the next session about a non-empty queue, so learnings are not lost when a session forgets.
 - At the end of a build or review, the session shows each report in full, checks open issues for duplicates and posts only on your yes; "never" turns it off.
 
 ### Installation and updates

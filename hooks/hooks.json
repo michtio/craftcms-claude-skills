@@ -1,5 +1,5 @@
 {
-  "description": "Reports the Craft CMS version of the project at session start and after compaction (read-only; prints nothing outside Craft projects), and at startup notes when a newer release of the pack exists (at most one request a day). See scripts/craft-version.sh and scripts/update-check.sh.",
+  "description": "Reports the Craft CMS version of the project at session start and after compaction (read-only; prints nothing outside Craft projects), and at startup notes when a newer release of the pack exists (at most one request a day). See scripts/craft-version.sh and scripts/update-check.sh. Also queues the pack agents' Learnings lines when the project says `Pack learnings: report` and reminds about a non-empty queue at session start (scripts/learnings_hook.py).",
   "hooks": {
     "SessionStart": [
       {
@@ -19,6 +19,40 @@
             "type": "command",
             "command": "sh \"${CLAUDE_PLUGIN_ROOT}/scripts/update-check.sh\"",
             "timeout": 5
+          }
+        ]
+      },
+      {
+        "matcher": "startup|resume|clear|compact",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/learnings_hook.py\" remind",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "SubagentStop": [
+      {
+        "matcher": "^craftcms-claude-skills:",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/learnings_hook.py\" queue",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "SubagentHandback",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/learnings_hook.py\" queue",
+            "timeout": 10
           }
         ]
       }
