@@ -5,9 +5,10 @@
 # "startup"). Prints at most one JSON object for Claude Code, otherwise nothing:
 #
 # - Update notice: when the installed version is below the latest GitHub
-#   release, a systemMessage for the user with the version line, the update
-#   command, the release's highlights, its link and the sponsorship lines;
-#   Claude gets the version line alone as additionalContext.
+#   release, a systemMessage for the user with both versions in its title, the
+#   update command, the release's highlights, its link and the sponsorship
+#   lines; Claude gets the version line alone as additionalContext, and the
+#   user does not see that line.
 # - "Just updated": on the first session start after the installed version
 #   went up, a systemMessage with the highlights of the installed CHANGELOG.md,
 #   the release link and the sponsorship lines, once per version. No request
@@ -22,8 +23,9 @@
 #
 # Both together share one frame and one sponsorship section.
 #
-# Layout: the message starts on a new line, inside full-width rules of ═; each
-# title sits on a colored bar between two rules (Craft red for "just updated",
+# Layout: the message starts on a new line, inside rules of ═ as wide as its
+# widest line other than a highlight (at least MIN_WIDTH), so only highlights
+# can stick out and wrap; each title sits on a colored bar between two rules (Craft red for "just updated",
 # yellow for "update available"); upper-case section labels with a blank line
 # above; highlights as ▸ bullets; URLs and the update command on lines of their
 # own, so a narrow terminal does not wrap them mid-line. NO_COLOR keeps the
@@ -55,7 +57,7 @@ RELEASE_URL="https://github.com/michtio/craftcms-claude-skills/releases/tag/v"
 UPDATE_COMMAND="claude plugin update craftcms-claude-skills@craftcms-claude-skills"
 SPONSOR_TEXT="If these skills save you time, consider supporting their development:"
 SPONSOR_LINKS="https://github.com/sponsors/michtio  ·  https://buymeacoffee.com/michtio"
-WIDTH=64
+MIN_WIDTH=60
 ONE_DAY=86400
 ONE_HOUR=3600
 
@@ -141,16 +143,27 @@ say() {
 "
 }
 
-# rule: append a full-width rule of ═.
+# columns TEXT: the terminal columns TEXT takes. ✦ → ♥ · are one column but
+# two or three bytes: count each as one, in any locale.
+columns() {
+    plain=$(printf '%s' "$1" | sed -e 's/✦/*/g' -e 's/→/*/g' -e 's/♥/*/g' -e 's/·/*/g')
+    printf '%s' "${#plain}"
+}
+
+# fit TEXT: widen the frame to TEXT, a line shown without color.
+fit() {
+    n=$(columns "$1")
+    [ "$n" -le "$width" ] || width=$n
+}
+
+# rule: append a rule of ═ as wide as the frame.
 rule() {
     say "$frame$RULE$reset"
 }
 
 # title BAR TEXT: TEXT on a colored bar as wide as the rules.
 title() {
-    # ✦ and → are one column but three bytes: count them as one.
-    plain=$(printf '%s' "$2" | sed -e 's/✦/*/g' -e 's/→/>/g')
-    pad=$((WIDTH - ${#plain} - 1))
+    pad=$((width - $(columns "$2") - 1))
     [ "$pad" -gt 0 ] || pad=0
     say "$1 $2$(printf "%${pad}s" '')$reset"
 }
@@ -190,9 +203,8 @@ main() {
     is_version "$installed" || return 0
 
     ESC=$(printf '\033')
-    RULE=$(printf "%${WIDTH}s" '' | sed 's/ /═/g')
     if [ -n "${NO_COLOR:-}" ]; then
-        reset="" bold="" frame="" red_bar="" yellow_bar="" red="" yellow="" green="" heart="♥"
+        reset="" bold="" frame="" red_bar="" yellow_bar="" red="" yellow="" heart="♥"
     else
         reset="$ESC[0m"
         bold="$ESC[1m"
@@ -201,7 +213,6 @@ main() {
         yellow_bar="$ESC[1;30;48;2;250;204;21m"
         red="$ESC[38;2;229;66;43m"
         yellow="$ESC[38;2;250;204;21m"
-        green="$ESC[32m"
         heart="$ESC[31m♥$reset"
     fi
 
@@ -273,11 +284,33 @@ $cached" || true
 
     [ -n "$updated$behind" ] || return 0
 
+    updated_title="✦  CRAFT CMS SKILLS  ✦  updated to $installed"
+    if [ -n "$updated" ]; then
+        behind_title="✦  UPDATE AVAILABLE  ✦  $installed → $latest"
+    else
+        behind_title="✦  CRAFT CMS SKILLS  ✦  UPDATE AVAILABLE  $installed → $latest"
+    fi
+
+    # The frame is as wide as every line but the highlights.
+    width=$MIN_WIDTH
+    fit "  ♥  $SPONSOR_TEXT"
+    fit "  $SPONSOR_LINKS"
+    if [ -n "$updated" ]; then
+        fit " $updated_title"
+        fit "  $RELEASE_URL$installed"
+    fi
+    if [ -n "$behind" ]; then
+        fit " $behind_title"
+        fit "  $RELEASE_URL$latest"
+        fit "  $UPDATE_COMMAND"
+    fi
+    RULE=$(printf "%${width}s" '' | sed 's/ /═/g')
+
     message=""
     say ""
     rule
     if [ -n "$updated" ]; then
-        title "$red_bar" "✦  CRAFT CMS SKILLS  ✦  updated to $installed"
+        title "$red_bar" "$updated_title"
         rule
         whats_new "$red" "$installed_notes"
         release_notes "$installed"
@@ -287,13 +320,9 @@ $cached" || true
         if [ -n "$updated" ]; then
             say ""
             rule
-            title "$yellow_bar" "✦  UPDATE AVAILABLE  ✦  $installed → $latest"
-        else
-            title "$yellow_bar" "✦  CRAFT CMS SKILLS  ✦  UPDATE AVAILABLE  $installed → $latest"
         fi
+        title "$yellow_bar" "$behind_title"
         rule
-        say ""
-        say "  craftcms-claude-skills $green$latest$reset is available (installed: $installed). Update with: $UPDATE_COMMAND"
         label "UPDATE COMMAND"
         say "  $UPDATE_COMMAND"
         whats_new "$yellow" "$notes"
