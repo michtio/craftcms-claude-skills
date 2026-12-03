@@ -78,3 +78,5 @@ When the brief names a spec (`prd.md` + `plan.md`), add a table: `R id | met / p
 - Claims about state staleness, DI timing or cache lifecycle must trace through Craft's source; Laravel or Symfony container intuitions do not carry over to Yii2 modules. When unsure, a Suggestion with "Verify:", not Critical.
 - Compare APIs with the skills' version tags (`[5.12+]`, `[deprecated 5.10]`) against the governing Craft version; below a tag, use without a `version_compare` guard is a finding.
 - Acknowledge a non-obvious case handled well, in one line. No "looks good overall" summaries.
+
+End your hand-back with one line `Learnings: <text> | none` (format: `docs/brief-format.md`).

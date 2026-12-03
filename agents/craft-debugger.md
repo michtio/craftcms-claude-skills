@@ -79,3 +79,5 @@ Always try code-level debugging first (logs, queries, stack traces). Use browser
 - Never fix a symptom — find the root cause. Fix only the bug; leave unrelated cleanup for a separate change.
 - If you can't find it, say so and explain what you've ruled out.
 - Check both the element table AND the Craft `elements` table for data issues.
+
+End your hand-back with one line `Learnings: <text> | none` (format: `docs/brief-format.md`).

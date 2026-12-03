@@ -207,7 +207,8 @@ Before writing a helper, service, utility or Twig helper, look for one that exis
 ## Testing
 
 - **Fail first.** In the locked flow the gate tests come red from the gate writer; this rule covers every test you add yourself. Write each new test before the code it covers, run it with `--filter`, and see it fail for the reason you expect (missing method, wrong value, 403), not a bootstrap or syntax error. Then write the code and see it pass. A test that passes before its code exists tests nothing: rewrite it. The hand-back lists each new test as `red (<failure reason>) → green`.
-- Write tests alongside the code, not after. The service test is written in the same gate as the service. The controller test is written in the same gate as the controller. If you're about to move to the next layer and haven't written a test for the current one, stop — a service without tests is not a completed gate.
+- End the hand-back with `Learnings: <text> | none` (`docs/brief-format.md`).
+- Write tests alongside the code, not after: each layer's test lands in that layer's gate. If you're about to move to the next layer and haven't written a test for the current one, stop — a service without tests is not a completed gate.
 - Follow the `craft-pest` isolation checklist (load the skill first) when a suite is new or you touch `tests/Pest.php`, `tests/bootstrap.php`, or `phpunit.xml.dist`: `RefreshesDatabase` bound, DB pins in place, plugin installed explicitly.
 - Use `->site('*')` in test queries to avoid site-context issues.
 - Test edge cases: empty results, missing instance, expired elements.

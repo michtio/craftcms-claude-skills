@@ -91,5 +91,6 @@ fi
         echo "R$n: $status"
     done
     echo "Builder: stub-ok"
+    echo "Learnings: none"
 } > "$handback"
 exit 0
