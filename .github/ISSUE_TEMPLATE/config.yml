@@ -8,4 +8,4 @@ contact_links:
     about: Ask questions, share prompts, or discuss Craft CMS development with Claude Code.
   - name: Craft CMS documentation
     url: https://craftcms.com/docs/5.x/
-    about: Official Craft CMS 5.x documentation — check here first if you're unsure whether a pattern is correct.
+    about: Official Craft CMS 5.x documentation. Check here first if you're unsure whether a pattern is correct.
