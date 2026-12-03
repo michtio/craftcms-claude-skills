@@ -330,4 +330,6 @@ Thanks to the people whose contributions and work have improved this pack:
 
 ## License
 
-MIT -- see [LICENSE](LICENSE).
+Apache 2.0, see [LICENSE](LICENSE) and [NOTICE](NOTICE).
+
+Privacy: see [PRIVACY.md](PRIVACY.md). The pack has no telemetry.

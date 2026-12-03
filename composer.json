@@ -2,7 +2,7 @@
     "name": "michtio/craftcms-claude-skills",
     "description": "Craft CMS 5 expertise as Claude Code skills + a thin PHP API. Consumed by Claude Code (skills plugin) and craftpulse/craft-cortex (MCP prompts/resources).",
     "type": "library",
-    "license": "MIT",
+    "license": "Apache-2.0",
     "keywords": [
         "craft-cms",
         "craftcms",
