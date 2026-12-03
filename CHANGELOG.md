@@ -5,6 +5,7 @@
 ### Highlights
 
 - New: Agent hand-backs now end with a learnings line.
+- New: Learnings can be reported to the pack, only after your yes.
 - New: A privacy page says what the pack sends and to whom.
 - New: The pack is now licensed under Apache 2.0.
 
@@ -12,6 +13,12 @@
 
 - All pack agents now end their hand-back with a `Learnings:` line that names rule gaps or evidenced Craft facts, or says `none`.
 - `scripts/handback_check.py` now rejects a hand-back that lacks exactly one final `Learnings:` line.
+
+### Setup
+
+- `craft-project-setup` now asks whether to report learnings to the pack (default yes) and writes `Pack learnings: report` or `off` to `CLAUDE.md`.
+- Learnings are queued in `.ai/pack-learnings.jsonl`, scrubbed of paths, domains, emails and secrets by `scripts/learnings.py`, and kept out of git.
+- At the end of a build or review, the session shows each report in full, checks open issues for duplicates and posts only on your yes; "never" turns it off.
 
 ### Installation and updates
 
