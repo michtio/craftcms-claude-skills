@@ -7,17 +7,32 @@ body:
     id: skill
     attributes:
       label: Skill
-      description: Which skill is affected?
+      description: Which skill or agent is affected?
       options:
-        - craftcms (plugin/module development)
-        - craft-site (front-end Twig templates)
-        - craft-content-modeling (sections, fields, Matrix)
-        - craft-twig-guidelines (Twig coding standards)
-        - craft-php-guidelines (PHP coding standards)
-        - craft-garnish (CP JavaScript)
-        - ddev (local dev environment)
-        - craft-project-setup (CLAUDE.md scaffolding)
-        - agent configuration
+        - craft-cloud
+        - craft-content-modeling
+        - craft-fortrabbit
+        - craft-garnish
+        - craft-gated-build
+        - craft-mcp
+        - craft-pest
+        - craft-php-guidelines
+        - craft-plugin-release
+        - craft-plugins
+        - craft-project-setup
+        - craft-site
+        - craft-twig-guidelines
+        - craftcms
+        - ddev
+        - servd
+        - craft-code-reviewer
+        - craft-code-reviewer-deep
+        - craft-debugger
+        - craft-feature-builder
+        - craft-gate-writer
+        - craft-planner
+        - craft-review-checker
+        - craft-site-builder
         - other
     validations:
       required: true

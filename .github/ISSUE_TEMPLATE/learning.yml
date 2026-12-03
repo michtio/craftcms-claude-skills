@@ -1,0 +1,92 @@
+name: Learning Report
+description: Report something a skill or agent got wrong (or right) in a real session, in the shape the pack's learning loop parses
+title: "[Learning] "
+labels: ["learning"]
+body:
+  - type: input
+    id: pack-version
+    attributes:
+      label: Pack version
+      description: The craftcms-claude-skills version in use (plugin.json or the update notice).
+      placeholder: "e.g., 1.35.1"
+    validations:
+      required: true
+
+  - type: input
+    id: craft-version
+    attributes:
+      label: Craft version
+      description: The Craft CMS version of the project the session ran against.
+      placeholder: "e.g., 5.12.5"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: skill-or-agent
+    attributes:
+      label: Skill or agent
+      description: The skill or agent involved. Pick other when none fits.
+      options:
+        - craft-cloud
+        - craft-content-modeling
+        - craft-fortrabbit
+        - craft-garnish
+        - craft-gated-build
+        - craft-mcp
+        - craft-pest
+        - craft-php-guidelines
+        - craft-plugin-release
+        - craft-plugins
+        - craft-project-setup
+        - craft-site
+        - craft-twig-guidelines
+        - craftcms
+        - ddev
+        - servd
+        - craft-code-reviewer
+        - craft-code-reviewer-deep
+        - craft-debugger
+        - craft-feature-builder
+        - craft-gate-writer
+        - craft-planner
+        - craft-review-checker
+        - craft-site-builder
+        - other
+    validations:
+      required: true
+
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What Claude did or said, in a few sentences. Quote the prompt or the output that matters.
+    validations:
+      required: true
+
+  - type: textarea
+    id: what-was-expected
+    attributes:
+      label: What was expected
+      description: What the skill or agent should have done instead.
+    validations:
+      required: true
+
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence
+      description: A documentation URL, a source path at a version, a probe you ran, or a failing test that shows the expected behavior is right.
+      placeholder: |
+        - https://craftcms.com/docs/5.x/...
+        - src/elements/Entry.php at 5.12.5
+    validations:
+      required: true
+
+  - type: textarea
+    id: scrub-note
+    attributes:
+      label: Scrub note
+      description: Confirm what you removed. No secrets, tokens, absolute paths, hostnames or client names anywhere in this report.
+      placeholder: "e.g., Removed the client name and local paths. No credentials were in the session."
+    validations:
+      required: true

@@ -16,16 +16,33 @@ body:
     id: skill
     attributes:
       label: Skill
-      description: Which skill does this file belong to?
+      description: Which skill or agent does this file belong to?
       options:
-        - craftcms (plugin/module development)
-        - craft-site (front-end Twig templates)
-        - craft-content-modeling (sections, fields, Matrix)
-        - craft-twig-guidelines (Twig coding standards)
-        - craft-php-guidelines (PHP coding standards)
-        - craft-garnish (CP JavaScript)
-        - ddev (local dev environment)
-        - craft-project-setup (CLAUDE.md scaffolding)
+        - craft-cloud
+        - craft-content-modeling
+        - craft-fortrabbit
+        - craft-garnish
+        - craft-gated-build
+        - craft-mcp
+        - craft-pest
+        - craft-php-guidelines
+        - craft-plugin-release
+        - craft-plugins
+        - craft-project-setup
+        - craft-site
+        - craft-twig-guidelines
+        - craftcms
+        - ddev
+        - servd
+        - craft-code-reviewer
+        - craft-code-reviewer-deep
+        - craft-debugger
+        - craft-feature-builder
+        - craft-gate-writer
+        - craft-planner
+        - craft-review-checker
+        - craft-site-builder
+        - other
     validations:
       required: true
 
@@ -57,7 +74,7 @@ body:
     id: suggested-change
     attributes:
       label: Suggested change
-      description: What should it say instead? Be specific — include corrected text, additional patterns, or the missing information.
+      description: What should it say instead? Be specific, include corrected text, additional patterns, or the missing information.
       render: markdown
     validations:
       required: true
@@ -70,7 +87,7 @@ body:
       placeholder: |
         - https://github.com/craftcms/cms/blob/5.x/src/...
         - https://craftcms.com/docs/5.x/...
-        - Tested in Craft 5.6.1 — the current pattern throws a deprecation warning
+        - Tested in Craft 5.6.1, the current pattern throws a deprecation warning
     validations:
       required: true
 
@@ -79,6 +96,6 @@ body:
     attributes:
       label: Your prompt
       description: If a prompt exposed this issue, share it so we can verify the fix works.
-      placeholder: "e.g., 'Create a migration that adds a new Matrix field' — Claude used the old blocktype API"
+      placeholder: "e.g., 'Create a migration that adds a new Matrix field', Claude used the old blocktype API"
     validations:
       required: false

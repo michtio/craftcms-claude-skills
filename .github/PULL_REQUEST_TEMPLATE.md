@@ -1,54 +1,34 @@
 ## Summary
 
-Brief description of what this PR changes and why.
+What this PR changes and why, in a few bullets.
+
+## Spec
+
+- Spec: `specs/YYYY-MM-DD-<slug>/` or `internal-docs/specs/...` (a one-line fix or chore may skip it, say so)
+- Slice: slice id from `plan.md`
+- R ids: the requirements this PR covers, for example R1, R4
 
 ## Type
 
 - [ ] New skill
-- [ ] New reference file (added to existing skill)
+- [ ] New or changed reference file
 - [ ] New plugin reference
-- [ ] Skill/reference content fix
+- [ ] Skill or reference content fix
 - [ ] Agent or project-setup change
-- [ ] Documentation / README
-- [ ] CI / repo maintenance
+- [ ] Scripts, checks and evals
+- [ ] Hosting (Cloud, Servd, fortrabbit)
+- [ ] Documentation or README
+- [ ] CI or repo maintenance
 
-## Files changed
+## Checklist
 
-<!--
-  Common patterns — delete the sections that don't apply:
--->
-
-**Skills (SKILL.md)**
-- `skills/{skill-name}/SKILL.md` —
-
-**Reference files**
-- `skills/{skill-name}/references/{file}.md` —
-
-**Project setup**
-- `skills/craft-project-setup/` —
-
-**Other**
--
-
-## Quality checklist
-
-### Content accuracy
-- [ ] Code examples use correct Craft CMS 5.x syntax
-- [ ] Code examples use correct Twig 3.x syntax (no `?.` nullsafe — requires Twig 3.23+, Craft 5 ships 3.21)
-- [ ] Patterns verified against Craft CMS source code or official docs
-- [ ] No deprecated APIs or removed features referenced as current
-
-### Skill structure
-- [ ] Follows the existing heading hierarchy and section format
-- [ ] Pitfalls are specific and actionable (not generic advice)
-- [ ] Uses placeholder names (`YourVendor`, `plugin-handle`, `my-module`) not real vendor names
-- [ ] Cross-references related skills/references with "Pair With" sections
-- [ ] `WebFetch` guidance included where documentation links are referenced
-
-### Testing
-- [ ] Tested with Claude Code on a real Craft CMS project
-- [ ] Verified that the target prompt produces correct output with these changes
+- [ ] Gate tests for the slice are committed first and pass
+- [ ] `sh scripts/check.sh` is green
+- [ ] Every claim is verified for the current Craft release against the source or the official docs
+- [ ] New skills and agents are added to the issue form dropdowns in `.github/ISSUE_TEMPLATE/`
+- [ ] Placeholder names (`YourVendor`, `plugin-handle`, `my-module`), no real vendor names
+- [ ] `CHANGELOG.md` entry follows the changelog rules, if users of the pack see the change
 
 ## Notes
 
-Any additional context for reviewers.
+Anything else reviewers should know.
