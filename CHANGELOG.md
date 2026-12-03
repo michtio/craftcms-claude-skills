@@ -23,6 +23,7 @@
 - `craftcms` now documents `craft\elements\GlobalSet::canSave()` requiring the global set's edit permission (Craft 5.12.5+).
 - `craft-site` now warns that public registration over an inactive account removes its old user groups (Craft 5.12.5+).
 - The Craft 5.12 upgrade checklist now targets 5.12.5 and covers the 5.12.5 changes, including `illuminate/collections` and `illuminate/support` 11 support.
+- Craft 6 projects are now told that the pack covers Craft 5 only, which guidance still applies and that Craft 6 support is planned.
 
 ### Installation and updates
 
