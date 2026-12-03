@@ -15,9 +15,9 @@ If no Craft version line appears above, establish the version before any version
 
 ## MCP Needs Craft 5.12 [5.12+]
 
-Everything in this skill is new in Craft 5.12 (2026-11-03). On 5.11 or older there is no MCP server, OAuth server or Tokens screen in core. Before 5.12: upgrade first (`ddev composer require craftcms/cms:^5.12.4 -W`, then `ddev craft up`, commit `composer.lock` and `config/project/`; checklist: the `craftcms` skill's `upgrade-5.12.md`). Target 5.12.4 or later, not 5.12.0: 5.12.1 renamed every tool to snake_case and 5.12.1 through 5.12.3 fixed several security issues (see `references/security.md`). [5.12+]
+Everything in this skill is new in Craft 5.12 (2026-11-03). On 5.11 or older there is no MCP server, OAuth server or Tokens screen in core. Before 5.12: upgrade first (`ddev composer require craftcms/cms:^5.12.5 -W`, then `ddev craft up`, commit `composer.lock` and `config/project/`; checklist: the `craftcms` skill's `upgrade-5.12.md`). Target 5.12.5 or later, not 5.12.0: 5.12.1 renamed every tool to snake_case, 5.12.1 through 5.12.5 fixed several security issues (5.12.5 a high-severity RCE and SQL injection; see `references/security.md`), and 5.12.5 stopped Matrix writes from deleting entries left out of `sortOrder`. [5.12+]
 
-Source of truth: Craft's CHANGELOG and the 5.12.4 source (`src/mcp/`, `src/services/Mcp.php`, `src/services/OAuth.php`, `src/controllers/McpController.php`, `src/controllers/OauthController.php`). Craft's own docs pages still show the pre-5.12.1 dot-separated tool names; the source wins. [5.12+]
+Source of truth: Craft's CHANGELOG and the 5.12.5 source (`src/mcp/`, `src/services/Mcp.php`, `src/services/OAuth.php`, `src/controllers/McpController.php`, `src/controllers/OauthController.php`). Craft's own docs pages still show the pre-5.12.1 dot-separated tool names; the source wins. [5.12+]
 
 ## Companion Skills: Load When Needed
 
@@ -32,7 +32,7 @@ Source of truth: Craft's CHANGELOG and the 5.12.4 source (`src/mcp/`, `src/servi
 - MCP: https://craftcms.com/docs/5.x/system/mcp.html
 - Extending MCP: https://craftcms.com/docs/5.x/extend/mcp.html
 - OAuth and personal access tokens: https://craftcms.com/docs/5.x/system/oauth.html
-- Source: https://github.com/craftcms/cms/tree/5.12.4/src/mcp
+- Source: https://github.com/craftcms/cms/tree/5.12.5/src/mcp
 
 ## The Three Servers at a Glance [5.12+]
 
@@ -65,7 +65,7 @@ claude mcp add --transport http craft https://my-site.ddev.site/admin/mcp/auth
 - **Rotating `securityKey`.** It derives the OAuth encryption key: refresh tokens and pending auth codes die, every client must authorize again. Regenerating the RSA keys kills access tokens only.
 - **Expecting schema tools on production.** Tools marked `RequiresAdminChanges` (configuration writes, plugin install, project config apply/write, field layout updates, group permissions) disappear when `allowAdminChanges` is off. Make schema changes in dev and deploy project config.
 - **Treating stdio as scoped.** `mcp/serve` skips the enable switches and OAuth access levels and gets everything the named user can do. Run it as a least-privileged user. [5.12+]
-- **Stopping at the first page of `tools/list`.** Over stdio as an admin, 5.12.4 returns 69 tools in two pages (50 + cursor); `elements_*` are on page 2. [5.12+]
+- **Stopping at the first page of `tools/list`.** Over stdio as an admin, 5.12.5 returns 70 tools in two pages (50 + cursor), and `elements_*` can land on page 2. [5.12+]
 - **A plugin tool without `readOnlyHint: true`.** It then requires `mcp:write` and is hidden from Read-only clients. A duplicate tool name throws a `LogicException` that breaks discovery for every user. See `references/plugin-extension.md`.
 - **Leaving `redirectDomains` at `['*']` on production.** Restrict it to the clients you expect, keeping `http://localhost` for local desktop clients. See `references/security.md`.
 
@@ -90,6 +90,6 @@ claude mcp add --transport http craft https://my-site.ddev.site/admin/mcp/auth
 | `references/oauth-server.md` | Signing keys and the generate command, env vars, `config/oauth.php` keys, endpoints and metadata, dynamic client registration, lifetimes, rotation, revocation, rate limits | ~130 |
 | `references/personal-access-tokens.md` | Tokens screen and its gating, elevated session, expirations, scopes, using a PAT with GraphQL, programmatic creation | ~75 |
 | `references/client-setup.md` | Claude Code over HTTP on DDEV, TLS trust, stdio via `ddev craft mcp/serve`, production checklist, Craft Cloud / Servd / fortrabbit keys, troubleshooting [5.12+] | ~100 |
-| `references/tool-catalogue.md` | Every tool, resource and prompt in 5.12.4 with its scope and gating, upload tools, permission tools, `expectedRevision` [5.12+] | ~170 |
+| `references/tool-catalogue.md` | Every tool, resource and prompt in 5.12.5 with its scope and gating, upload tools, permission tools, `expectedRevision`, Matrix writes [5.12+] | ~170 |
 | `references/plugin-extension.md` | Registering capabilities, attribute signatures, naming, scopes, hiding per user, `InputSchemaFieldInterface`, `McpOutputFieldInterface`, OAuth resources, PAT scope groups, other hooks [5.12+] | ~270 |
 | `references/security.md` | What each server exposes, production hardening, rate limits, `redirectDomains`, revocation, the 5.12.x advisories [5.12+] | ~75 |

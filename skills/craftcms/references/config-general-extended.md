@@ -341,7 +341,7 @@ Note: The front-end application must include the iFrame Resizer content window s
 ])
 ```
 
-`disallowRobots` sends the `X-Robots-Tag: none` HTTP header, which tells search engine crawlers not to index the site. It is auto-enabled when `devMode` is `true`. Set explicitly on staging environments even when `devMode` is `false`.
+`disallowRobots` sends the `X-Robots-Tag: none` HTTP header, which tells search engine crawlers not to index the site. It is auto-enabled when `devMode` is `true`. Set explicitly on staging environments even when `devMode` is `false`. Craft also sends the header, whatever the setting, on CP requests, requests with a `token`, preview requests, most action requests and [5.12.5+] requests with a site token ([`src/web/Application.php`](https://github.com/craftcms/cms/blob/5.12.5/src/web/Application.php)), so links to a disabled site shared through its site token aren't indexed. Before 5.12.5: site-token requests could be indexed.
 
 Typical development config:
 

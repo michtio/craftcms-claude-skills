@@ -1,6 +1,6 @@
 # Client Setup Recipes [5.12+]
 
-Connecting an MCP client to Craft: Claude Code over HTTP against a local DDEV site, the stdio alternative, production, and the hosting-specific key handling for Craft Cloud, Servd and fortrabbit. Every step needs Craft 5.12 or later; target 5.12.4. [5.12+]
+Connecting an MCP client to Craft: Claude Code over HTTP against a local DDEV site, the stdio alternative, production, and the hosting-specific key handling for Craft Cloud, Servd and fortrabbit. Every step needs Craft 5.12 or later; target 5.12.5. [5.12+]
 
 Sources: [`src/controllers/McpController.php`](https://github.com/craftcms/cms/blob/5.12.4/src/controllers/McpController.php), [`src/mcp/HttpTransportMiddleware.php`](https://github.com/craftcms/cms/blob/5.12.4/src/mcp/HttpTransportMiddleware.php), [`src/console/controllers/McpController.php`](https://github.com/craftcms/cms/blob/5.12.4/src/console/controllers/McpController.php), [`src/templates/mcp/_endpoint.twig`](https://github.com/craftcms/cms/blob/5.12.4/src/templates/mcp/_endpoint.twig). Claude Code: https://code.claude.com/docs/en/mcp and https://code.claude.com/docs/en/network-config
 

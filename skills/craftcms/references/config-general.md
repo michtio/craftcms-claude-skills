@@ -99,7 +99,7 @@ return GeneralConfig::create()
 | `pageTrigger` | `string` | `'p'` | URL param or segment for pagination (`?p=2` or `/p2`). |
 | `pathParam` | `?string` | `'p'` | Query param Craft checks for the request path. `null` for PATH_INFO-only routing. |
 | `usePathInfo` | `bool` | `false` | Use PATH_INFO instead of query params in generated URLs. |
-| `siteToken` | `string` | `'siteToken'` | Query param for requesting a specific site. |
+| `siteToken` | `string` | `'siteToken'` | Query param for requesting a specific site (also the `X-Craft-Site-Token` header). Such requests skip `{% cache %}` and send `X-Robots-Tag: none` [5.12.5+]. |
 | `tokenParam` | `string` | `'token'` | Query param for Craft tokens (preview, verification). |
 | `indexTemplateFilenames` | `string[]` | `['index']` | Filenames Craft looks for as directory index templates. |
 | `postLoginRedirect` | `mixed` | `''` | Redirect after front-end login. |
@@ -154,7 +154,7 @@ If you change `cpTrigger` mid-project, update bookmarks, external integrations, 
 | `asyncCsrfInputs` | `bool` | `false` | Load CSRF tokens via AJAX. Required for full-page static caching. [5.1+] |
 | `blowfishHashCost` | `int` | `13` | Password hash cost. Higher = slower/more secure. Time doubles per increment. |
 | `sameSiteCookieValue` | `?string` | `null` | SameSite flag on cookies (`'Lax'`, `'Strict'`, `'None'`). |
-| `secureHeaders` | `?array` | `null` | Headers subject to trusted host validation. |
+| `secureHeaders` | `?array` | `null` | Headers subject to trusted host validation. Craft ignores `X-Rewrite-Url` when resolving the request URI, so it needn't be listed [changed 5.12.5]. |
 | `secureProtocolHeaders` | `?array` | `null` | Headers checked for HTTPS detection behind proxies. |
 | `permissionsPolicyHeader` | `?string` | `null` | Sets Permissions-Policy header. [deprecated 5.3] -- use `craft\filters\Headers` [5.3+]. |
 | `trustedHosts` | `array` | `['any']` | Hosts trusted for proxy headers. Default trusts all -- restrict in production. |

@@ -21,6 +21,7 @@ Everything here is **password-based** auth against Craft's core controllers. For
 - Forgetting to enable public registration in Settings > Users > Settings -- registration form silently fails.
 - Using `username` field when `useEmailAsUsername` is `true` -- the field does not exist, validation fails.
 - Not handling the `user` variable for registration validation errors -- Craft passes it back on failed saves.
+- Pre-creating inactive users in groups (an import, an invite list) and expecting public registration to keep those groups -- when registration takes over an existing inactive account with the same email, Craft (Pro) removes its groups and direct permissions and assigns only the default group(s) [changed 5.12.5]. Before 5.12.5 the default group(s) replaced the old groups whenever any were configured, and the old groups stayed only when none was. Activation runs before the default-group assignment, which replaces all groups, so a group granted in `EVENT_AFTER_ACTIVATE_USER` is lost; add it to the default set from `craft\services\Users::EVENT_DEFINE_DEFAULT_USER_GROUPS`, or assign it from `EVENT_AFTER_ASSIGN_USER_TO_DEFAULT_GROUP` (pass the default groups along, since `assignUserToGroups()` replaces the list) ([`src/controllers/UsersController.php`](https://github.com/craftcms/cms/blob/5.12.5/src/controllers/UsersController.php), [`src/services/Users.php`](https://github.com/craftcms/cms/blob/5.12.5/src/services/Users.php)).
 
 ## Contents
 

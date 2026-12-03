@@ -292,11 +292,12 @@ Use it to answer "what can this project use?" against the version reported under
 | `5.12+` | InputSchemaFieldInterface |  | `craftcms/references/field-types-custom.md` |
 | `5.12+` | Keys as environment variables |  | `craft-mcp/references/oauth-server.md` |
 | `5.12+` | MCP Integration |  | `craftcms/references/field-types-custom.md` |
-| `5.12+` | MCP Needs Craft 5.12 | upgrade first (`ddev composer require craftcms/cms:^5.12.4 -W`, then `ddev craft up`, commit `composer.lock` and `config/project/`; checklist: the `craftcms` skill's `upgrade-5.12.md`). Target 5.12.4 or later, not 5.12.0: 5.12.1 renamed every tool to snake_case and 5.12.1 through 5.12.3 fixed several security issues (see `references/security.md`). [5.12+] | `craft-mcp/SKILL.md` |
+| `5.12+` | MCP Needs Craft 5.12 | upgrade first (`ddev composer require craftcms/cms:^5.12.5 -W`, then `ddev craft up`, commit `composer.lock` and `config/project/`; checklist: the `craftcms` skill's `upgrade-5.12.md`). Target 5.12.5 or later, not 5.12.0: 5.12.1 renamed every tool to snake_case, 5.12.1 through 5.12.5 fixed several security issues (5.12.5 a high-severity RCE and SQL injection; see `references/security.md`), and 5.12.5 stopped Matrix writes from deleting entries left out of `sortOrder`. [5.12+] | `craft-mcp/SKILL.md` |
 | `5.12+` | MCP Servers and Access |  | `craft-mcp/references/servers-and-access.md` |
-| `5.12+` | MCP Tool Catalogue (Craft 5.12.4) |  | `craft-mcp/references/tool-catalogue.md` |
+| `5.12+` | MCP Tool Catalogue (Craft 5.12.5) | 71 and 69, without `nested_entries_move`. | `craft-mcp/references/tool-catalogue.md` |
 | `5.12+` | MCP and OAuth |  | `craftcms/references/console-commands.md` |
 | `5.12+` | MCP and OAuth Security |  | `craft-mcp/references/security.md` |
+| `5.12+` | Matrix Writes |  | `craft-mcp/references/tool-catalogue.md` |
 | `5.12+` | Modeling Decisions |  | `craft-content-modeling/references/infrastructure.md` |
 | `5.12+` | OAuth Authorization Server |  | `craft-mcp/references/oauth-server.md` |
 | `5.12+` | OAuth signing keys |  | `servd/references/limitations.md` |
@@ -321,7 +322,7 @@ Use it to answer "what can this project use?" against the version reported under
 | `5.12+` | Token Types | only schema tokens, the public schema, preview tokens and the admin header exist. | `craft-site/references/headless.md` |
 | `5.12+` | Tokens: Lifetimes, Rotation, Revocation |  | `craft-mcp/references/oauth-server.md` |
 | `5.12+` | Twig 3.29 to 3.31 |  | `craft-twig-guidelines/references/craft-5-12-changes.md` |
-| `5.12+` | Upgrade Checklist: Craft 5.11 → 5.12.4 |  | `craftcms/references/upgrade-5.12.md` |
+| `5.12+` | Upgrade Checklist: Craft 5.11 → 5.12.5 |  | `craftcms/references/upgrade-5.12.md` |
 | `5.12+` | Volume Settings for Content Modeling |  | `craft-content-modeling/references/infrastructure.md` |
 | `5.12+` | `#[RequiresHttp]` |  | `craft-mcp/references/servers-and-access.md` |
 | `5.12+` | `('en')` | locale-neutral output everywhere. Pass `('en')` [5.12+] for codes and identifiers; see `craft-twig-guidelines` (Case Filters Follow the Site Language). | `craft-site/references/multi-site-patterns.md` |
@@ -389,6 +390,7 @@ Use it to answer "what can this project use?" against the version reported under
 | `5.12+` | `craft\models\Volume` | there was no such setting and every asset existed in every site. Why it matters: the `craft-content-modeling` skill's `infrastructure.md` → "Asset Propagation (Volumes)". | `craftcms/references/migrations.md` |
 | `5.12+` | `craft\test\ElementFixtureTrait` | fixtures always created revisions. [changed 5.12.2] Tests extending `craft\test\console\ConsoleTest` run with a console application; before 5.12.2 they ran with a web application. | `craftcms/references/testing.md` |
 | `5.12+` | `craft\web\assets\highlight\HighlightAsset` |  | `craft-garnish/references/integration.md` |
+| `5.12+` | `craft_mcp` |  | `craft-project-setup/references/generation.md` |
 | `5.12+` | `currentUser` |  | `craft-site/SKILL.md` |
 | `5.12+` | `custom:name` |  | `craft-plugins/references/navigation.md` |
 | `5.12+` | `custom:name` |  | `craft-site/SKILL.md` |
@@ -435,7 +437,6 @@ Use it to answer "what can this project use?" against the version reported under
 | `5.12+` | `redirectDomains` |  | `craft-mcp/SKILL.md` |
 | `5.12+` | `references/field-types.md` |  | `craft-content-modeling/references/field-pool-and-handles.md` |
 | `5.12+` | `references/infrastructure.md` |  | `craft-content-modeling/SKILL.md` |
-| `5.12+` | `references/security.md` | upgrade first (`ddev composer require craftcms/cms:^5.12.4 -W`, then `ddev craft up`, commit `composer.lock` and `config/project/`; checklist: the `craftcms` skill's `upgrade-5.12.md`). Target 5.12.4 or later, not 5.12.0: 5.12.1 renamed every tool to snake_case and 5.12.1 through 5.12.3 fixed several security issues (see `references/security.md`). [5.12+] | `craft-mcp/SKILL.md` |
 | `5.12+` | `references/upgrade-5.12.md` |  | `craftcms/SKILL.md` |
 | `5.12+` | `render()` |  | `craft-site/SKILL.md` |
 | `5.12+` | `render()` | use `{{ entry.render({...}) }}` or `{{ entry.myMatrix.eagerly().render() }}`. | `craft-site/references/element-partials.md` |
@@ -448,6 +449,7 @@ Use it to answer "what can this project use?" against the version reported under
 | `5.12+` | `set` |  | `craft-content-modeling/references/field-types.md` |
 | `5.12+` | `sites { handle language baseUrl primary }` | hardcode the sites in the front end. See `headless.md`. | `craft-site/references/multi-site-patterns.md` |
 | `5.12+` | `sitesFieldHtml()` | always the Status panel. | `craftcms/references/cp-ui-patterns.md` |
+| `5.12+` | `sortOrder` | upgrade first (`ddev composer require craftcms/cms:^5.12.5 -W`, then `ddev craft up`, commit `composer.lock` and `config/project/`; checklist: the `craftcms` skill's `upgrade-5.12.md`). Target 5.12.5 or later, not 5.12.0: 5.12.1 renamed every tool to snake_case, 5.12.1 through 5.12.5 fixed several security issues (5.12.5 a high-severity RCE and SQL injection; see `references/security.md`), and 5.12.5 stopped Matrix writes from deleting entries left out of `sortOrder`. [5.12+] | `craft-mcp/SKILL.md` |
 | `5.12+` | `src/controllers/OauthController.php` |  | `craft-mcp/SKILL.md` |
 | `5.12+` | `storage/` |  | `craft-cloud/SKILL.md` |
 | `5.12+` | `storage/` |  | `craft-cloud/references/cloud-vs-self-hosted.md` |
@@ -548,11 +550,11 @@ Use it to answer "what can this project use?" against the version reported under
 | `5.12.1+` | `Craft::$app->getProjectConfig()->acquireLock()` | the lock was private (`_acquireLock()`, taken inside `set()`), so a value read before `set()` could already be stale. | `craftcms/references/architecture.md` |
 | `5.12.1+` | `ProjectConfig::acquireLock()` |  | `craftcms/references/upgrade-5.12.md` |
 | `5.12.1+` | `StaleResourceException` | the lock was only taken inside `set()`. | `craftcms/references/controllers.md` |
-| `5.12.1+` | `addresses` |  | `craft-mcp/references/tool-catalogue.md` |
+| `5.12.1+` | `addresses` | by ID. | `craft-mcp/references/tool-catalogue.md` |
 | `5.12.1+` | `assets_replace` |  | `craft-mcp/references/client-setup.md` |
 | `5.12.1+` | `assets_upload_url` |  | `craft-mcp/references/client-setup.md` |
 | `5.12.1+` | `assets_upload_url` |  | `craft-mcp/references/tool-catalogue.md` |
-| `5.12.1+` | `blocks.innerBlocks` |  | `craft-mcp/references/tool-catalogue.md` |
+| `5.12.1+` | `blocks.innerBlocks` | by ID. | `craft-mcp/references/tool-catalogue.md` |
 | `5.12.1+` | `cpTrigger` |  | `craft-mcp/references/servers-and-access.md` |
 | `5.12.1+` | `craft install` |  | `craft-mcp/references/security.md` |
 | `5.12.1+` | `craft\mcp\McpOutputContext` |  | `craft-mcp/references/plugin-extension.md` |
@@ -564,7 +566,7 @@ Use it to answer "what can this project use?" against the version reported under
 | `5.12.1+` | `mcp/sdk` |  | `craft-mcp/references/tool-catalogue.md` |
 | `5.12.1+` | `mcp/serve` | restart it after editing project config elsewhere. Restart it after permission or instruction changes either way. | `craft-mcp/references/servers-and-access.md` |
 | `5.12.1+` | `null` |  | `craft-mcp/references/personal-access-tokens.md` |
-| `5.12.1+` | `null` |  | `craft-mcp/references/tool-catalogue.md` |
+| `5.12.1+` | `null` | by ID. | `craft-mcp/references/tool-catalogue.md` |
 | `5.12.1+` | `outputSchema` |  | `craft-mcp/references/plugin-extension.md` |
 | `5.12.1+` | `revision` |  | `craft-mcp/references/tool-catalogue.md` |
 | `5.12.1+` | `serializeValue($value, $element)` |  | `craft-mcp/references/plugin-extension.md` |
@@ -573,7 +575,6 @@ Use it to answer "what can this project use?" against the version reported under
 | `5.12.1+` | `user_permissions_user_update` |  | `craft-mcp/references/tool-catalogue.md` |
 | `changed 5.12.1` | Behaviour Notes |  | `craft-mcp/references/tool-catalogue.md` |
 | `changed 5.12.1` | Field layout conditions |  | `craftcms/references/graphql.md` |
-| `changed 5.12.1` | Security Fixes in 5.12.x |  | `craft-mcp/references/security.md` |
 | `changed 5.12.1` | Silent behaviour changes: plugin and module code |  | `craftcms/references/upgrade-5.12.md` |
 | `changed 5.12.1` | Troubleshooting |  | `craft-mcp/references/client-setup.md` |
 | `changed 5.12.1` | `#[PublicMcp]` |  | `craft-mcp/references/servers-and-access.md` |
@@ -600,6 +601,7 @@ Use it to answer "what can this project use?" against the version reported under
 | `changed 5.12.1` | `my_plugin_orders_list` |  | `craft-mcp/SKILL.md` |
 | `changed 5.12.1` | `my_plugin_orders_refund` | core used dot-separated names; don't copy that, and don't copy the dotted examples on the extend docs page. | `craft-mcp/references/plugin-extension.md` |
 | `changed 5.12.1` | `null` |  | `craftcms/references/upgrade-5.12.md` |
+| `changed 5.12.1` | `orderBy` |  | `craft-mcp/references/security.md` |
 | `changed 5.12.1` | `php craft install --interactive=0 …` |  | `craftcms/references/upgrade-5.12.md` |
 | `changed 5.12.1` | `resource_metadata="…/.well-known/oauth-protected-resource/…"` | discovery advertised CP URLs. | `craft-site/references/headless.md` |
 | `changed 5.12.1` | `true` | hard delete, and on single-site installs the method removed site rows without deleting the element. [changed 5.12.1] The CP action and the "Delete for site" element action refuse an element's only site altogether ("Elements can't be deleted for the only site they exist in."), so the soft delete is reached from code (`deleteElementForSite()`, `utils/prune-orphaned-entries`). | `craftcms/references/elements.md` |
@@ -615,7 +617,6 @@ Use it to answer "what can this project use?" against the version reported under
 | `changed 5.12.2` | `composer.phar` |  | `craftcms/references/upgrade-5.12.md` |
 | `changed 5.12.2` | `owner()` | one owner per query, or `ownerId([...])` without the owner objects being set. | `craftcms/references/elements.md` |
 | `changed 5.12.2` | `public bool $createRevisions = true;` | fixtures always created revisions. [changed 5.12.2] Tests extending `craft\test\console\ConsoleTest` run with a console application; before 5.12.2 they ran with a web application. | `craftcms/references/testing.md` |
-| `5.12.3+` | Before you upgrade |  | `craftcms/references/upgrade-5.12.md` |
 | `5.12.3+` | Security Fixes in 5.12.x |  | `craft-mcp/references/security.md` |
 | `5.12.3+` | Signed-In Members over OAuth | OAuth GraphQL requests failed while offline. | `craft-site/references/headless.md` |
 | `5.12.3+` | Twig 3.29 to 3.31 |  | `craft-twig-guidelines/references/craft-5-12-changes.md` |
@@ -624,3 +625,34 @@ Use it to answer "what can this project use?" against the version reported under
 | `5.12.3+` | `accessSiteWhenSystemIsOff` | OAuth GraphQL requests failed while the system was offline. Schema-token and public-schema requests are anonymous, so they get a 503 (with `Retry-After` when a retry duration is set) whenever the system is offline, in every version. | `craftcms/references/graphql.md` |
 | `changed 5.12.3` | Offline system | OAuth GraphQL requests failed while the system was offline. Schema-token and public-schema requests are anonymous, so they get a 503 (with `Retry-After` when a retry duration is set) whenever the system is offline, in every version. | `craftcms/references/graphql.md` |
 | `5.12.4+` | `{%-` |  | `craft-twig-guidelines/references/craft-5-12-changes.md` |
+| `5.12.5+` | Before you upgrade |  | `craftcms/references/upgrade-5.12.md` |
+| `5.12.5+` | Matrix Writes | read the element again to get them. | `craft-mcp/references/tool-catalogue.md` |
+| `5.12.5+` | Security Fixes in 5.12.x |  | `craft-mcp/references/security.md` |
+| `5.12.5+` | `X-Robots-Tag: none` |  | `craftcms/references/config-general.md` |
+| `5.12.5+` | `_isTemplateCachingEnabled()` |  | `craft-site/references/template-caching.md` |
+| `5.12.5+` | `asUnpublishedDraft` |  | `craft-mcp/references/tool-catalogue.md` |
+| `5.12.5+` | `elements_update` |  | `craft-mcp/references/tool-catalogue.md` |
+| `5.12.5+` | `enableTemplateCaching` |  | `craft-site/references/template-caching.md` |
+| `5.12.5+` | `entryType` | by ID. | `craft-mcp/references/tool-catalogue.md` |
+| `5.12.5+` | `nested_entries_move` |  | `craft-mcp/references/tool-catalogue.md` |
+| `5.12.5+` | `sections.columns.blocks` | by ID. | `craft-mcp/references/tool-catalogue.md` |
+| `5.12.5+` | `src/mcp/capabilities/` | 71 and 69, without `nested_entries_move`. | `craft-mcp/references/tool-catalogue.md` |
+| `5.12.5+` | `token` | site-token requests could be indexed. | `craftcms/references/config-general-extended.md` |
+| `5.12.5+` | `users_field_layout_update` |  | `craft-mcp/references/tool-catalogue.md` |
+| `changed 5.12.5` | Renaming, Moving and Replacing Assets |  | `craftcms/references/elements.md` |
+| `changed 5.12.5` | `GlobalSet::canSave()` |  | `craftcms/references/upgrade-5.12.md` |
+| `changed 5.12.5` | `TemplateCaches::_isTemplateCachingEnabled()` | a site-token request could store output in `{% cache %}` and serve it to everyone, so on older versions clear template caches after previewing a disabled site, or add `unless craft.app.request.getSiteToken()` to the tag. | `craft-site/references/template-caching.md` |
+| `changed 5.12.5` | `allowedFileExtensions` |  | `craftcms/references/elements.md` |
+| `changed 5.12.5` | `craft-site` |  | `craftcms/references/upgrade-5.12.md` |
+| `changed 5.12.5` | `craft\services\Users::EVENT_AFTER_ACTIVATE_USER` |  | `craft-site/references/auth-flows.md` |
+| `changed 5.12.5` | `delete` | existing entries left out of `sortOrder` were deleted without an error, so always send the full list there. The GraphQL API keeps the old semantics. | `craft-mcp/references/tool-catalogue.md` |
+| `changed 5.12.5` | `delete` |  | `craftcms/references/upgrade-5.12.md` |
+| `changed 5.12.5` | `editGlobalSet:{globalSetUid}` | always `true`, so code that saved a global set after `Elements::canSave()` let any user through; check the permission yourself on older versions \| | `craftcms/references/element-authorization.md` |
+| `changed 5.12.5` | `elements/save` | a posted `filename` was applied without the validation and file move that `newFilename` does. In PHP, set `$asset->newFilename`. | `craftcms/references/elements.md` |
+| `changed 5.12.5` | `elements_list` | by ID. | `craft-mcp/references/tool-catalogue.md` |
+| `changed 5.12.5` | `filename` |  | `craftcms/references/upgrade-5.12.md` |
+| `changed 5.12.5` | `illuminate/collections` |  | `craft-site/references/twig-collections.md` |
+| `changed 5.12.5` | `illuminate/collections` |  | `craftcms/references/upgrade-5.12.md` |
+| `changed 5.12.5` | `saveAssets:{volumeUid}` | only the asset's current volume was checked \| | `craftcms/references/element-authorization.md` |
+| `changed 5.12.5` | `savePeerAssets` |  | `craftcms/references/elements.md` |
+| `changed 5.12.5` | `{% cache %}` |  | `craftcms/references/upgrade-5.12.md` |

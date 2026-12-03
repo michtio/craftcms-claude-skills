@@ -1,6 +1,6 @@
-# MCP Tool Catalogue (Craft 5.12.4) [5.12+]
+# MCP Tool Catalogue (Craft 5.12.5) [5.12+]
 
-Every capability core Craft registers, derived from the `#[McpTool]`, `#[McpResource]`, `#[McpResourceTemplate]` and `#[McpPrompt]` attributes in [`src/mcp/capabilities/`](https://github.com/craftcms/cms/tree/5.12.4/src/mcp/capabilities). 71 tools in total: 69 on the authenticated and stdio servers, plus the 2 public-only tools.
+Every capability core Craft registers, derived from the `#[McpTool]`, `#[McpResource]`, `#[McpResourceTemplate]` and `#[McpPrompt]` attributes in [`src/mcp/capabilities/`](https://github.com/craftcms/cms/tree/5.12.5/src/mcp/capabilities). 72 tools in total [5.12.5+]: 70 on the authenticated and stdio servers, plus the 2 public-only tools. Before 5.12.5: 71 and 69, without `nested_entries_move`.
 
 Tool names are snake_case [changed 5.12.1]. Before 5.12.1 they were dot-separated (elements, then a dot, then list) and some clients rejected or renamed them; update notes, prompts and allowlists that use the old names. Resource and prompt names keep their hyphens (`craft-sites`, `audit-content-model`).
 
@@ -10,6 +10,7 @@ Ask the server rather than this list when it matters: `info_get` returns the liv
 
 - [Legend](#legend)
 - [Content tools](#content-tools)
+- [Matrix writes](#matrix-writes)
 - [Assets and uploads](#assets-and-uploads)
 - [Schema and configuration](#schema-and-configuration)
 - [System tools](#system-tools)
@@ -35,8 +36,8 @@ Ask the server rather than this list when it matters: `info_get` returns the liv
 | `elements_get` | read | | One element by ID or UID (a saved draft's own ID loads the draft) |
 | `elements_field_schema` | read | | Writable custom-field JSON Schema for an element or a new one |
 | `elements_validate` | read | | Validate under live rules without saving |
-| `elements_create` | write | | Create an element; `asUnpublishedDraft` for entries |
-| `elements_update` | write | | Update an element or a saved draft |
+| `elements_create` | write | | Create an element; `asUnpublishedDraft` for entries; returns the saved Matrix fields' nested entries [5.12.5+] |
+| `elements_update` | write | | Update an element or a saved draft; returns the saved Matrix fields' nested entries [5.12.5+] |
 | `elements_delete` | write | | Soft delete unless `hardDelete` |
 | `elements_restore` | write | | Restore a soft-deleted element |
 | `elements_duplicate` | write | | Duplicate as independent content |
@@ -49,8 +50,20 @@ Ask the server rather than this list when it matters: `info_get` returns the liv
 | `revisions_get` | read | | One revision |
 | `revisions_apply` | write | | Revert to a revision |
 | `structures_move_element` | write | | Move an element within a structure |
+| `nested_entries_move` | write | | Move a nested entry within its Matrix field or into another owner's Matrix field [5.12.5+] |
 | `preferences_get` | read | `accessCp` | The user's CP language and formatting locale |
 | `preferences_update` | write | `accessCp` | Change them |
+
+## Matrix Writes [5.12+]
+
+Source: [`src/mcp/schema/CustomFieldSchema.php`](https://github.com/craftcms/cms/blob/5.12.5/src/mcp/schema/CustomFieldSchema.php), [`src/mcp/capabilities/Entries.php`](https://github.com/craftcms/cms/blob/5.12.5/src/mcp/capabilities/Entries.php).
+
+A Matrix value in `elements_create` / `elements_update` has `entries` (keyed by existing ID, by `uid:<uid>`, or by any other key for a new entry; read `elements_field_schema` for the exact shape), `sortOrder` and `delete`. The same rules apply inside nested Matrix fields.
+
+- [changed 5.12.5] Entries are deleted only when the field's `delete` lists them. A `sortOrder` must list every existing entry not in `delete` plus every new key; the call fails naming what's missing, and an ID can't be in both. Omit `sortOrder` to keep existing entries and add new ones after them in `entries` order. Before 5.12.5: existing entries left out of `sortOrder` were deleted without an error, so always send the full list there. The GraphQL API keeps the old semantics.
+- [5.12.5+] The create and update results include the saved Matrix fields' nested entries as summaries, with the IDs of new entries and of a draft's copies. Before 5.12.5: read the element again to get them.
+- A draft shares nested entries with its canonical entry until the draft changes them: updating or deleting one by its own ID changes the live entry. To change only the draft, update the draft's Matrix field.
+- [5.12.5+] `nested_entries_move` takes `id`, `ownerId`, optional `toOwnerId`, `toField`, `siteId` and `position` (`{"index": 0}`, `{"before": <id>}` or `{"after": <id>}`; default the end). Within one field it only reorders. Into another owner or field it copies the entry with its nested entries and deletes the original, so the entry gets a new ID; the target field must accept its entry type, and the user needs save permission on both owners. It returns `id` and the target field's entries in order. In a draft, pass the draft's ID or the IDs of the draft's own copies. Before 5.12.5: reorder through `sortOrder`, and recreate the entry to move it to another owner.
 
 ## Assets and Uploads
 
@@ -163,6 +176,10 @@ Resources and prompts need `mcp:read` on HTTP; `Admin`-gated ones need `mcp:admi
 ## Behaviour Notes
 
 - **`fields` argument** on list/get tools: `null` returns all non-nested custom fields [5.12.1+]; dot paths such as `blocks.innerBlocks` include nested elements' fields as summaries [5.12.1+]; `addresses` returns users' addresses [5.12.1+].
+- Nested summaries are `{type, id, status}` plus `title` and `entryType` (the entry type handle) [5.12.5+]. A summary partway along a dot path (the columns in `sections.columns.blocks`) also carries its non-nested fields and the next level, so one call reads the tree [5.12.5+].
+- [changed 5.12.5] `elements_list` filtered by `ownerId`, `owner`, `primaryOwnerId` or `primaryOwner` without an `orderBy` returns nested entries in field order, as the CP shows them. Before 5.12.5: by ID.
+- [changed 5.12.5] `elements_list`, `search_query`, `drafts_list` and `revisions_list` drop query-builder criteria (`select`, `where`, `groupBy` and the like). `orderBy` must be column names, each with an optional `asc` or `desc` (`"postDate desc, id"`), or the call fails; `with` takes only a list of handles.
+- [5.12.5+] Field layouts written through MCP (`users_field_layout_update`, `addresses_field_layout_update`, and entry type and volume layouts through `configuration_create` / `configuration_update`) keep the element type's mandatory fields. Before 5.12.5 a layout could be saved without them; read the layout back after writing it.
 - Only fields the element's field layout conditions show are returned or writable.
 - `postDate` and `expiryDate` can be set [5.12.1+]; CKEditor values aren't empty arrays any more [5.12.1+].
 - Tools that declare an `outputSchema` fail if their structured result doesn't match it (`mcp/sdk` 0.9) [5.12.1+].
