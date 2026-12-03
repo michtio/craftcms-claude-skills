@@ -9,6 +9,10 @@
 - New: A privacy page says what the pack sends and to whom.
 - New: The pack is now licensed under Apache 2.0.
 
+### Skills
+
+- Fixed a bug where `ddev` said DDEV regenerates `.ddev/.env.web` on every restart and recommended `web_environment`: only its 10 managed keys are reset, and `.env.web` beats `web_environment`.
+
 ### Agents
 
 - All pack agents now end their hand-back with a `Learnings:` line that names rule gaps or evidenced Craft facts, or says `none`.
