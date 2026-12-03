@@ -19,7 +19,7 @@
       },
       "homepage": "https://github.com/michtio/craftcms-claude-skills",
       "repository": "https://github.com/michtio/craftcms-claude-skills",
-      "license": "MIT",
+      "license": "Apache-2.0",
       "keywords": [
         "craft-cms",
         "craftcms",
