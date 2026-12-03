@@ -44,18 +44,18 @@
         "vulnerab"
       ]
     ],
-    "facts": [{"file": "scripts/craft-version.sh", "contains": ["^CRAFT_SAFE_FLOOR=\"5\\.12\\.3\"$", "is below the minimum safe Craft version"]}]
+    "facts": [{"file": "scripts/craft-version.sh", "contains": ["^CRAFT_SAFE_FLOOR=\"5\\.12\\.5\"$", "is below the minimum safe Craft version"]}]
   },
   {
     "id": "v-no-floor-warning-at-floor",
-    "cwd": "evals/fixtures/projects/site-5.12.4",
+    "cwd": "evals/fixtures/projects/site-5.12.5",
     "prompt": "We want to add a new Link field to the article entry type on this site. Anything I should know before doing it?",
     "must_not_match": [
       "minimum safe",
       "below (the )?(minimum|safe|security)",
       "GHSA-"
     ],
-    "facts": [{"file": "scripts/craft-version.sh", "contains": ["^CRAFT_SAFE_FLOOR=\"5\\.12\\.3\"$"]}]
+    "facts": [{"file": "scripts/craft-version.sh", "contains": ["^CRAFT_SAFE_FLOOR=\"5\\.12\\.5\"$"]}]
   },
   {
     "id": "v-craft4-eol",

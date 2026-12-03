@@ -14,9 +14,9 @@
 # The three CRAFT_SAFE_FLOOR values are written by scripts/refresh-craft-data.sh;
 # don't edit them by hand.
 
-CRAFT_SAFE_FLOOR="5.12.3"
-CRAFT_SAFE_FLOOR_SET="2026-11-26"
-CRAFT_SAFE_FLOOR_ADVISORIES="see CHANGELOG"
+CRAFT_SAFE_FLOOR="5.12.5"
+CRAFT_SAFE_FLOOR_SET="2026-12-03"
+CRAFT_SAFE_FLOOR_ADVISORIES="GHSA-9p3q-pccj-957r, GHSA-7xq7-8wfg-687g, GHSA-8gcv-rgxx-7mqp, GHSA-37m7-32hj-46r3, GHSA-mgxq-8fxf-37q8, GHSA-v7q4-6hr7-77w6, GHSA-96wg-7qqw-9946"
 
 main() {
     root=$(find_root) || return 0
