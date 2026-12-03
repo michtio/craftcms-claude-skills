@@ -12,6 +12,8 @@
 #   agent-budget      each agent file + its preloaded SKILL.md files <= 48 KB; checker <= 16 KB,
 #                     deep reviewer preloads nothing, no reviewer on effort xhigh, declared agent caps (scripts/agent_budget.py)
 #   contents          references > 30 KB start with a current line-numbered Contents block
+#   highlights        every CHANGELOG.md section from 1.35.0 on opens with a valid ### Highlights block
+#                     (scripts/highlights_check.py), with must-fail fixture evals/fixtures/s8/changelog-invalid.md
 #   symbols           every Craft symbol named in skills/ exists in craftcms/cms (scripts/craft_source.py)
 #   tables            MCP tool catalogue and config defaults match the source
 #   facts             every behaviour case's facts hold (evals/facts_check.py)
@@ -137,6 +139,9 @@ expect_exit "builders-check self-test (broken call exits 2)" 2 'usage' python3 s
 expect_exit "builder-trust self-test (unconfirmed, unattended)" 0 '^Skipped: stub-ok \(not confirmed\)$' env CRAFTCMS_CLAUDE_SKILLS_TRUST_FILE=/nonexistent/trusted-builders.json python3 scripts/builder_trust.py check --builders evals/fixtures/builders/checked.json --out /dev/null --unattended
 expect_exit "builder-trust self-test (shell syntax cannot be trusted)" 0 '^Skipped: chained \(cannot be trusted: shell syntax\)$' env CRAFTCMS_CLAUDE_SKILLS_TRUST_FILE=/nonexistent/trusted-builders.json python3 scripts/builder_trust.py check --builders evals/fixtures/builders/checked.json --out /dev/null --unattended
 expect_exit "builder-trust self-test (usage error exits 2)" 2 'usage' python3 scripts/builder_trust.py
+gate      "highlights (CHANGELOG.md sections from 1.35.0 on)" python3 scripts/highlights_check.py CHANGELOG.md
+gate      "highlights self-test (valid and pre-1.35.0 fixtures)" python3 scripts/highlights_check.py evals/fixtures/s8/changelog-valid.md evals/fixtures/s8/changelog-old-only.md
+must_fail "highlights self-test (1.35.0 bullet without a period)" python3 scripts/highlights_check.py evals/fixtures/s8/changelog-invalid.md
 gate      "contents blocks (references > 30 KB)" python3 scripts/contents.py --check
 gate      "symbols skills/"                python3 scripts/craft_source.py verify
 must_fail "symbols self-test (craft\\services\\Mcp::getTools())" python3 scripts/craft_source.py verify evals/fixtures/symbols/bad-symbol.md

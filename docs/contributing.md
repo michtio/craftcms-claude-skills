@@ -165,12 +165,33 @@ The pack covers every Craft 5 minor, so anything that needs a specific Craft ver
 
 Releases are cut with `scripts/release.sh <version>`, e.g. `scripts/release.sh 1.19.0`. It:
 
-1. Runs `bash scripts/validate-skills.sh` and aborts if any SKILL.md frontmatter fails.
-2. Bumps the version in `.claude-plugin/plugin.json` and `.claude-plugin/marketplace.json`.
-3. Bumps the user-facing version strings and the skill/reference-file/agent counts in the `craft-project-setup` sponsorship banner.
-4. Stamps the matching CHANGELOG heading with today's date.
+1. Refuses to run without a working `python3`, then refuses the version when its CHANGELOG section is missing or has no valid `### Highlights` block (from 1.35.0 on, see below). Both refusals come before any file is edited.
+2. Runs `sh scripts/check.sh` (every deterministic gate, frontmatter included) and aborts on a failure.
+3. Bumps the version in `.claude-plugin/plugin.json` and `.claude-plugin/marketplace.json`.
+4. Bumps the user-facing version strings and the skill/reference-file/agent counts in the `craft-project-setup` sponsorship banner.
+5. Stamps the matching CHANGELOG heading with today's date.
 
 Before running it, write the CHANGELOG entry under a heading of the exact form `## X.Y.Z -- ` (two hyphens and a trailing space, no date yet) -- the stamping step only matches a heading written that way.
+
+From 1.35.0 on, the section opens with a `### Highlights` block, the first `###` subsection (a short intro paragraph before it is fine). The update notice and the "just updated" message show these lines to users, so write them for a user, not a contributor:
+
+```markdown
+## 1.35.0 -- 
+
+### Highlights
+
+- New: The update notice now shows the release highlights and a link to the release notes.
+- Improved: Release notes and the installer output now end with a sponsorship line.
+
+### Installation and updates
+```
+
+- One to four bullets, each starting with `- New: `, `- Improved: ` or `- Fixed: `.
+- After the prefix, one sentence in the past tense or with "now", at most 100 characters (the final period included), ending with a period.
+- Plain words: no file names (a word ending in `.md`, `.sh`, `.py`, `.json` or `.yml`), no paths or URLs (a word holding `/`; `and/or` is fine), no code, no backticks, no control or invisible characters.
+- Blank lines in the block are ignored; the block ends at the next heading.
+
+`scripts/release.sh` runs `scripts/highlights_check.py --version <version>` before it edits any file and refuses the release when the section is missing or its block breaks a rule. `scripts/check.sh` runs the same checker on every section from 1.35.0 on. Older sections are never checked.
 
 The script only edits files -- it does not commit, tag, or push. Review the diff, then:
 
