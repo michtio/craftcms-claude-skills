@@ -881,9 +881,11 @@ class CheckShWiringTest(unittest.TestCase):
 
 
 class ReleaseRefusalTest(unittest.TestCase):
-    """AC17: release.sh refuses a 1.35.0 section without a valid block and changes nothing."""
+    """AC17: release.sh refuses a section from 1.35.0 on without a valid block and changes nothing."""
 
-    VERSION = "1.35.0"
+    # The next minor after the pack's own version, so the test keeps working after each release.
+    _current = json.loads((REPO / ".claude-plugin/plugin.json").read_text())["version"].split(".")
+    VERSION = f"{_current[0]}.{int(_current[1]) + 1}.0"
 
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
