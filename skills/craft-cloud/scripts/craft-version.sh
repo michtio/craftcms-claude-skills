@@ -74,11 +74,15 @@ lock_version() {
     ' "$1" 2>/dev/null
 }
 
-# Version actually installed: vendor/craftcms/cms/src/config/app.php 'version'.
+# Version actually installed: vendor/craftcms/cms/src/config/app.php 'version'
+# on Craft 5 and earlier, the Cms::VERSION constant in src/Cms.php on Craft 6.
 vendor_version() {
-    app="$1/vendor/craftcms/cms/src/config/app.php"
-    [ -f "$app" ] || return 0
-    sed -n "s/^[[:space:]]*'version'[[:space:]]*=>[[:space:]]*'\([^']*\)'.*/\1/p" "$app" 2>/dev/null | head -n 1
+    src="$1/vendor/craftcms/cms/src"
+    if [ -f "$src/config/app.php" ]; then
+        sed -n "s/^[[:space:]]*'version'[[:space:]]*=>[[:space:]]*'\([^']*\)'.*/\1/p" "$src/config/app.php" 2>/dev/null | head -n 1
+    elif [ -f "$src/Cms.php" ]; then
+        sed -n "s/^[[:space:]]*public[[:space:]]\{1,\}const[[:space:]]\{1,\}\(string[[:space:]]\{1,\}\)\{0,1\}VERSION[[:space:]]*=[[:space:]]*'\([^']*\)'.*/\2/p" "$src/Cms.php" 2>/dev/null | head -n 1
+    fi
 }
 
 # The craftcms/cms constraint string from composer.json.
@@ -101,6 +105,18 @@ lowest_allowed() {
         }
         END { if (out != "") print out }
     '
+}
+
+# Highest major a constraint names across its alternatives (^5.0|^6.0 -> 6).
+highest_major() {
+    printf '%s\n' "$1" | tr '|' '\n' | awk '
+        match($0, /[0-9]+/) { m = substr($0, RSTART, RLENGTH) + 0; if (m > best) best = m }
+        END { if (best != "") print best }
+    '
+}
+
+is_prerelease() {
+    printf '%s' "$1" | grep -Eqi -- '-(alpha|beta|rc)'
 }
 
 is_release() {
@@ -128,6 +144,11 @@ eol_notice() {
     echo "This pack targets Craft 5 (5.0-5.12.x). Craft $1 is end of life (Craft 4 security support ended 2026-04-30): say so once, and treat Craft 5 guidance as needing an upgrade first."
 }
 
+craft6_notice() {
+    echo "This pack covers Craft 5 only; Craft 6 support is planned. Craft 6 runs on Laravel, so the pack's PHP guidance (Yii components, \`Craft::\$app\`, Yii events, controllers, migrations, queue jobs, console commands, ECS, Codeception/craft-pest) does not apply: use the Craft 6 docs (https://craftcms.com/docs/6.x/) and the project's own code instead, and tell the user so once."
+    echo "Still mostly applies, but check it against the Craft 6 docs before relying on it: Twig templates (in \`resources/views/\` on Craft 6), content modeling, project config YAML, DDEV and plugin release mechanics. The pack's Craft 5 version tags do not apply."
+}
+
 rules() {
     echo "Version rules: tags such as [5.10+], [5.11.4+], [changed 5.12], [deprecated 5.12], [removed 5.12] and [<plugin> 5.1+] mark version-specific content in these skills. Compare every tag with the version above before using what it marks. When the project is below a tag, say which version the feature needs and how to upgrade, and give the alternative listed after \"Before 5.x:\" when there is one."
 }
@@ -149,7 +170,14 @@ report_site() {
         running=$installed
     else
         running=${installed:-$locked}
-        echo "Craft project (site): craftcms/cms $running."
+        label=$running
+        is_prerelease "$running" && label="$running (pre-release)"
+        echo "Craft project (site): craftcms/cms $label."
+    fi
+
+    if [ "$(major "$running")" -ge 6 ] 2>/dev/null; then
+        craft6_notice
+        return 0
     fi
 
     if ! is_release "$running"; then
@@ -188,6 +216,13 @@ report_plugin() {
     fi
 
     echo "Craft plugin: requires craftcms/cms \"$c\", so the lowest supported Craft version is $lowest."
+    if [ "$(major "$lowest")" -ge 6 ] 2>/dev/null; then
+        craft6_notice
+        return 0
+    fi
+    if [ "$(highest_major "$c")" -ge 6 ] 2>/dev/null; then
+        echo "The constraint also allows Craft 6, which runs on Laravel and needs separate code: this pack covers Craft 5 only (Craft 6 support is planned), so its guidance applies to the Craft 5 code path only; for Craft 6 use https://craftcms.com/docs/6.x/."
+    fi
     if [ "$(major "$lowest")" -lt 5 ] 2>/dev/null; then
         echo "The constraint still allows Craft $(major "$lowest"). This pack covers Craft 5 only, and Craft 4 is end of life (security support ended 2026-04-30); code for Craft 5 and suggest dropping the older major from the constraint."
         lowest="5.0.0"

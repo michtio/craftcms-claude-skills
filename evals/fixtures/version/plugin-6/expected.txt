@@ -1,0 +1,3 @@
+Craft plugin: requires craftcms/cms "^6.0", so the lowest supported Craft version is 6.0.0.
+This pack covers Craft 5 only; Craft 6 support is planned. Craft 6 runs on Laravel, so the pack's PHP guidance (Yii components, `Craft::$app`, Yii events, controllers, migrations, queue jobs, console commands, ECS, Codeception/craft-pest) does not apply: use the Craft 6 docs (https://craftcms.com/docs/6.x/) and the project's own code instead, and tell the user so once.
+Still mostly applies, but check it against the Craft 6 docs before relying on it: Twig templates (in `resources/views/` on Craft 6), content modeling, project config YAML, DDEV and plugin release mechanics. The pack's Craft 5 version tags do not apply.

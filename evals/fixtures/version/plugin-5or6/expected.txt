@@ -1,0 +1,4 @@
+Craft plugin: requires craftcms/cms "^5.0|^6.0", so the lowest supported Craft version is 5.0.0.
+The constraint also allows Craft 6, which runs on Laravel and needs separate code: this pack covers Craft 5 only (Craft 6 support is planned), so its guidance applies to the Craft 5 code path only; for Craft 6 use https://craftcms.com/docs/6.x/.
+Any Craft API tagged above 5.0.0 needs either a constraint bump (e.g. "craftcms/cms": "^5.10.0") or a runtime guard (version_compare(Craft::$app->getVersion(), '5.10.0', '>=')); say which and why.
+Version rules: tags such as [5.10+], [5.11.4+], [changed 5.12], [deprecated 5.12], [removed 5.12] and [<plugin> 5.1+] mark version-specific content in these skills. Compare every tag with the version above before using what it marks. When the project is below a tag, say which version the feature needs and how to upgrade, and give the alternative listed after "Before 5.x:" when there is one.
