@@ -65,7 +65,7 @@ claude mcp add --transport http craft https://my-site.ddev.site/admin/mcp/auth
 - **Rotating `securityKey`.** It derives the OAuth encryption key: refresh tokens and pending auth codes die, every client must authorize again. Regenerating the RSA keys kills access tokens only.
 - **Expecting schema tools on production.** Tools marked `RequiresAdminChanges` (configuration writes, plugin install, project config apply/write, field layout updates, group permissions) disappear when `allowAdminChanges` is off. Make schema changes in dev and deploy project config.
 - **Treating stdio as scoped.** `mcp/serve` skips the enable switches and OAuth access levels and gets everything the named user can do. Run it as a least-privileged user. [5.12+]
-- **Stopping at the first page of `tools/list`.** Over stdio as an admin, 5.12.5 returns 70 tools in two pages (50 + cursor); in 5.12.4 `elements_*` were on page 2. [5.12+]
+- **Stopping at the first page of `tools/list`.** Over stdio as an admin, 5.12.5 returns 70 tools in two pages (50 + cursor), and `elements_*` can land on page 2. [5.12+]
 - **A plugin tool without `readOnlyHint: true`.** It then requires `mcp:write` and is hidden from Read-only clients. A duplicate tool name throws a `LogicException` that breaks discovery for every user. See `references/plugin-extension.md`.
 - **Leaving `redirectDomains` at `['*']` on production.** Restrict it to the clients you expect, keeping `http://localhost` for local desktop clients. See `references/security.md`.
 

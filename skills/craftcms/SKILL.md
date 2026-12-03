@@ -92,4 +92,4 @@ Read only what the task needs; multiple files often apply. **The full task index
 | Email: system messages, programmatic sending, templates, events | `references/email.md` | 2.4K |
 | Deployment: pipeline, project-config/write safely, zero-downtime, CI/CD, rollback | `references/deployment.md` | 2.5K |
 | Drafts & revisions: provisional drafts, autosave, applying, merge | `references/drafts-revisions.md` | 2.5K |
-| Upgrading 5.11 to 5.12.4 [5.12+]: behaviour changes, plugin-code changes, deploy steps | `references/upgrade-5.12.md` | 2.1K |
+| Upgrading 5.11 to 5.12.5 [5.12+]: behaviour changes, plugin-code changes, deploy steps | `references/upgrade-5.12.md` | 2.1K |

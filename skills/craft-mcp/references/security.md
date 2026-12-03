@@ -43,7 +43,7 @@ An MCP client is an automated agent acting with a real user's authority; prompt-
 
 - Users revoke authorized apps (MCP clients) and PATs on My Account → Tokens. Revoking an app revokes its access and refresh tokens.
 - Suspending a user, locking them, or removing a permission a resource requires takes effect on the next request.
-- No admin UI in 5.12.4 revokes other users' grants. To cut everyone off at once: rotate the RSA pair (kills access tokens) **and** `securityKey` (kills refresh tokens and auth codes; also every session and encrypted value, so plan it), or revoke rows in the `oauth_*` tables. [5.12+]
+- No admin UI (as of 5.12.5) revokes other users' grants. To cut everyone off at once: rotate the RSA pair (kills access tokens) **and** `securityKey` (kills refresh tokens and auth codes; also every session and encrypted value, so plan it), or revoke rows in the `oauth_*` tables. [5.12+]
 - Disabling the authenticated server in Settings → MCP makes its endpoint 404, but doesn't stop `mcp/serve`.
 
 ## Security Fixes in 5.12.x [5.12+]

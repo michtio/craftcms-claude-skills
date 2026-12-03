@@ -812,7 +812,7 @@ Looking assets up by ID: `Assets::getAssetById($id)` with no `$siteId` [changed 
 Source: [`src/elements/Asset.php`](https://github.com/craftcms/cms/blob/5.12.5/src/elements/Asset.php), [`src/services/Assets.php`](https://github.com/craftcms/cms/blob/5.12.5/src/services/Assets.php).
 
 - A `filename` param posted with an asset save (`elements/save`, a front-end form) is ignored [changed 5.12.5]: `Asset::setAttributesFromRequest()` drops it. Post `newFilename` to rename, or `newLocation` (`{folder:<id>}<filename>`) to move and rename. Before 5.12.5: a posted `filename` was applied without the validation and file move that `newFilename` does. In PHP, set `$asset->newFilename`.
-- Moving an asset to another volume (`newLocation`, `newFolderId`) needs `saveAssets:<volumeUid>` (or `savePeerAssets` for someone else's asset) in the target volume as well as the current one [changed 5.12.5]. `Asset::canSave()` checks both, plus the target folder, so a user without access to the target volume gets a 403.
+- Moving an asset to another volume (`newLocation`, `newFolderId`) needs `saveAssets:<volumeUid>` in the target volume [changed 5.12.5]. `Asset::canSave()` checks the asset's own volume through `canSaveInVolume()` (`savePeerAssets:<uid>` for someone else's asset), and the target folder's volume through `canSaveInFolder()`, which checks `saveAssets:<uid>` only, even for a peer's asset. A user without it gets a 403.
 - `Assets::replaceAssetFile()` throws `craft\errors\AssetDisallowedExtensionException` when the filename's extension isn't in `allowedFileExtensions` [changed 5.12.5], including when it keeps the asset's current filename. Catch it in import code. Before 5.12.5 the current filename wasn't validated.
 
 ## Nested Element Queries
