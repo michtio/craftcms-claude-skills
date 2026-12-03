@@ -77,6 +77,9 @@ URL = re.compile(r"\b(?:https?|ftp|ssh|git)://[^\s<>'\"`)\]]+", re.I)
 DOMAIN = re.compile(r"(?<![\w@./-])(?:[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?\.)+(?:" + TLDS + r")(?!\.?[\w-])", re.I)
 WIN_PATH = re.compile(r"(?<![\w])[A-Za-z]:\\[^\s'\"`<>|]*")
 HOME_PATH = re.compile(r"(?<![\w/])~/[^\s'\"`<>|,;)]*")
+# A host without a scheme, with its path: judged and kept or removed as a whole, like a URL.
+BARE_URL = re.compile(r"(?<![\w@./:-])(?:[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?\.)+(?:" + TLDS +
+                      r")(?![\w-])(?:[:/][^\s<>'\"`)\]]*)?", re.I)
 ABS_PATH = re.compile(r"(?<![\w.:/<>-])/[A-Za-z0-9._@~+-]+(?:/[^\s'\"`<>|,;)]*)+")
 
 
@@ -110,7 +113,8 @@ def scrub(text: str) -> tuple[str, list[str]]:
         url = m.group(0).rstrip(".,;:")
         rest = m.group(0)[len(url):]
         host = re.sub(r"^[a-z]+://", "", url, flags=re.I).split("/")[0].split(":")[0].lower()
-        ok = GITHUB_OK.match(url) or any(host == h or host.endswith("." + h) for h in DOC_HOSTS)
+        full = url if re.match(r"^[a-z]+://", url, re.I) else "https://" + url
+        ok = GITHUB_OK.match(full) or any(host == h or host.endswith("." + h) for h in DOC_HOSTS)
         if ok:
             kept.append(url)
             return f"\x00{len(kept) - 1}\x00" + rest
@@ -123,6 +127,7 @@ def scrub(text: str) -> tuple[str, list[str]]:
             note("token-like strings")
             out = pat.sub(repl, out)
     out = URL.sub(keep_url, out)
+    out = BARE_URL.sub(lambda m: keep_url(m) if "/" in m.group(0) else m.group(0), out)
     if EMAIL.search(out):
         note("email addresses")
         out = EMAIL.sub("<email>", out)
