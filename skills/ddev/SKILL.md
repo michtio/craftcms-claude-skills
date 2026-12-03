@@ -188,12 +188,12 @@ ddev delete --omit-snapshot    # Remove project without snapshot
 
 ### A general-config edit isn't taking effect (ddev-injected env var wins)
 
-DDEV auto-injects Craft env vars (including `PRIMARY_SITE_URL`, and `CRAFT_DB_*`) into the container via `.ddev/.env.web`, and **regenerates that file on every `ddev start`/restart** unless `disable_settings_management: true` is set in `.ddev/config.yaml`. Because a real container environment variable beats a `cms/.env` dotenv value, and `CRAFT_*` env vars beat `config/general.php` (see the `craftcms` skill's `config-bootstrap.md`), a value you edit in `.env` or `general.php` can be silently overridden by what ddev injected.
+DDEV auto-injects Craft env vars into the container via `.ddev/.env.web`, and on every `ddev start`/restart **rewrites the keys it manages** (`CRAFT_DB_DRIVER`, `CRAFT_DB_SERVER`, `CRAFT_DB_PORT`, `CRAFT_DB_DATABASE`, `CRAFT_DB_USER`, `CRAFT_DB_PASSWORD`, `CRAFT_WEB_ROOT`, `MAILPIT_SMTP_HOSTNAME`, `MAILPIT_SMTP_PORT`, `PRIMARY_SITE_URL`) unless `disable_settings_management: true` is set in `.ddev/config.yaml`. Other keys in the file are kept, and a commented-out managed key is uncommented and reset. Because a real container environment variable beats a `cms/.env` dotenv value, and `CRAFT_*` env vars beat `config/general.php` (see the `craftcms` skill's `config-bootstrap.md`), a value you edit in `.env` or `general.php` can be silently overridden by what ddev injected.
 
 Two symptoms and fixes:
 
 - **Wrong site URL / scheme.** `PRIMARY_SITE_URL` follows ddev's primary URL, whose scheme is often `http`; if Craft resolves an unexpected base URL, that injected var is the likely source. Point Craft's site URL at a **differently-named** env var (e.g. `SITE_URL`) in your site config so ddev's `PRIMARY_SITE_URL` doesn't shadow it, or override `PRIMARY_SITE_URL` deliberately.
-- **A `.env` change reverts after restart.** If you edited `.ddev/.env.web` by hand, it's regenerated on restart — put durable overrides in `.ddev/config.yaml` (`web_environment`) or set `disable_settings_management: true` to own the file yourself.
+- **A `.env` change reverts after restart.** A hand edit to one of the managed keys in `.ddev/.env.web` is reset on restart (your own keys survive). To change a managed value durably, set `disable_settings_management: true` and own the file, or override it in a file applied later, such as `.ddev/.env.web.local` (DDEV v1.25.4+). `web_environment` in `.ddev/config.yaml` does not help here: a key in `.env.web` beats the same key in `web_environment`.
 
 When a config value "won't change," check the resolved environment (`ddev exec printenv | grep CRAFT_`, and `.ddev/.env.web`) before editing PHP again.
 
