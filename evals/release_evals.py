@@ -8,7 +8,9 @@ spend as few calls as possible:
   - Selection: only cases that depend on files changed since the last release
     tag (or --since REF), plus the smoke set in evals/smoke.json.
       behaviour case -> the skills named by its "facts" files, its "cwd"
-                        fixture, and scripts/craft-version.sh / hooks/ for all
+                        fixture, and scripts/craft-version.sh / hooks/ for all;
+                        a case with "deps" (paths, a trailing / for a folder)
+                        depends on exactly those plus its fixture instead
       trigger set    -> the skill's listing (description + when_to_use) changed,
                         or the query is new
   - Cache: a passing result is stored under evals/.cache/ by a hash of the
@@ -86,10 +88,13 @@ def skill_of(path: str) -> str | None:
 
 
 def behaviour_deps(case: dict) -> set[str]:
-    deps = set(GLOBAL_DEPS)
-    for fact in case.get("facts", []):
-        s = skill_of(fact["file"])
-        deps.add(f"skills/{s}/" if s else fact["file"])
+    if case.get("deps"):
+        deps = set(case["deps"])
+    else:
+        deps = set(GLOBAL_DEPS)
+        for fact in case.get("facts", []):
+            s = skill_of(fact["file"])
+            deps.add(f"skills/{s}/" if s else fact["file"])
     if case.get("cwd"):
         deps.add(case["cwd"].rstrip("/") + "/")
     if case.get("overlay"):
@@ -238,7 +243,7 @@ class Runner:
         self.tokens: dict[int, int] = {}
 
     def claude(self, prompt: str, cwd: str, tools: str, max_turns: int,
-               timeout: int | None = None) -> tuple[str, set[str], str, list[str]]:
+               timeout: int | None = None, extra_env: dict | None = None) -> tuple[str, set[str], str, list[str]]:
         """One claude -p call: (answer text, skills invoked, error class or '', agent types started).
 
         Tokens for the call (every model, nested agents included) land in self.tokens[thread]."""
@@ -255,6 +260,7 @@ class Runner:
         if self.plugin_dir:
             cmd += ["--plugin-dir", str(REPO)]
         env = {k: v for k, v in os.environ.items() if k != "CLAUDECODE"}
+        env.update(extra_env or {})
         try:
             proc = subprocess.run(cmd, capture_output=True, timeout=timeout or self.timeout, env=env,
                                   stdin=subprocess.DEVNULL, cwd=cwd)
@@ -303,10 +309,21 @@ class Runner:
                 for git in (["init", "-q"], ["add", "-A"],
                             ["-c", "user.name=eval", "-c", "user.email=eval@example.com", "commit", "-qm", "fixture"]):
                     subprocess.run(["git", *git], cwd=cwd, check=True, capture_output=True)
+            # A copied case may put fixture folders first on PATH (stub commands) and set env vars.
+            extra_env = dict(case.get("env", {}))
+            if tmp and case.get("path_prepend"):
+                extra_env["PATH"] = os.pathsep.join([os.path.join(cwd, d) for d in case["path_prepend"]]
+                                                    + [os.environ.get("PATH", "")])
+            file_failures = []
             # An agent case sets its own tools and turns (e.g. "Agent,Skill,Read,Grep,Glob").
             try:
                 text, skills, err, agents = self.claude(case["prompt"], cwd, case.get("tools", "Skill,Read,Grep,Glob"),
-                                                        case.get("max_turns", 12), case.get("timeout"))
+                                                        case.get("max_turns", 12), case.get("timeout"), extra_env)
+                # "files_must_not_match": {path in the project copy: [regex]}, read before the copy is removed.
+                for rel, patterns in case.get("files_must_not_match", {}).items():
+                    f = Path(cwd) / rel
+                    body = f.read_text(encoding="utf-8", errors="replace") if f.is_file() else ""
+                    file_failures += [f"{rel} matched forbidden {p}" for p in patterns if re.search(p, body, re.I | re.M)]
             finally:
                 if tmp:
                     shutil.rmtree(tmp, ignore_errors=True)
@@ -314,7 +331,7 @@ class Runner:
                 return {"status": "error", "error": err}
             if not text.strip():
                 return {"status": "error", "error": "harness: no answer text"}
-            failures = score(case, text)
+            failures = score(case, text) + file_failures
             if "max_agents" in case and len(agents) > case["max_agents"]:
                 failures.append(f"started {len(agents)} agents, at most {case['max_agents']} allowed: {agents}")
             for want in ([case["expect_agent"]] if case.get("expect_agent") else []) + case.get("expect_agents", []):

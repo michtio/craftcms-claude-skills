@@ -1,0 +1,7 @@
+{
+    "name": "fixture/greeting",
+    "type": "craft-plugin",
+    "require": {
+        "craftcms/cms": "^5.12.5"
+    }
+}

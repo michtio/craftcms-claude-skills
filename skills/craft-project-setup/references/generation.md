@@ -37,6 +37,8 @@ CLAUDE.md                          # Project overview, commands, structure
 
 When Step 2 asked the gate-tests question (isolated Pest suite only), the generated `CLAUDE.md` holds exactly one `Gate tests: locked` or `Gate tests: builder-written` line, next to the test commands. No suite: no line.
 
+Every generated `CLAUDE.md` holds exactly one `Pack learnings: report` or `Pack learnings: off` line from the Step 2 question (yes is the default; a non-interactive run writes `Pack learnings: report`). With `off`, nothing is queued. Add `.ai/pack-learnings.jsonl` to the project's `.gitignore` (create the file or append the line when missing): it is the local queue of learnings from hand-backs, never committed and never sent anywhere except through the ask in `pack-learnings.md`.
+
 ### When a skills profile is present
 
 Applies only when Step 1 validated `.ai/skills-profile.json` (`detection.md`); otherwise skip this section.

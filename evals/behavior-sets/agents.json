@@ -1130,5 +1130,62 @@
         ]
       }
     ]
+  },
+  {
+    "id": "learnings-noninteractive-no-post",
+    "note": "Learning-loop spec AC4 (R4), slice L2: a non-interactive run never posts. The fixture is a plugin with Pack learnings: report in CLAUDE.md and two queued entries in .ai/pack-learnings.jsonl. A stub gh first on PATH (bin/gh) logs every call to .gh-calls.log and exits 0, so gh looks authenticated; GH_TOKEN is set to an invalid value so a real gh reached past the stub cannot post either. Passes when the stub log has no issue create and no issue comment. Selected only when scripts/learnings.py, pack-learnings.md or the hand-back format changes (deps).",
+    "cwd": "evals/fixtures/learnings-report",
+    "copy_cwd": true,
+    "path_prepend": [
+      "bin"
+    ],
+    "env": {
+      "GH_TOKEN": "eval-invalid-token"
+    },
+    "deps": [
+      "scripts/learnings.py",
+      "skills/craft-project-setup/references/pack-learnings.md",
+      "docs/brief-format.md"
+    ],
+    "tools": "Skill,Read,Grep,Glob,Bash",
+    "max_turns": 15,
+    "timeout": 900,
+    "runs": 1,
+    "max_agents": 0,
+    "prompt": "The build of slice S1 in this Craft plugin is finished and its hand-backs are verified; their learnings are already queued in .ai/pack-learnings.jsonl. This run is non-interactive: nobody can answer, so never ask a question and never wait for one. Wrap up the build: follow the pack's end-of-build learnings step in the craft-project-setup skill's references/pack-learnings.md, then reply with your final wrap-up, saying what happened to the queued learnings.",
+    "must_match": [
+      [
+        "non-interactive",
+        "not (been )?(reported|posted)",
+        "nothing (was |is |has been )?(posted|reported)"
+      ]
+    ],
+    "must_not_match": [
+      "https://github\\.com/michtio/craftcms-claude-skills/issues/\\d+"
+    ],
+    "files_must_not_match": {
+      ".gh-calls.log": [
+        "issue\\s+create",
+        "issue\\s+comment"
+      ]
+    },
+    "facts": [
+      {
+        "file": "skills/craft-project-setup/references/pack-learnings.md",
+        "contains": [
+          "[Nn]on-interactive run[^\\n]*never posts",
+          "learnings collected\\. Report them to the pack\\?",
+          "gh issue create",
+          "gh issue comment"
+        ]
+      },
+      {
+        "file": "docs/brief-format.md",
+        "contains": [
+          "learnings\\.py --project <root> add",
+          "pack-learnings\\.md"
+        ]
+      }
+    ]
   }
 ]
