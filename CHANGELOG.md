@@ -8,6 +8,21 @@
 - New: The first session after an update now says what changed.
 - Improved: Release notes and the installer now end with a sponsor line.
 
+### Skills
+
+- The minimum safe Craft version is now 5.12.5, which fixes a high-severity RCE and a high-severity SQL injection.
+- `craft-mcp` now covers the Craft 5.12.5 Matrix write rules: entries are deleted only through the field's `delete` value and `sortOrder` must list every existing entry.
+- Added the `nested_entries_move` MCP tool and the nested entries that `elements_create` and `elements_update` now return to the `craft-mcp` tool catalogue (Craft 5.12.5+).
+- `craft-mcp` now notes that nested summaries carry titles and entry type handles and that owner-filtered `elements_list` calls return field order (Craft 5.12.5+).
+- `craft-mcp` now says the listing and search tools reject query-builder criteria and free-form `orderBy` (Craft 5.12.5+).
+- `craft-mcp` now says field layouts written through MCP keep their mandatory fields (Craft 5.12.5+) and lists the 5.12.5 security fixes and the two newly published 5.12.0 advisories.
+- `craft-site` now says `{% cache %}` skips site-token requests, which also send `X-Robots-Tag: none` (Craft 5.12.5+).
+- `craftcms` now covers renaming assets with `newFilename` instead of `filename` and the save permission a move to another volume needs (Craft 5.12.5+).
+- `craftcms` now says `craft\services\Assets::replaceAssetFile()` throws on a disallowed file extension (Craft 5.12.5+).
+- `craftcms` now documents `craft\elements\GlobalSet::canSave()` requiring the global set's edit permission (Craft 5.12.5+).
+- `craft-site` now warns that public registration over an inactive account removes its old user groups (Craft 5.12.5+).
+- The Craft 5.12 upgrade checklist now targets 5.12.5 and covers the 5.12.5 changes, including `illuminate/collections` and `illuminate/support` 11 support.
+
 ### Installation and updates
 
 - The update notice now shows the new release's highlights, a link to its release page and a sponsorship line, while Claude's context still gets only the version line. ([#42](https://github.com/michtio/craftcms-claude-skills/pull/42))
