@@ -1,6 +1,7 @@
 """release_evals.py reruns a behaviour case when a file named by a fact's
 "also" globs changes, not only its "file" (spec 2026-11-30-context-optimisation,
 R7: an agent's on-demand references count as the agent's text)."""
+import fnmatch
 import sys
 import unittest
 from pathlib import Path
@@ -44,10 +45,14 @@ class AlsoDeps(unittest.TestCase):
         cases = [c for c in release_evals.load_cases() if c["kind"] == "behaviour"
                  and any(f.get("also") for f in c["case"].get("facts", []))]
         self.assertTrue(cases)
+        refs = {str(p.relative_to(release_evals.REPO)) for p in (release_evals.REPO / "agents/references").glob("*/*.md")}
         for c in cases:
             with self.subTest(case=c["id"]):
-                self.assertTrue(release_evals.touched(c["deps"], {REF})
-                                or release_evals.touched(c["deps"], {"agents/references/craft-debugger/browser-debugging.md"}))
+                globs = [g for f in c["case"].get("facts", []) for g in f.get("also", [])]
+                matched = {r for r in refs if any(fnmatch.fnmatchcase(r, g) for g in globs)}
+                self.assertTrue(matched, "an also glob must match a real reference")
+                for r in matched:
+                    self.assertTrue(release_evals.touched(c["deps"], {r}), r)
 
 
 if __name__ == "__main__":

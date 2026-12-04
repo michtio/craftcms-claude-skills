@@ -427,7 +427,7 @@ Rules for whoever starts the pack's agents (the orchestrator, or you by hand).
 4. Choose the model by risk: small slices and non-security reviews on Sonnet; multi-file builds and gate writers on Opus; deep review only for security-heavy code (auth, tokens, permissions, crypto, sessions) on Fable; log scanning and mechanical edits on Haiku.
 5. A brief to the pack's own agents points at the plan block (path, slice id, R ids, gate command) instead of restating it. A brief to an outside builder stays pasted and standalone.
 6. Split a slice above about 40 gate tests in two, each with its own gate.
-7. Run one agent at a time. A subagent never starts its own subagents.
+7. Run one agent at a time. A subagent never starts its own subagents, except the agents a pack agent's cap allows (see Agent caps).
 8. In a Craft project, probes and vendor claims run in the playground, and probes touch only a pinned test database. In a plugin repo, scratch worktrees are only for revert-to-prove and throwaway implementations.
 
 ## Agent caps
