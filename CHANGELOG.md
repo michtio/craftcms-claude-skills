@@ -7,6 +7,7 @@
 - Stated the house rules in every skill and agent: no attribution or co-author trailers, no em dashes, US spelling.
 - Lowered agent startup context: end-of-run steps and browser debugging load when reached, and `craft-site-builder` loads `craft-content-modeling` only for content-model work.
 - Fixed a bug where agents installed as a plugin or linked with `install.sh` could not find the brief format file.
+- Added `scripts/vendor_claim.py` and `scripts/probe.sh`: a claim prints a Craft class or method's file and line from vendor code, a probe runs a PHP file against the pinned test database only.
 
 ### Setup
 
