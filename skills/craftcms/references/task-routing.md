@@ -165,3 +165,12 @@ When this skill triggers, also load:
 - **`craft-pest`** — When writing, running, fixing, or reviewing tests. Covers the `markhuot/craft-pest-core` harness, database isolation (its rollback is opt-in and its env overrides are cwd-bound — both cause silent writes to the dev database), factories, HTTP/queue/DB assertions, and CI test jobs.
 - **`craft-cloud`** — When the project is hosted on Craft Cloud (detect via `craft-cloud.yaml` at the repo root or `craftcms/cloud` in `composer.json`). Required for plugin Cloud-compatibility constraints — `App::isEphemeral()` guards, asset-bundle CDN publishing, 15-minute queue-job cap, `csrfInput()` function over raw token output, and the `cloud/up` deploy lifecycle events.
 - **`craft-mcp`**: Craft's MCP servers, OAuth server, personal access tokens and plugin MCP tools [5.12+].
+
+## Rarer task examples
+
+- "Require a field on one entry type / nested entry fails: Either `sectionId` or `fieldId` + `ownerId` must be set" → `events.md` (Validation Rules on Core Elements From a Module)
+- "project-config/write deleted YAML" → `deployment.md`; "saveField()/saveEntryType() from a script changed nothing in YAML" → `migrations.md` (Project config writes outside a request)
+- "Create or delete sites from code / siteId filter lost after creating a site / phantom sites after deleteSite" → `architecture.md` (Creating or deleting sites at runtime)
+- "'Changed since' filter off by hours" → `architecture.md` (Those strings are naive UTC); "`['like', ...]` returns nothing" → `architecture.md` (Element-query param setters don't take Yii operator tuples)
+- "Edit-screen sidebar panel / toolbar split button / metaFieldsHtml" → `cp-ui-patterns.md` (Element Edit Screen) + `elements.md`
+- "Plugin settings page, tabs, config-file override warning" → `cp.md` (Settings Pages)

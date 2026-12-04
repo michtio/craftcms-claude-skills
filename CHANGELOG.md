@@ -8,6 +8,10 @@
 - Lowered agent startup context: end-of-run steps and browser debugging load when reached, and `craft-site-builder` loads `craft-content-modeling` only for content-model work.
 - Fixed a bug where agents installed as a plugin or linked with `install.sh` could not find the brief format file.
 
+### Setup
+
+- Added a check before a build that the installed pack is the latest release (or `main` for a linked clone), updating a stale copy; `craft-project-setup` reports a stale copy on every run.
+
 ### Contributing
 
 - Stated the run rules for briefing the pack's agents in `docs/agents.md`.

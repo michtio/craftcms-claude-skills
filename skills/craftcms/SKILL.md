@@ -21,6 +21,8 @@ Always load **`craft-php-guidelines`** (PHP standards, required for any PHP) and
 
 Docs: https://craftcms.com/docs/5.x/extend/ · class reference https://docs.craftcms.com/api/v5/ · generator https://craftcms.com/docs/5.x/extend/generator.html. Use `WebFetch` when a reference doesn't cover enough.
 
+**Before a build:** before starting `craft-feature-builder`, `craft-site-builder` or a `craft-gated-build` build, run `python3 "${CLAUDE_SKILL_DIR}/../../scripts/pack_status.py"`; on `stale`, run the command it prints and tell the user a restart may be needed, before the build.
+
 ## Common Pitfalls (Cross-Cutting)
 
 - Always `addSelect()` in `beforePrepare()`: the Craft convention, additive when several extensions contribute columns.
@@ -43,12 +45,7 @@ Read only what the task needs; multiple files often apply. **The full task index
 - "Build a custom element type" → `elements.md` (Architecture first) + `element-index.md` + `fields.md` + `migrations.md` + `cp.md`
 - "Add a webhook endpoint" → `controllers.md` + `events.md`
 - "Queue job that syncs elements" → `queue-jobs.md` + `elements.md` + `debugging.md`
-- "Require a field on one entry type / nested entry fails: Either `sectionId` or `fieldId` + `ownerId` must be set" → `events.md` (Validation Rules on Core Elements From a Module)
-- "project-config/write deleted YAML" → `deployment.md`; "saveField()/saveEntryType() from a script changed nothing in YAML" → `migrations.md` (Project config writes outside a request)
-- "Create or delete sites from code / siteId filter lost after creating a site / phantom sites after deleteSite" → `architecture.md` (Creating or deleting sites at runtime)
-- "'Changed since' filter off by hours" → `architecture.md` (Those strings are naive UTC); "`['like', ...]` returns nothing" → `architecture.md` (Element-query param setters don't take Yii operator tuples)
-- "Edit-screen sidebar panel / toolbar split button / metaFieldsHtml" → `cp-ui-patterns.md` (Element Edit Screen) + `elements.md`
-- "Plugin settings page, tabs, config-file override warning" → `cp.md` (Settings Pages)
+- More task examples (nested-entry rules, project-config/write, runtime sites, UTC filters, edit-screen sidebar, settings pages): `references/task-routing.md` (Rarer task examples); stop and grep that file if it is missing.
 - "Install fails: too many keys" → `migrations.md`; "Upgrade to 5.12" [5.12+] → `upgrade-5.12.md`
 - Tests → load `craft-pest`; Cloud compatibility → load `craft-cloud` (`plugin-development.md`); headless front ends → `craft-site` (`headless.md`)
 - "Which Craft version does this feature need? / What can this project use on its version?" → grep `version-table.md` for the feature or version (every version tag in the pack, with older-version alternatives); it is large, so don't read it whole
