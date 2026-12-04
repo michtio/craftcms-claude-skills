@@ -13,6 +13,7 @@
 #                     deep reviewer preloads nothing, no reviewer on effort xhigh, declared agent caps (scripts/agent_budget.py)
 #   moves             text moved from agents into agents/references/ is verbatim, with a pointer line
 #                     (scripts/move_check.py, manifest scripts/data/moves.json)
+#   house-rules       every skill and agent file has one `House rules:` line (scripts/house_rules_check.py)
 #   contents          references > 30 KB start with a current line-numbered Contents block
 #   highlights        every CHANGELOG.md section from 1.35.0 on opens with a valid ### Highlights block and
 #                     follows the entry rules (scripts/highlights_check.py --entries), with must-fail fixtures
@@ -111,6 +112,7 @@ grep_ok   "tag-lint self-test (3 invalid tags)" '^3 finding(s)' python3 scripts/
 grep_ok   "floor self-test (patch-release security bullets)" '^5\.12\.3	' python3 scripts/craft_tags.py floor --changelog evals/fixtures/tags/changelog-floor.md
 gate      "agent startup budget (90% of 48 KB; checker 90% of 16 KB; no xhigh reviewers; agent caps <= 5)" python3 scripts/agent_budget.py
 gate      "moved agent text (verbatim, pointer line)" python3 scripts/move_check.py
+gate      "house rules line (skills and agents)" python3 scripts/house_rules_check.py
 must_fail "agent gate self-test (xhigh reviewer)" python3 scripts/agent_budget.py --agents evals/fixtures/agents/xhigh-reviewer
 must_fail "agent cap self-test (Agent tool, no cap line)" python3 scripts/agent_budget.py --agents evals/fixtures/agents/no-cap
 must_fail "agent cap self-test (cap 6)" python3 scripts/agent_budget.py --agents evals/fixtures/agents/cap-6

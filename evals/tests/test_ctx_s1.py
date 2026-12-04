@@ -387,11 +387,12 @@ class RealMoves(unittest.TestCase):
 
     def test_manifest_base_is_an_ancestor_holding_each_block(self):
         data = self.manifest()
-        base = data["base"]
-        r = subprocess.run(["git", "merge-base", "--is-ancestor", base, "HEAD"], cwd=REPO)
-        self.assertEqual(r.returncode, 0, f"base {base} is not an ancestor of HEAD")
         for m in data["moves"]:
+            # S2: a move may carry its own base, overriding the top-level one.
+            base = m.get("base", data["base"])
             with self.subTest(move=m["start"]):
+                r = subprocess.run(["git", "merge-base", "--is-ancestor", base, "HEAD"], cwd=REPO)
+                self.assertEqual(r.returncode, 0, f"base {base} is not an ancestor of HEAD")
                 old = git(REPO, "show", f"{base}:{m['from']}").splitlines()
                 self.assertIn(m["start"], old)
                 if m["end"] is not None:
@@ -402,7 +403,7 @@ class RealMoves(unittest.TestCase):
         data = self.manifest()
         for m in data["moves"]:
             with self.subTest(move=m["start"]):
-                old = git(REPO, "show", f"{data['base']}:{m['from']}").splitlines(keepends=True)
+                old = git(REPO, "show", f"{m.get('base', data['base'])}:{m['from']}").splitlines(keepends=True)
                 i = old.index(m["start"] + "\n")
                 j = old.index(m["end"] + "\n") if m["end"] is not None else len(old)
                 moved = "".join(old[i:j]).rstrip("\n")
@@ -411,8 +412,13 @@ class RealMoves(unittest.TestCase):
                 self.assertIn(moved, ref, f"{m['to']} does not hold the block verbatim")
                 now = (REPO / m["from"]).read_text(encoding="utf-8")
                 self.assertNotIn(m["start"], now.splitlines(), f"{m['from']} still has {m['start']}")
-                pointer = [l for l in now.splitlines() if f"<pack>/{m['to']}" in l and "stop" in l.lower()]
-                self.assertTrue(pointer, f"{m['from']} has no pointer line to <pack>/{m['to']} that says stop")
+                names = [f"<pack>/{m['to']}"]
+                sm = re.fullmatch(r"(skills/[^/]+/)SKILL\.md", m["from"])
+                if sm and m["to"].startswith(sm.group(1)):
+                    # S2: a skill may point at its reference relative to the skill.
+                    names.append(m["to"][len(sm.group(1)):])
+                pointer = [l for l in now.splitlines() if any(n in l for n in names) and "stop" in l.lower()]
+                self.assertTrue(pointer, f"{m['from']} has no pointer line to {' or '.join(names)} that says stop")
 
     def test_cap_line_stays_in_feature_builder(self):
         text = (REPO / "agents/craft-feature-builder.md").read_text(encoding="utf-8")

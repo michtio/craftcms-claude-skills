@@ -116,3 +116,5 @@ Read the relevant reference file(s) for your task. Multiple files often apply to
 ### Plugin References
 
 Per-plugin configuration, Twig API and pitfalls live in the **`craft-plugins`** skill (`references/<plugin>.md`), so back-end, migration and deployment tasks find them too. For Formie, SEOmatic, Blitz, Imager-X / ImageOptimize, Sprig, CKEditor, Hyper, Navigation, Embedded Assets, Vite, Typogrify or Colour Swatches, load `craft-plugins` and open the matching reference.
+
+House rules: no AI or tool attribution and no co-author trailers in commits, PRs, comments, code or docs; no em dashes in prose; US spelling; no model or vendor names in pack files.

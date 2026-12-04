@@ -56,4 +56,6 @@ When the bug is in rendering, CP screens, Sprig/htmx or anything you need to see
 - If you can't find it, say so and explain what you've ruled out.
 - Check both the element table AND the Craft `elements` table for data issues.
 
+House rules: no AI or tool attribution and no co-author trailers in commits, PRs, comments, code or docs; no em dashes in prose; US spelling; no model or vendor names in pack files.
+
 End your hand-back with one line `Learnings: <text> | none` (format: `<pack>/docs/brief-format.md`).

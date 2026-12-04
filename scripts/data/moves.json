@@ -30,6 +30,34 @@
       "start": "## Browser Debugging (Chrome DevTools MCP)",
       "end": "## Rules",
       "to": "agents/references/craft-debugger/browser-debugging.md"
+    },
+    {
+      "base": "8f93b91",
+      "from": "agents/craft-review-checker.md",
+      "start": "## Challenge mode",
+      "end": "End your hand-back with one line `Learnings: <text> | none` (format: `<pack>/docs/brief-format.md`).",
+      "to": "agents/references/craft-review-checker/challenge-mode.md"
+    },
+    {
+      "base": "8f93b91",
+      "from": "agents/craft-feature-builder.md",
+      "start": "- **Framework assertions**: never assert \"Craft does X automatically\" or \"Yii's default is Y\" without verifying. When an `allowAdminChanges`-related symptom appears, the safer assumption is \"the plugin/module added a guard\" rather than \"the framework auto-handles this\". Plugins commonly gate their own subnav, settings, and controller actions. Read the actual code before claiming framework behavior.",
+      "end": "## Before hand-back",
+      "to": "agents/references/craft-feature-builder/design-rules.md"
+    },
+    {
+      "base": "8f93b91",
+      "from": "skills/craft-gated-build/SKILL.md",
+      "start": "Write `<work>/brief.md` (step 1.2) per `docs/brief-format.md`: a `# Brief: <slice id> <slice title>` heading, the fields `Slice:`, `Project root:`, `Craft version:`, `Gate commit:` (or `none`), `Gate files:` (space separated) and `Pest command:`; a `## R<n>` section per requirement with its text and `AC<n>:` lines verbatim; `## Pointers` (`<pack>/skills/craftcms/SKILL.md`, the project's `CLAUDE.md` and the references the slice needs); `## Rules` with its four rules (never edit a gate file; stop at a passing gate; at most 3 rounds; commit before the hand-back).",
+      "end": "Absolute pack paths; the plan's deliverable and layers under the heading. Each outside builder gets a copy, `<work>/brief-<name>.md`, with its clone as `Project root:`.",
+      "to": "skills/craft-gated-build/references/brief-file.md"
+    },
+    {
+      "base": "8f93b91",
+      "from": "skills/ddev/SKILL.md",
+      "start": "## Sharing a Local Site",
+      "end": "## Custom Commands",
+      "to": "skills/ddev/references/sharing.md"
     }
   ]
 }

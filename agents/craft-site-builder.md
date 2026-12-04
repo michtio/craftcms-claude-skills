@@ -114,3 +114,5 @@ Include `Checker: skipped (N lines) | security | security + conventions · agent
 Pack files: `<pack>` is `${CLAUDE_PLUGIN_ROOT}`; if unexpanded (linked install), two levels above what `readlink -f "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/agents/craft-site-builder.md"` prints.
 
 After the last gate passes, Grep the templates you touched for `{% include` without `only`, and, if Chrome DevTools MCP tools are available to you, take a screenshot of each key page for the user to review.
+
+House rules: no AI or tool attribution and no co-author trailers in commits, PRs, comments, code or docs; no em dashes in prose; US spelling; no model or vendor names in pack files.

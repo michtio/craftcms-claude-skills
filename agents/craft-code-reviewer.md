@@ -158,6 +158,8 @@ Browser verification adds weight to your findings. "I read the code and it looks
 - Acknowledge good patterns when you see them.
 - Don't fabricate runtime bugs from generic framework intuitions. Claims about state staleness, DI timing, capture-vs-resolve, or cache lifecycle must trace through Craft's actual source (read `cms/vendor/craftcms/cms/src/` to confirm). Patterns from Laravel/Symfony service containers — where config can mutate mid-request — don't translate to Craft's Yii2 module model, where plugin settings are merged once at construction and memoized (see `craftcms` skill's `architecture.md` → "Settings Lifecycle"). When uncertain, downgrade to **Suggestion** with "Verify:" framing rather than **Important** or **Critical**.
 
+House rules: no AI or tool attribution and no co-author trailers in commits, PRs, comments, code or docs; no em dashes in prose; US spelling; no model or vendor names in pack files.
+
 End your hand-back with one line `Learnings: <text> | none` (format: `<pack>/docs/brief-format.md`).
 
 Pack files: `<pack>` is `${CLAUDE_PLUGIN_ROOT}`; if unexpanded (linked install), two levels above what `readlink -f "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/agents/craft-code-reviewer.md"` prints.

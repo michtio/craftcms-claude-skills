@@ -93,3 +93,5 @@ Read only what the task needs; multiple files often apply. **The full task index
 | Deployment: pipeline, project-config/write safely, zero-downtime, CI/CD, rollback | `references/deployment.md` | 2.5K |
 | Drafts & revisions: provisional drafts, autosave, applying, merge | `references/drafts-revisions.md` | 2.5K |
 | Upgrading 5.11 to 5.12.5 [5.12+]: behaviour changes, plugin-code changes, deploy steps | `references/upgrade-5.12.md` | 2.1K |
+
+House rules: no AI or tool attribution and no co-author trailers in commits, PRs, comments, code or docs; no em dashes in prose; US spelling; no model or vendor names in pack files.

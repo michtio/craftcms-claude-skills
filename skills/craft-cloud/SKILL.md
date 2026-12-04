@@ -105,3 +105,5 @@ Load only the reference files your task needs.
 | `references/local-dev.md` | DDEV parity: PHP/DB versions, extension no-op locally, `CRAFT_EPHEMERAL`, S3 emulation | 145 |
 | `references/limitations.md` | Unsupported features and hard caps (6MB response, 16KB header, 60s request, 200MB upload), environments facts, plugin compatibility matrix (community knowledge), mail, logging | 239 |
 | `references/review-checklist.md` | Code review checklist for Cloud projects, by severity: CSRF tokens in cached pages, runtime asset publishing, `tablePrefix`, ephemeral file writes, file logging, queue batching | ~42 |
+
+House rules: no AI or tool attribution and no co-author trailers in commits, PRs, comments, code or docs; no em dashes in prose; US spelling; no model or vendor names in pack files.

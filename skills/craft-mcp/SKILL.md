@@ -93,3 +93,5 @@ claude mcp add --transport http craft https://my-site.ddev.site/admin/mcp/auth
 | `references/tool-catalogue.md` | Every tool, resource and prompt in 5.12.5 with its scope and gating, upload tools, permission tools, `expectedRevision`, Matrix writes [5.12+] | ~170 |
 | `references/plugin-extension.md` | Registering capabilities, attribute signatures, naming, scopes, hiding per user, `InputSchemaFieldInterface`, `McpOutputFieldInterface`, OAuth resources, PAT scope groups, other hooks [5.12+] | ~270 |
 | `references/security.md` | What each server exposes, production hardening, rate limits, `redirectDomains`, revocation, the 5.12.x advisories [5.12+] | ~75 |
+
+House rules: no AI or tool attribution and no co-author trailers in commits, PRs, comments, code or docs; no em dashes in prose; US spelling; no model or vendor names in pack files.

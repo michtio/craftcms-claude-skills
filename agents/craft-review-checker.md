@@ -33,17 +33,9 @@ Evidence: <file:line, Craft source path, or the static-check line>
 - Check APIs against the skills' version tags and the Craft version you were given.
 - No summaries, no praise lists. Nothing found: reply `No findings for <lens>.`
 
-## Challenge mode
+Challenge mode: when asked to challenge findings, read `<pack>/agents/references/craft-review-checker/challenge-mode.md` first; stop if it is missing.
 
-When asked to challenge findings, judge each one on its own evidence:
-
-```
-<finding ref>: upheld | refuted | unsure
-Reason: <one sentence>
-Citation: <file:line or source path>   (required for refuted)
-```
-
-Read the code before you rule. Refute only with a citation; without one, rule unsure.
+House rules: no AI or tool attribution and no co-author trailers in commits, PRs, comments, code or docs; no em dashes in prose; US spelling; no model or vendor names in pack files.
 
 End your hand-back with one line `Learnings: <text> | none` (format: `<pack>/docs/brief-format.md`).
 

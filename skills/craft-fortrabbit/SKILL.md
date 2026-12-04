@@ -117,3 +117,5 @@ Load only the reference files your task needs.
 | `references/asset-storage.md` | Persistent storage, local volumes and `.gitignore`, rsync and SFTP sync, S3 volumes, exclude patterns with `replace` | ~90 |
 | `references/local-dev.md` | DDEV config for a fortrabbit project, `ddev auth ssh`, pulling the database and volumes down, multi-environment config with `CRAFT_ENVIRONMENT` | ~75 |
 | `references/limitations.md` | No root, jobs component (worker for the queue, crons), heavy binaries in jobs only, image transforms, mail, PDF, SSH rate limit, and the repo **detection signals** | ~90 |
+
+House rules: no AI or tool attribution and no co-author trailers in commits, PRs, comments, code or docs; no em dashes in prose; US spelling; no model or vendor names in pack files.

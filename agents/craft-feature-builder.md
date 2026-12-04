@@ -134,9 +134,7 @@ Before telling the user which manual checks apply to a feature (required or opti
 - **TOCTOU in save actions**: if POST data can change the permission context (e.g., sectionId, ownerId), re-check permissions after populating the model. Check → populate → re-check.
 - **Element ID manipulation**: never trust element/block IDs from POST without verifying the user can access the resolved element. Load the element, then `canSave()`/`canView()`.
 - **Access control: walk the full path.** When implementing or fixing access control on a CP screen, enumerate every gate from URL hit to render before making any change. For plugin/module CP screens, the default mental model is the three-node path: (1) CP nav visibility in `getCpNavItem()`, (2) controller `beforeAction()` or per-action `requireAdmin()`/`requirePermission()`, (3) action body gates. Don't fix one gate and ship. Patch every gate blocking the desired flow in one pass. Verify by setting `CRAFT_ALLOW_ADMIN_CHANGES=false` in `.env` and visiting the URL.
-- **Framework assertions**: never assert "Craft does X automatically" or "Yii's default is Y" without verifying. When an `allowAdminChanges`-related symptom appears, the safer assumption is "the plugin/module added a guard" rather than "the framework auto-handles this". Plugins commonly gate their own subnav, settings, and controller actions. Read the actual code before claiming framework behavior.
-- **Parallel element classes for hierarchies**: don't invent two element classes (e.g., `Item` + `ItemReference`) when the relationship is parent/child. Use one class with native Structure. The Category/CategoryGroup pattern is the reference. Inventing parallel classes abandons drafts, revisions, multi-site, search, drag-sort, and conditions for zero upside.
-- **Restructures re-verify rulings**: when relocating or restructuring an existing surface (moving a screen, merging routes, splitting a section), list the standing behavioral decisions that touch it and re-verify each — green routes and tests don't prove the semantics survived the move.
+- **Design rules**: before claiming what Craft or Yii does by default, adding element classes for a hierarchy, or restructuring an existing surface, read `<pack>/agents/references/craft-feature-builder/design-rules.md`; if it is missing, stop and report it.
 
 ## Before hand-back
 
@@ -162,3 +160,5 @@ Before writing a helper, service, utility or Twig helper, look for one that exis
 - Use `->site('*')` in test queries to avoid site-context issues.
 - Test edge cases: empty results, missing instance, expired elements.
 - The closing full-suite run catches regressions — it should not be the first time your new code is tested.
+
+House rules: no AI or tool attribution and no co-author trailers in commits, PRs, comments, code or docs; no em dashes in prose; US spelling; no model or vendor names in pack files.
