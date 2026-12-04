@@ -7,7 +7,8 @@ spend as few calls as possible:
 
   - Selection: only cases that depend on files changed since the last release
     tag (or --since REF), plus the smoke set in evals/smoke.json.
-      behaviour case -> the skills named by its "facts" files, its "cwd"
+      behaviour case -> the skills named by its "facts" files (and the files
+                        their "also" globs match), its "cwd"
                         fixture, and scripts/craft-version.sh / hooks/ for all;
                         a case with "deps" (paths, a trailing / for a folder)
                         depends on exactly those plus its fixture instead
@@ -40,6 +41,7 @@ from __future__ import annotations
 
 import argparse
 import concurrent.futures
+import fnmatch
 import hashlib
 import json
 import os
@@ -95,6 +97,15 @@ def behaviour_deps(case: dict) -> set[str]:
         for fact in case.get("facts", []):
             s = skill_of(fact["file"])
             deps.add(f"skills/{s}/" if s else fact["file"])
+            # "also" globs (an agent's on-demand references): the files they match now,
+            # plus the glob itself so a new or deleted matching file also counts.
+            for pattern in fact.get("also", []):
+                deps.add(pattern)
+                for extra in sorted(REPO.glob(pattern)):
+                    if extra.is_file():
+                        rel = extra.relative_to(REPO).as_posix()
+                        s = skill_of(rel)
+                        deps.add(f"skills/{s}/" if s else rel)
     if case.get("cwd"):
         deps.add(case["cwd"].rstrip("/") + "/")
     if case.get("overlay"):
@@ -103,7 +114,10 @@ def behaviour_deps(case: dict) -> set[str]:
 
 
 def touched(deps: set[str], changed: set[str]) -> bool:
-    return any(c == d or (d.endswith("/") and c.startswith(d)) for d in deps for c in changed)
+    """A dep is a path, a folder (trailing /) or a glob (an "also" pattern)."""
+    return any(c == d or (d.endswith("/") and c.startswith(d))
+               or (any(ch in d for ch in "*?[") and fnmatch.fnmatchcase(c, d))
+               for d in deps for c in changed)
 
 
 def load_cases() -> list[dict]:

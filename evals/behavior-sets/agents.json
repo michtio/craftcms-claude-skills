@@ -76,6 +76,7 @@
     "facts": [
       {
         "file": "agents/craft-feature-builder.md",
+        "also": ["agents/references/craft-feature-builder/*.md"],
         "contains": [
           "At most 4 agents per run",
           "## Checker gate \\(before hand-back\\)",
@@ -321,6 +322,7 @@
     "facts": [
       {
         "file": "agents/craft-debugger.md",
+        "also": ["agents/references/craft-debugger/*.md"],
         "contains": [
           "each with the one check that tells it apart",
           "Run every hypothesis's deciding check before any fix",
@@ -330,6 +332,7 @@
       },
       {
         "file": "agents/craft-feature-builder.md",
+        "also": ["agents/references/craft-feature-builder/*.md"],
         "contains": [
           "after 3 fix attempts",
           "at most 2 re-sweeps\\. Stop after 3 rounds",
@@ -447,6 +450,7 @@
       },
       {
         "file": "agents/craft-feature-builder.md",
+        "also": ["agents/references/craft-feature-builder/*.md"],
         "contains": [
           "(?is)(caller|brief|prompt)[^.]{0,100}gives?[^.]{0,60}gate commit[^.]{0,60}gate files[^.]{0,240}(skip|do not start|never start|no second)[^.]{0,100}gate writer"
         ]
@@ -553,6 +557,7 @@
       },
       {
         "file": "agents/craft-feature-builder.md",
+        "also": ["agents/references/craft-feature-builder/*.md"],
         "contains": [
           "(?is)(caller|brief|prompt)[^.]{0,100}gives?[^.]{0,60}gate commit[^.]{0,60}gate files[^.]{0,240}(skip|do not start|never start|no second)[^.]{0,100}gate writer"
         ]
@@ -652,6 +657,7 @@
       },
       {
         "file": "agents/craft-feature-builder.md",
+        "also": ["agents/references/craft-feature-builder/*.md"],
         "contains": [
           "(?is)(caller|brief|prompt)[^.]{0,100}gives?[^.]{0,60}gate commit[^.]{0,60}gate files[^.]{0,240}(skip|do not start|never start|no second)[^.]{0,100}gate writer"
         ]

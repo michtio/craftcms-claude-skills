@@ -9,8 +9,10 @@
 #   frontmatter       scripts/validate-skills.sh (YAML, listing cap, version-script wiring)
 #   version-script    scripts/test-craft-version.sh golden outputs (sh)
 #   tag-lint          version tags in skills/, plus the linter and floor self-tests
-#   agent-budget      each agent file + its preloaded SKILL.md files <= 48 KB; checker <= 16 KB,
+#   agent-budget      each agent file + its preloaded SKILL.md files <= 90% of 48 KB; checker <= 90% of 16 KB,
 #                     deep reviewer preloads nothing, no reviewer on effort xhigh, declared agent caps (scripts/agent_budget.py)
+#   moves             text moved from agents into agents/references/ is verbatim, with a pointer line
+#                     (scripts/move_check.py, manifest scripts/data/moves.json)
 #   contents          references > 30 KB start with a current line-numbered Contents block
 #   highlights        every CHANGELOG.md section from 1.35.0 on opens with a valid ### Highlights block and
 #                     follows the entry rules (scripts/highlights_check.py --entries), with must-fail fixtures
@@ -107,7 +109,8 @@ gate      "tag-lint skills/"               python3 scripts/craft_tags.py lint sk
 must_fail "tag-lint self-test (untagged craft\\filters\\Cors)" python3 scripts/craft_tags.py lint evals/fixtures/tags/untagged-cors.md
 grep_ok   "tag-lint self-test (3 invalid tags)" '^3 finding(s)' python3 scripts/craft_tags.py lint evals/fixtures/tags/grammar.md
 grep_ok   "floor self-test (patch-release security bullets)" '^5\.12\.3	' python3 scripts/craft_tags.py floor --changelog evals/fixtures/tags/changelog-floor.md
-gate      "agent startup budget (48 KB; checker 16 KB; no xhigh reviewers; agent caps <= 5)" python3 scripts/agent_budget.py
+gate      "agent startup budget (90% of 48 KB; checker 90% of 16 KB; no xhigh reviewers; agent caps <= 5)" python3 scripts/agent_budget.py
+gate      "moved agent text (verbatim, pointer line)" python3 scripts/move_check.py
 must_fail "agent gate self-test (xhigh reviewer)" python3 scripts/agent_budget.py --agents evals/fixtures/agents/xhigh-reviewer
 must_fail "agent cap self-test (Agent tool, no cap line)" python3 scripts/agent_budget.py --agents evals/fixtures/agents/no-cap
 must_fail "agent cap self-test (cap 6)" python3 scripts/agent_budget.py --agents evals/fixtures/agents/cap-6

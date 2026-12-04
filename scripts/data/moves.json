@@ -1,0 +1,35 @@
+{
+  "base": "a6ba14e",
+  "moves": [
+    {
+      "from": "agents/craft-feature-builder.md",
+      "start": "### Manual testing",
+      "end": "## Implementation rules",
+      "to": "agents/references/craft-feature-builder/manual-testing.md"
+    },
+    {
+      "from": "agents/craft-feature-builder.md",
+      "start": "## Simplification pass (before handoff)",
+      "end": "## Reuse before writing",
+      "to": "agents/references/craft-feature-builder/hand-back.md"
+    },
+    {
+      "from": "agents/craft-feature-builder.md",
+      "start": "5. Before hand-back, run and paste both exit codes (0 means untouched): `git diff --quiet <gate commit> HEAD -- <gate files>` and `git diff --quiet <gate commit> -- <gate files> && sh -c 'g=$1; shift; for f; do [ \"$(git rev-parse -q --verify \"$g:$f\")\" = \"$(git hash-object --no-filters -- \"$f\" 2>/dev/null)\" ] || exit 1; done; ! git ls-files -v -- \"$@\" | grep -q \"^[a-zS] \"' lock <gate commit> <gate files>` (working tree, index and skip-worktree or assume-unchanged flags against the gate commit). Run both from the repository root.",
+      "end": "6. No `Agent` tool: use the builder-written flow and say `Gate flow: builder-written (no Agent tool)`.",
+      "to": "agents/references/craft-feature-builder/hand-back.md"
+    },
+    {
+      "from": "agents/craft-feature-builder.md",
+      "start": "- **Report per R id.** End with a table: `R id | acceptance criterion | evidence (test or command) | PASS / FAIL / PENDING`, plus the slice's verification gate result. Checks only a human can do stay PENDING.",
+      "end": "- **Never done on your own.** Green gates mean the slice is ready for review; marking it done in an issue tracker is the user's call after review.",
+      "to": "agents/references/craft-feature-builder/hand-back.md"
+    },
+    {
+      "from": "agents/craft-debugger.md",
+      "start": "## Browser Debugging (Chrome DevTools MCP)",
+      "end": "## Rules",
+      "to": "agents/references/craft-debugger/browser-debugging.md"
+    }
+  ]
+}

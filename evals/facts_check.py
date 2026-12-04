@@ -6,9 +6,15 @@ its answer depends on:
 
   "facts": [{"file": "skills/craft-mcp/SKILL.md",
              "contains": ["regex", ...],        # each must match somewhere
-             "not_contains": ["regex", ...]}]   # none may match
+             "not_contains": ["regex", ...],    # none may match
+             "also": ["agents/references/<agent>/*.md"]}]   # optional globs
 
 Patterns are Python regexes, matched with re.MULTILINE against the whole file.
+"also" (optional) lists globs, resolved like "file", whose matching files are
+read after "file" as one text: an agent's on-demand references count as the
+agent's text (spec 2026-11-30-context-optimisation, R7). Globs that match
+nothing add nothing; "file" itself must still exist.
+
 A case without "facts" fails: every behaviour case must pin the facts it tests,
 so an edit that drops or contradicts them fails CI before any model run.
 
@@ -62,6 +68,10 @@ def check_case(case: dict, root: Path) -> list[str]:
             errors.append(f"{cid}: {fact['file']} does not exist")
             continue
         text = path.read_text(encoding="utf-8")
+        for pattern in fact.get("also", []):
+            for extra in sorted(root.glob(pattern)):
+                if extra.is_file():
+                    text += "\n" + extra.read_text(encoding="utf-8")
         for pat in fact.get("contains", []):
             if not re.search(pat, text, re.M):
                 errors.append(f"{cid}: {fact['file']} no longer contains /{pat}/")

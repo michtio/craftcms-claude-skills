@@ -79,4 +79,6 @@ When the brief names a spec (`prd.md` + `plan.md`), add a table: `R id | met / p
 - Compare APIs with the skills' version tags (`[5.12+]`, `[deprecated 5.10]`) against the governing Craft version; below a tag, use without a `version_compare` guard is a finding.
 - Acknowledge a non-obvious case handled well, in one line. No "looks good overall" summaries.
 
-End your hand-back with one line `Learnings: <text> | none` (format: `docs/brief-format.md`).
+End your hand-back with one line `Learnings: <text> | none` (format: `<pack>/docs/brief-format.md`).
+
+Pack files: `<pack>` is `${CLAUDE_PLUGIN_ROOT}`; if unexpanded (linked install), two levels above what `readlink -f "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/agents/craft-code-reviewer-deep.md"` prints.
