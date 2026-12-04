@@ -27,6 +27,8 @@ This skill generates configuration that references other skills. It does not loa
 
 Five steps. Each step's full procedure lives in a reference; read it before doing the step.
 
+**Pack currency, on every run and rerun:** run `python3 "${CLAUDE_SKILL_DIR}/../../scripts/pack_status.py"` first. When the line starts with `stale`, tell the user the installed and latest versions and the command it prints; setup never refreshes the pack itself.
+
 ### Step 1: Detect the project → `references/detection.md`
 
 **Detect, don't assume.** Resolve everything from `composer.json`, `package.json`, `.ddev/config.yaml`, `templates/`, `config/project/`, `modules/` and `git` state; never flag something as "unknown" when the answer is in a file. The reference lists every structure signal, the dependency table (SEOmatic and `???`, Blitz, Sprig, Formie, Warp, `craftcms/cloud`, `servd/craft-asset-storage`, tooling), front-end and git detection, and hosting signals (`craft-cloud.yaml`, `servd.yaml`, `.fortrabbit/deploy.yml`).

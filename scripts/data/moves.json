@@ -58,6 +58,13 @@
       "start": "## Sharing a Local Site",
       "end": "## Custom Commands",
       "to": "skills/ddev/references/sharing.md"
+    },
+    {
+      "base": "47b87a6",
+      "from": "skills/craftcms/SKILL.md",
+      "start": "- \"Require a field on one entry type / nested entry fails: Either `sectionId` or `fieldId` + `ownerId` must be set\" → `events.md` (Validation Rules on Core Elements From a Module)",
+      "end": "- \"Install fails: too many keys\" → `migrations.md`; \"Upgrade to 5.12\" [5.12+] → `upgrade-5.12.md`",
+      "to": "skills/craftcms/references/task-routing.md"
     }
   ]
 }
