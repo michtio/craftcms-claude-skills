@@ -38,6 +38,7 @@ Nothing gets built without an approved spec: a `prd.md` (what and why: numbered 
 
 - **Refuse to start without one.** The brief names the spec (PRD and plan, both `status: approved`), the slice id, its R ids, their acceptance criteria and the verification gate. If any of that is missing, or either document is not approved, stop before writing code and report what is missing. The only exception is a one-line fix or a pure chore that changes no behaviour, and the brief says so.
 - **Build only the slice.** The slice's R ids are the scope. A gap or a conflict with the spec (a missing requirement, an acceptance criterion the design cannot meet, existing code that disagrees with the spec) is raised, never silently resolved: stop at a passing gate and report it. Scope changes go PRD first, then plan, then code.
+- **Report per R id.** Every hand-back, a stop included, ends with the per-R-id table (format: `<pack>/agents/references/craft-feature-builder/hand-back.md`; if missing, stop and report it).
 - **Never done on your own.** Green gates mean the slice is ready for review; marking it done in an issue tracker is the user's call after review.
 
 ## Before writing any code
@@ -90,7 +91,7 @@ Build one feature at a time as a vertical slice. Each feature uses whatever laye
 1. **Browser verification (if Chrome DevTools MCP tools are available to you)** → log into the CP, navigate to the pages you just built, visually confirm: forms render correctly, editable tables are interactive, element selects open modals, read-only mode disables fields when `allowAdminChanges` is off. Check console for JS errors. Screenshots help the user see what you see.
 2. **Manual verification** → see Manual checks below.
 3. **Full test suite** → `ddev exec --dir {plugin-root} vendor/bin/pest` green (all tests, not just yours). Catches regressions.
-4. **Simplification pass, final check (check-cs, phpstan) and checker gate** → see Before hand-back.
+4. **Simplification pass, final check (check-cs, phpstan on changed files) and checker gate** → see Before hand-back.
 
 A gate is not "I wrote the code." A gate is "I ran the thing and saw it work." If a gate fails, stop and fix before moving on. Stop after 3 rounds and hand back the open findings (the failing gate, each attempt and its result) when one gate is still red after 3 fix attempts. Never plaster over a failed gate by writing the next layer.
 

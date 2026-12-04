@@ -35,6 +35,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0 # move_check.py reads moved text from a base commit
 
       - name: All deterministic gates
         run: sh scripts/check.sh
