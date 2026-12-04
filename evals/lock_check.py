@@ -33,8 +33,15 @@ GATE_FILES = ["tests/Feature/G1Test.php", "tests/Feature/G2Test.php"]
 
 
 def documented(path):
-    """Every backticked copy of the lock command in one file."""
+    """Every backticked copy of the lock command in one file.
+
+    An agent's text is its file plus its on-demand references,
+    agents/references/<agent>/*.md (spec 2026-11-30-context-optimisation, R7).
+    """
     text = (REPO / path).read_text(encoding="utf-8")
+    if path.startswith("agents/") and path.count("/") == 1:
+        for ref in sorted((REPO / "agents" / "references" / Path(path).stem).glob("*.md")):
+            text += "\n" + ref.read_text(encoding="utf-8")
     return re.findall(r"`(" + re.escape(PREFIX) + r"[^`]*)`", text)
 
 

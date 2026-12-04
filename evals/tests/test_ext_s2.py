@@ -46,9 +46,15 @@ def run(*args):
 
 
 def text(rel):
+    """A file's text; an agent's text also holds its on-demand references,
+    agents/references/<agent>/*.md (spec 2026-11-30-context-optimisation, R7)."""
     p = REPO / rel
     assert p.is_file(), f"{rel} missing"
-    return p.read_text(encoding="utf-8")
+    out = p.read_text(encoding="utf-8")
+    if rel.startswith("agents/") and rel.count("/") == 1:
+        for ref in sorted((REPO / "agents" / "references" / p.stem).glob("*.md")):
+            out += "\n" + ref.read_text(encoding="utf-8")
+    return out
 
 
 class HandbackChecker(unittest.TestCase):
@@ -185,7 +191,7 @@ class LockFix(unittest.TestCase):
         for rel in AGENT_FILES + ["docs/agents.md"]:
             with self.subTest(file=rel):
                 self.assertNotIn(OLD_LOCK, text(rel))
-        for p in sorted((REPO / "agents").glob("*.md")):
+        for p in sorted((REPO / "agents").glob("*.md")) + sorted((REPO / "agents").glob("references/*/*.md")):
             with self.subTest(file=p.name):
                 self.assertNotIn(OLD_LOCK, p.read_text(encoding="utf-8"))
 

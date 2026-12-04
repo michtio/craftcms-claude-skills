@@ -359,6 +359,17 @@ class Scenarios(unittest.TestCase):
 REVIEW_FILES = ("skills/craft-gated-build/SKILL.md", "docs/brief-format.md", "agents/craft-feature-builder.md")
 
 
+def agent_text(rel):
+    """A file's text; an agent's text also holds its on-demand references,
+    agents/references/<agent>/*.md (spec 2026-11-30-context-optimisation, R7)."""
+    p = REPO / rel
+    out = p.read_text(encoding="utf-8")
+    if rel.startswith("agents/") and rel.count("/") == 1:
+        for ref in sorted((REPO / "agents" / "references" / p.stem).glob("*.md")):
+            out += "\n" + ref.read_text(encoding="utf-8")
+    return out
+
+
 class ReviewFindings(unittest.TestCase):
     """Facts and checks added after the S3 review (deterministic, no model)."""
 
@@ -369,7 +380,7 @@ class ReviewFindings(unittest.TestCase):
                 by_file.setdefault(f["file"], []).append(f)
             for rel in REVIEW_FILES:
                 self.assertIn(rel, by_file, f"{cid}: no facts on {rel}")
-            text = {rel: (REPO / rel).read_text(encoding="utf-8") for rel in REVIEW_FILES}
+            text = {rel: agent_text(rel) for rel in REVIEW_FILES}
             pinned = [(f["file"], pat, True) for fs in by_file.values() for f in fs
                       for pat in f.get("contains", []) if f["file"] in REVIEW_FILES]
             pinned += [(f["file"], pat, False) for fs in by_file.values() for f in fs
