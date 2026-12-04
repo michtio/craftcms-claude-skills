@@ -428,7 +428,7 @@ Rules for whoever starts the pack's agents (the orchestrator, or you by hand).
 5. A brief to the pack's own agents points at the plan block (path, slice id, R ids, gate command) instead of restating it. A brief to an outside builder stays pasted and standalone.
 6. Split a slice above about 40 gate tests in two, each with its own gate.
 7. Run one agent at a time. A subagent never starts its own subagents, except the agents a pack agent's cap allows (see Agent caps).
-8. In a Craft project, probes and vendor claims run in the playground, and probes touch only a pinned test database. In a plugin repo, scratch worktrees are only for revert-to-prove and throwaway implementations.
+8. In a Craft project, probes and vendor claims run in the playground, and probes touch only a pinned test database. A vendor claim is `scripts/vendor_claim.py <Class>[::<method>]` and a probe is `scripts/probe.sh <file.php>`. In a plugin repo, scratch worktrees are only for revert-to-prove and throwaway implementations.
 
 ## Agent caps
 
