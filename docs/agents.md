@@ -153,7 +153,7 @@ Gate: ddev craft migrate/up succeeds and the JobListingServiceTest Pest filter i
 
 **Model:** Opus (`high` effort)
 **Tools:** Read, Write, Edit, Bash, Grep, Glob, Skill, Agent, WebFetch, TodoWrite, TaskCreate, TaskUpdate, TaskList, ToolSearch, `mcp__chrome-devtools`, `mcp__chrome-devtools-isolated`, `mcp__plugin_chrome-devtools-mcp_chrome-devtools`, `mcp__craft`
-**Skills preloaded:** `craft-site`, `craft-twig-guidelines`, `craft-content-modeling` (on demand: `craft-plugins`, `craft-cloud`, `servd`, `craft-fortrabbit`, `craft-mcp`, `ddev`)
+**Skills preloaded:** `craft-site`, `craft-twig-guidelines` (on demand: `craft-content-modeling` before content-model work, `craft-plugins`, `craft-cloud`, `servd`, `craft-fortrabbit`, `craft-mcp`, `ddev`)
 
 Builds site templates, content architecture, and component systems following atomic design principles. Reuses existing components and Craft's Twig helpers before writing new ones, and ends with the [checker gate](#checker-gate-builders).
 

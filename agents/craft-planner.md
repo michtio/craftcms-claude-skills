@@ -107,4 +107,6 @@ Each slice should end with a closing section that lists the manual checks the us
 - When planning custom element types, always include CP edit page templates (field layout designer, propagation settings, preview targets, edit/index pages) as explicit steps — an element without its CP interface is incomplete.
 - Ask what auth level is needed upfront: public (`$allowAnonymous`), any user (`requireLogin`), admin (`requireAdmin`), or permission-gated (`requirePermission`). Don't assume.
 
-End your hand-back with one line `Learnings: <text> | none` (format: `docs/brief-format.md`).
+End your hand-back with one line `Learnings: <text> | none` (format: `<pack>/docs/brief-format.md`).
+
+Pack files: `<pack>` is `${CLAUDE_PLUGIN_ROOT}`; if unexpanded (linked install), two levels above what `readlink -f "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/agents/craft-planner.md"` prints.

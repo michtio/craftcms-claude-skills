@@ -3,8 +3,14 @@
 
 An agent starts with its own file plus every skill in its `skills:` frontmatter
 preloaded in full. Startup bytes = agents/<agent>.md + skills/<s>/SKILL.md for
-each preloaded skill; the budget is 48 KB (~12K tokens at ~4 bytes per token).
+each preloaded skill; the cap is 48 KB (~12K tokens at ~4 bytes per token).
 Skills not preloaded are loaded on demand with the Skill tool.
+
+Target (spec 2026-11-30-context-optimisation, R5): every agent stays at or under
+90% of its cap, rounded down to whole bytes (44,236 of 48 KB; 14,745 of the
+checker's 16 KB). An agent above it fails, and the failure line names the agent
+and says 90%. Text needed only late in a run moves to agents/references/<agent>/
+and loads on demand (scripts/move_check.py proves those moves verbatim).
 
 Deep-review team rules (spec 2026-11-26-deep-review-team, R7):
   - craft-review-checker starts under 16 KB (it runs once per lens);
@@ -35,6 +41,7 @@ CAPS = {"craft-review-checker": 16 * 1024}
 NO_PRELOAD = {"craft-code-reviewer-deep"}
 NO_AGENT = {"craft-review-checker", "craft-gate-writer"}
 MAX_AGENTS = 5
+TARGET = 0.9
 CAP_LINE = re.compile(r"At most (\d+) agents per (?:run|review)\b")
 
 
@@ -79,8 +86,11 @@ def main() -> int:
         total = agent.stat().st_size + sum(sizes.values())
         cap = CAPS.get(agent.stem, BUDGET)
         cap_label, problems = agent_cap(agent)
+        target = int(cap * TARGET)
         if total > cap:
             problems.append(f"over {cap // 1024} KB")
+        elif total > target:
+            problems.append(f"above 90% of {cap // 1024} KB ({total:,} > {target:,} bytes)")
         if agent.stem in NO_PRELOAD and skills:
             problems.append("must not preload skills")
         if ("reviewer" in agent.stem or "checker" in agent.stem) and effort(agent) == "xhigh":
@@ -91,7 +101,8 @@ def main() -> int:
         print(f"{flag} {agent.stem:26} {cap_label}  {total / 1024:5.1f} KB (~{total // 4 // 1000}K tokens) = "
               f"agent {agent.stat().st_size / 1024:.1f} + {parts or 'no preloads'}"
               + (f"  <- {'; '.join(problems)}" if problems else ""))
-    print(f"budget {BUDGET // 1024} KB per agent (checker {CAPS['craft-review-checker'] // 1024} KB); at most {MAX_AGENTS} agents started; {over} failing")
+    print(f"budget {BUDGET // 1024} KB per agent (checker {CAPS['craft-review-checker'] // 1024} KB), "
+          f"target 90% ({int(BUDGET * TARGET):,} bytes; checker {int(CAPS['craft-review-checker'] * TARGET):,}); at most {MAX_AGENTS} agents started; {over} failing")
     return 1 if over else 0
 
 
