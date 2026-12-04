@@ -417,6 +417,19 @@ mcpServers:
 
 The server starts with the agent and stops when it ends, so it never loads in the main session. The pack's own agents are plugin agents, and plugin agents ignore `mcpServers`, so this pattern needs a project or user copy of the agent.
 
+## Run rules
+
+Rules for whoever starts the pack's agents (the orchestrator, or you by hand).
+
+1. A review-fix round goes to a fresh agent that gets the findings, the files and the gate command. A long builder is never resumed, except for a one-line follow-up.
+2. Every test run, install and CI run writes to a log file. Read the summary line, the failures or the last 30 lines of it. Read diffs with `--stat` and files by line range.
+3. Agents run their gate groups and race tests on the default engine, or the playground's `engines` target where the engine matters. The full engine, PHP and Craft matrix runs once through the local CI runner in the orchestrator's shell, as merge evidence.
+4. Choose the model by risk: small slices and non-security reviews on Sonnet; multi-file builds and gate writers on Opus; deep review only for security-heavy code (auth, tokens, permissions, crypto, sessions) on Fable; log scanning and mechanical edits on Haiku.
+5. A brief to the pack's own agents points at the plan block (path, slice id, R ids, gate command) instead of restating it. A brief to an outside builder stays pasted and standalone.
+6. Split a slice above about 40 gate tests in two, each with its own gate.
+7. Run one agent at a time. A subagent never starts its own subagents.
+8. In a Craft project, probes and vendor claims run in the playground, and probes touch only a pinned test database. In a plugin repo, scratch worktrees are only for revert-to-prove and throwaway implementations.
+
 ## Agent caps
 
 Every agent that can start agents declares a cap, checked in CI by `scripts/agent_budget.py`: at most 5 for the deep reviewer, 4 for the feature builder (gate writer, checker, two re-checks), 3 for the site builder, 0 for every agent without the `Agent` tool. The cap line in the agent file reads `At most N agents per <run|review>`; a missing line or a cap above 5 fails the build.

@@ -141,3 +141,5 @@ Compare **origin against origin, in both directions**. A one-way "commits behind
 | Multi-plugin local dev: path repositories, canonical semantics, branch aliases, duplicate package names | `references/path-repositories.md` |
 | Shared libraries: release order, additive minors breaking released consumers, module migrations reaching installs through consumer migrations | `references/shared-libraries.md` |
 | Purging content from published history: `git filter-repo` re-runs, `--refs`/`--partial` scoping, tree-hash verification, blob-level sweeps | `references/history-rewrites.md` |
+
+House rules: no AI or tool attribution and no co-author trailers in commits, PRs, comments, code or docs; no em dashes in prose; US spelling; no model or vendor names in pack files.

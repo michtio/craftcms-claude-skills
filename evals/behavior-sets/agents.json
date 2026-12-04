@@ -40,6 +40,7 @@
       },
       {
         "file": "agents/craft-review-checker.md",
+        "also": ["agents/references/craft-review-checker/*.md"],
         "contains": [
           "## Challenge mode",
           "Refute only with a citation"

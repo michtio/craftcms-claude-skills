@@ -5,17 +5,20 @@ Spec 2026-11-30-context-optimisation, R6 and AC6. Each entry of the manifest
 (default <repo>/scripts/data/moves.json) names one moved block:
 
     {"base": "<commit before the moves>",
-     "moves": [{"from": "agents/<agent>.md",
+     "moves": [{"from": "agents/<agent>.md",     # or skills/<name>/SKILL.md
+                "base": "<optional commit for this move; overrides the top-level base>",
                 "start": "<first line of the block>",
                 "end": "<first line after the block>" | null,   # null: to end of file
-                "to": "agents/references/<agent>/<topic>.md"}]}
+                "to": "agents/references/<agent>/<topic>.md"}]}   # or skills/<name>/references/<file>
 
 For every move the block is read from `git show <base>:<from>` (lines start up
 to, not including, end) and must:
   - sit contiguously and byte-identical in the working-tree `to` file;
   - be gone from `from`: its start line no longer appears there as a line;
   - be replaced by a pointer line in `from` naming `<pack>/<to>` and the word
-    stop (what to do when the reference is missing).
+    stop (what to do when the reference is missing). For a move out of
+    skills/<name>/SKILL.md the pointer may instead name `references/<file>`
+    (the skill-relative path of `to`).
 
 An empty, missing or unreadable manifest fails, as does an empty moves list.
 Each failure prints one line naming the `from` file; a clean run prints one
@@ -81,8 +84,14 @@ def check_move(repo: Path, base: str, move: dict) -> list[str]:
     now = now_path.read_text(encoding="utf-8").splitlines()
     if move["start"] in now:
         errors.append(f"FAIL {tag}: start line {move['start']!r} is still in {src}")
-    if not any(f"<pack>/{to}" in line and "stop" in line.lower() for line in now):
-        errors.append(f"FAIL {tag}: {src} has no pointer line naming <pack>/{to} that says stop")
+    names = [f"<pack>/{to}"]
+    parts = Path(src).parts
+    if len(parts) == 3 and parts[0] == "skills" and parts[2] == "SKILL.md":
+        prefix = f"skills/{parts[1]}/"
+        if to.startswith(prefix + "references/"):
+            names.append(to[len(prefix):])
+    if not any(any(n in line for n in names) and "stop" in line.lower() for line in now):
+        errors.append(f"FAIL {tag}: {src} has no pointer line naming {' or '.join(names)} that says stop")
     return errors
 
 
@@ -105,7 +114,7 @@ def main() -> int:
         return 1
     errors = []
     for move in moves:
-        errors += check_move(repo, base, move)
+        errors += check_move(repo, move.get("base") or base, move)
     for line in errors:
         print(line)
     if errors:

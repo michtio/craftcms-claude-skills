@@ -114,3 +114,5 @@ The `templates/` directory contains starter files for each project type. Read th
 
 - Detect as much as possible from existing files — minimize questions.
 - The generated config should reference the Craft CMS skills (`craftcms`, `craft-site`, `craft-php-guidelines`, `craft-garnish`, etc.) in comments so the user knows what's available.
+
+House rules: no AI or tool attribution and no co-author trailers in commits, PRs, comments, code or docs; no em dashes in prose; US spelling; no model or vendor names in pack files.

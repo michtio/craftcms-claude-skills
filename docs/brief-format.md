@@ -43,6 +43,8 @@ Then two more sections:
 
 6. Work in a Craft repo uses the pack's agents, or a general-purpose agent only with an explicit tool list, never an unscoped one.
 
+Briefs to the pack's own agents also follow the [run rules](agents.md#run-rules).
+
 ## The hand-back
 
 After the work, write the hand-back file. It has exactly these six kinds of line. Each starts at the beginning of its line, in plain text, with no list marker, no bold and no code fence in the real file:

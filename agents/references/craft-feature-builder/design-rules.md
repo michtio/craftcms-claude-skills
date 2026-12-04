@@ -1,0 +1,5 @@
+# craft-feature-builder: design rules
+
+- **Framework assertions**: never assert "Craft does X automatically" or "Yii's default is Y" without verifying. When an `allowAdminChanges`-related symptom appears, the safer assumption is "the plugin/module added a guard" rather than "the framework auto-handles this". Plugins commonly gate their own subnav, settings, and controller actions. Read the actual code before claiming framework behavior.
+- **Parallel element classes for hierarchies**: don't invent two element classes (e.g., `Item` + `ItemReference`) when the relationship is parent/child. Use one class with native Structure. The Category/CategoryGroup pattern is the reference. Inventing parallel classes abandons drafts, revisions, multi-site, search, drag-sort, and conditions for zero upside.
+- **Restructures re-verify rulings**: when relocating or restructuring an existing surface (moving a screen, merging routes, splitting a section), list the standing behavioral decisions that touch it and re-verify each — green routes and tests don't prove the semantics survived the move.

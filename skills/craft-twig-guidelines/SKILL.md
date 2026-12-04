@@ -93,3 +93,5 @@ Use `WebFetch` on specific doc pages when something isn't covered here.
 21. **`|upper`/`|lower` on identifiers** [changed 5.12]: casing follows the site language, so a Turkish site lowercases `I` to `ı`. Pass `('en')` for codes and handles. See `references/craft-5-12-changes.md`.
 22. **`heading()` / `h()` on an older site**: `heading()` and `h()` need [5.10+]. Before 5.10: build the tag from the level yourself. `{{ tag('h' ~ level, { text: title }) }}` (`tag()` takes an attributes array; `text` is encoded, `html` is not) or `{% tag 'h' ~ level with { class: 'text-xl' } %}Subsection{% endtag %}`. Don't ship `heading()` / `h()` to a site below 5.10.
 23. **`url()` with `false`** [5.11+] strips every query param from an absolute URL. Before 5.11: `siteUrl(craft.app.request.pathInfo)`.
+
+House rules: no AI or tool attribution and no co-author trailers in commits, PRs, comments, code or docs; no em dashes in prose; US spelling; no model or vendor names in pack files.

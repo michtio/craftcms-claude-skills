@@ -152,3 +152,5 @@ Read the reference file(s) your task needs — each costs input tokens on every 
 
 - **Codeception vs Pest**: use Pest + craft-pest-core for new plugin work, Codeception only for Craft core or an existing Codeception suite; pure-logic tests extend `PHPUnit\Framework\TestCase` without booting Craft. See `patterns.md` (Two harnesses; Pure unit tests).
 - **A green suite is not proof**: service-layer tests never see the HTTP layer, a seeded dev install is not authoritative, a console harness is not a browser, one long-lived process is not a sequence of requests, and a suite not in CI rots. See `patterns.md` (What a green suite does not prove).
+
+House rules: no AI or tool attribution and no co-author trailers in commits, PRs, comments, code or docs; no em dashes in prose; US spelling; no model or vendor names in pack files.

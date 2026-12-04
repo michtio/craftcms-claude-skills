@@ -143,15 +143,7 @@ Redis: the web container reaches it at `redis:6379` (no password by default). Th
 
 Mailpit is built into DDEV core — no add-on installation needed. Outgoing mail is captured automatically. Access the web UI with `ddev mailpit`, or `ddev describe` shows its URL (e.g. `https://{project}.ddev.site:8026`).
 
-## Sharing a Local Site
-
-```bash
-ddev share                     # Expose the project on a temporary public URL
-```
-
-Craft's MCP endpoint [5.12+] rejects `ddev share` hostnames (see `craft-mcp`).
-
-`ddev share` defaults to the ngrok provider, which requires a free ngrok.com account and a configured ngrok auth token. (`cloudflared` is an alternative provider via `--provider=cloudflared`, no account required, but ngrok is the default.)
+Sharing a local site (`ddev share`, ngrok or cloudflared, the Craft MCP caveat): read `references/sharing.md`; if it is missing, stop and report it.
 
 ## Custom Commands
 
@@ -205,3 +197,5 @@ When a config value "won't change," check the resolved environment (`ddev exec p
 | `references/browser-debugging.md` | ~680 | Chrome DevTools MCP: installation, capabilities, when to use it, logging into the CP on a DDEV site, project-level setup. |
 
 Task examples: "symlink a local plugin into the project" or "run my plugin's tests" → `plugin-development.md`; "inspect the CP / check console errors in a browser" → `browser-debugging.md`.
+
+House rules: no AI or tool attribution and no co-author trailers in commits, PRs, comments, code or docs; no em dashes in prose; US spelling; no model or vendor names in pack files.

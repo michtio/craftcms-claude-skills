@@ -1,0 +1,3 @@
+# craft-gated-build: the brief file
+
+Write `<work>/brief.md` (step 1.2) per `docs/brief-format.md`: a `# Brief: <slice id> <slice title>` heading, the fields `Slice:`, `Project root:`, `Craft version:`, `Gate commit:` (or `none`), `Gate files:` (space separated) and `Pest command:`; a `## R<n>` section per requirement with its text and `AC<n>:` lines verbatim; `## Pointers` (`<pack>/skills/craftcms/SKILL.md`, the project's `CLAUDE.md` and the references the slice needs); `## Rules` with its four rules (never edit a gate file; stop at a passing gate; at most 3 rounds; commit before the hand-back).

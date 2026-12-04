@@ -116,3 +116,5 @@ Before every commit:
 6. Section headers present and correct
 7. Imports flat alphabetical (ECS-enforced, not "PHP globals first")
 8. No em-dashes (—) or en-dashes (–) in user-facing copy (`Craft::t()` strings, labels, CP notices, README, docs)
+
+House rules: no AI or tool attribution and no co-author trailers in commits, PRs, comments, code or docs; no em dashes in prose; US spelling; no model or vendor names in pack files.

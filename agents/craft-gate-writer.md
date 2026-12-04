@@ -39,6 +39,8 @@ Open: <tests or questions, or none>
 Learnings: <text> | none
 ```
 
+House rules: no AI or tool attribution and no co-author trailers in commits, PRs, comments, code or docs; no em dashes in prose; US spelling; no model or vendor names in pack files.
+
 The `Learnings:` line is the last line, as in `<pack>/docs/brief-format.md`.
 
 Pack files: `<pack>` is `${CLAUDE_PLUGIN_ROOT}`; if unexpanded (linked install), two levels above what `readlink -f "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/agents/craft-gate-writer.md"` prints.

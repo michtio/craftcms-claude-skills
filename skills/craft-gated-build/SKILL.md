@@ -50,7 +50,7 @@ Builder-written flow: no gate writer, and the brief says `Gate commit: none`.
 
 ## 3. The brief file
 
-Write `<work>/brief.md` (step 1.2) per `docs/brief-format.md`: a `# Brief: <slice id> <slice title>` heading, the fields `Slice:`, `Project root:`, `Craft version:`, `Gate commit:` (or `none`), `Gate files:` (space separated) and `Pest command:`; a `## R<n>` section per requirement with its text and `AC<n>:` lines verbatim; `## Pointers` (`<pack>/skills/craftcms/SKILL.md`, the project's `CLAUDE.md` and the references the slice needs); `## Rules` with its four rules (never edit a gate file; stop at a passing gate; at most 3 rounds; commit before the hand-back).
+Brief fields and sections: read `references/brief-file.md` before writing `<work>/brief.md`; if it is missing, stop and report it.
 
 Absolute pack paths; the plan's deliverable and layers under the heading. Each outside builder gets a copy, `<work>/brief-<name>.md`, with its clone as `Project root:`.
 
@@ -152,3 +152,5 @@ Add the gate writer's table, disputed gate tests (line and reason) and open find
 A slice passes only when every `R<n>` is `PASS`, the hand-back check passed, the gate is green under your own run and both lock checks are `exit 0`. Passing means ready for review, never done: that is the user's call.
 
 **Learnings.** Queue hand-back `Learnings:` lines via `<pack>/scripts/learnings.py --project <root> add "<text>"`, then follow `<pack>/skills/craft-project-setup/references/pack-learnings.md`.
+
+House rules: no AI or tool attribution and no co-author trailers in commits, PRs, comments, code or docs; no em dashes in prose; US spelling; no model or vendor names in pack files.
