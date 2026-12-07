@@ -92,7 +92,20 @@ expect($service->getLoginRecordFor($user->id))->not->toBeNull();
 
 Then verify the *wiring* (that the listener is registered at all) with an HTTP test or code review — an event-trigger test proves the handler works, not that it's attached.
 
-Setting `requireUserAgentAndIpForSession => false` in the test config is a third option, but it changes the behavior under test and only helps if nothing else in the chain needs a real request. Prefer the two above.
+**For authentication tests that must run the real login** (a password path you block, a lockout, what `login()` returns), turn the gate off for the test environment and give the request a user agent:
+
+```php
+// config/general.php: 'test' is whatever CRAFT_ENVIRONMENT your phpunit.xml.dist pins
+->requireUserAgentAndIpForSession(App::env('CRAFT_ENVIRONMENT') !== 'test')
+```
+
+```php
+Craft::$app->getRequest()->getHeaders()->set('User-Agent', 'pest');
+```
+
+Both are needed. With the gate on, `login()` returns `false`. Without a user agent, `User::getAuthKey()` runs `md5(null)`, a PHP deprecation that a strict suite turns into a failure. Keep these tests few: the setting changes the behavior under test, so the two approaches above stay the default.
+
+Load the user the way login does: `Craft::$app->getUsers()->getUserByUsernameOrEmail($email)`. `User::find()` does not select the password hash, so `$user->authenticate($password)` on a queried user fails for every password, the right one included.
 
 ## CP-surface controller tests: three orthogonal pins
 

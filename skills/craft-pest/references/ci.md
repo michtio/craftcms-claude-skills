@@ -12,6 +12,7 @@ For the full `code-analysis.yaml` workflow (PHP matrix, Composer caching, `--no-
 - Invocation from the plugin's own root
 - Database service and the test database
 - Verifying against a fresh database
+- Deploys: install without dev packages
 
 ## `check-cs`, never `fix-cs`
 
@@ -94,7 +95,7 @@ The suite needs a MySQL (or Postgres) service and the test database to exist bef
 
 `MYSQL_DATABASE` creates it, so no separate create step is needed.
 
-The env vars here are the *outer* environment, and they are what supplies the **connection coordinates** — `CRAFT_DB_SERVER: 127.0.0.1` is correct for a GitHub Actions service container and wrong inside DDEV. That division of labour only works if the suite's `phpunit.xml.dist` declares those variables with `default="true"` rather than forcing them; a forced local hostname (`value="db"`) overrides this block and the job can't connect. See `isolation.md` (Force the database name, default everything else) — if you find yourself adding an `/etc/hosts` alias so `db` resolves on the runner, fix the `<env>` entry instead.
+The env vars here are the *outer* environment, and they are what supplies the **connection coordinates**: `CRAFT_DB_SERVER: 127.0.0.1` is correct for a GitHub Actions service container and wrong inside DDEV. That division of labour only works if the suite's `phpunit.xml.dist` leaves those variables out: craft-pest applies every `<env>` entry as an override, so a local hostname there (`value="db"`) beats this block and the job can't connect. See `isolation.md` (Pin the database name, leave connection coordinates out). If you find yourself adding an `/etc/hosts` alias so `db` resolves on the runner, fix the `<env>` entry instead.
 
 The suite still decides its own **database name**: the `phpunit.xml.dist` pin and `tests/bootstrap.php` apply on top, and the bootstrap pins win (set last, before Craft boots), which is the behavior you want.
 
@@ -122,3 +123,9 @@ If you want the guard locally too, add a script that recreates the database befo
 ```
 
 Run `test:fresh` after any schema change and before believing a green suite; keep plain `test` for the fast inner loop.
+
+## Deploys: install without dev packages
+
+`markhuot/craft-pest-core` is a `yii2-extension` with a bootstrap class (`markhuot\craftpest\Pest`). Wherever it is installed, Craft runs that bootstrap on every request: it attaches behaviors to every entry, element query and field, and registers container definitions. In a site, adding Pest as a dev dependency therefore changes production unless the deploy skips dev packages.
+
+Whenever a site project adds Pest, check every deploy path (CI workflow, Forge or Ploi script, buildpack, Docker build) runs `composer install --no-dev` (with `--no-interaction` and an optimized autoloader as the project already does). A deploy that runs plain `composer install` ships the test harness into production.

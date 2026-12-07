@@ -59,6 +59,8 @@ Point Pest at it with `bootstrap="tests/bootstrap.php"` in `phpunit.xml.dist`.
 
 Why this file *and* the XML `<env>` entries: the bootstrap works regardless of how the suite is invoked (it's a plain `require`), while the `<env>` entries are what `InstallsCraft` reads on the correct-invocation path. Belt and braces — either one alone leaves a hole.
 
+**When `config/db.php` reads a DSN, pin the DSN.** Some sites build the connection from one variable, for example `'dsn' => App::env('DB_DSN')`. A DSN wins over the separate database setting, so pinning `CRAFT_DB_DATABASE` changes nothing and the suite runs against the dev database. Pin that variable instead, with `dbname=db_test` in it (`mysql:host=db;port=3306;dbname=db_test`), in the bootstrap pins and as an `<env>` entry, and make the guard below check the database the connection actually uses.
+
 **Create the database first.** Nothing in this chain creates it: `ddev mysql -e 'CREATE DATABASE IF NOT EXISTS db_test'`.
 
 **Then make the guard fail closed.** Pins can be bypassed (a new invocation path, a CI runner with different env precedence, a refactored bootstrap), and the failure mode is silent writes to a live install — one real suite had been quietly writing to a development database *and running `migrate/up` through the tool under test*. Add a hard assertion to `tests/bootstrap.php` after the pins, before anything else runs:
@@ -75,6 +77,24 @@ if ($db !== 'db_test') {
 A wrong database is now a loud one-line failure instead of a polluted install discovered weeks later. Keep the check on the *resolved* value (`App::env()`), not on what you just pinned — the point is to catch the paths where the pin didn't take.
 
 **The guard must throw, not `exit(1)`.** Under Pest, the process's exit status is decided by Pest's own shutdown handling — an `exit(1)` in the bootstrap prints the refusal and then hands the shell **0**. That is a guard that fails open exactly where it matters (CI), which is worse than no guard because it reads as protection. A thrown `RuntimeException` makes PHPUnit report "Error in bootstrap script" and exit non-zero.
+
+**A guard that needs Craft belongs in `beforeEach()`, not at the top of `tests/Pest.php`.** Pest loads `tests/Pest.php` before craft-pest boots Craft, so top-level code there that touches `Craft::$app` (for example to read the connected database name) fails with "Class "Craft" not found". The bootstrap guard above works because it only reads env through `craft\helpers\App`, which the Composer autoloader provides. To check the live connection, do it per test:
+
+```php
+// tests/Pest.php
+uses(
+    \markhuot\craftpest\test\TestCase::class,
+    \markhuot\craftpest\test\RefreshesDatabase::class,
+)
+    ->beforeEach(function () {
+        // MySQL; on PostgreSQL use SELECT current_database()
+        $db = Craft::$app->getDb()->createCommand('SELECT DATABASE()')->queryScalar();
+        if ($db !== 'db_test') {
+            throw new RuntimeException("Tests connected to '{$db}', expected 'db_test'.");
+        }
+    })
+    ->in(__DIR__);
+```
 
 Then prove the guard isn't vacuous: point the pin at a bogus database name, run the suite, and check `echo $?` is non-zero. A guard nobody has watched fire is a comment, not a guard.
 
@@ -130,19 +150,12 @@ Setting it *before* app creation (or in `php.ini`) is not sufficient on its own:
         </include>
     </source>
     <php>
-        <!-- Force ONLY what local dev gets wrong: the database name and the
-             table prefix. Everything else stays default-only so a CI job's own
-             MySQL service env flows through. -->
+        <!-- Pin ONLY what local dev gets wrong: the database name and the
+             table prefix. Connection coordinates (driver, server, port, user,
+             password) stay out of this file so DDEV's and a CI job's own env
+             flows through. -->
         <env name="CRAFT_DB_DATABASE" value="db_test"/>
         <env name="CRAFT_DB_TABLE_PREFIX" value=""/>
-
-        <!-- Defaults, not overrides: `default="true"` applies the value only when
-             the variable isn't already set in the environment. -->
-        <env name="CRAFT_DB_DRIVER" value="mysql" default="true"/>
-        <env name="CRAFT_DB_SERVER" value="db" default="true"/>
-        <env name="CRAFT_DB_PORT" value="3306" default="true"/>
-        <env name="CRAFT_DB_USER" value="db" default="true"/>
-        <env name="CRAFT_DB_PASSWORD" value="db" default="true"/>
 
         <env name="QUEUE_DRIVER" value="sync"/>
         <env name="CRAFT_INSTALL_EMAIL" value="test@example.com"/>
@@ -152,7 +165,7 @@ Setting it *before* app creation (or in `php.ini`) is not sufficient on its own:
 </phpunit>
 ```
 
-### Force the database name, default everything else
+### Pin the database name, leave connection coordinates out
 
 The split above is what makes one config work on both a developer's machine and a CI runner, and it's worth understanding *why* rather than copying it.
 
@@ -161,11 +174,11 @@ The split above is what makes one config work on both a developer's machine and 
 - `CRAFT_DB_DATABASE` — the whole point of the isolation. Local dev supplies the *development* database, and that is the value you must beat.
 - `CRAFT_DB_TABLE_PREFIX` — a stale or absent prefix produces "table doesn't exist" errors that look like migration problems. Pin it explicitly to whatever your plugin expects (usually empty).
 
-**Never unconditionally force** connection coordinates — driver, server, port, user, password. Those are correct in each environment already and wrong everywhere else. Hardcoding a local hostname is the specific trap: `<env name="CRAFT_DB_SERVER" value="db"/>` is right inside DDEV (where `db` is the database container) and breaks a GitHub Actions runner, where the service is reachable at `127.0.0.1`. The suite then fails to connect with an error that says nothing about the config that caused it.
+**Never put connection coordinates in `<env>`**: driver, server, port, user, password. Those are correct in each environment already and wrong everywhere else. Hardcoding a local hostname is the specific trap: `<env name="CRAFT_DB_SERVER" value="db"/>` is right inside DDEV (where `db` is the database container) and breaks a GitHub Actions runner, where the service is reachable at `127.0.0.1`. The suite then fails to connect with an error that says nothing about the config that caused it.
 
-If you've reached for an `/etc/hosts` alias in CI to make `db` resolve, that's the signal you've forced a value you should have defaulted. It's a workaround for a self-inflicted problem, not a pattern — remove the force instead.
+If you've reached for an `/etc/hosts` alias in CI to make `db` resolve, that's the signal you've pinned a value the environment should supply. It's a workaround for a self-inflicted problem, not a pattern: remove the `<env>` entry instead.
 
-PHPUnit's `default="true"` attribute is the right tool: the value is applied only when the variable is **not** already present in the environment. So a DDEV shell (which exports `CRAFT_DB_SERVER` etc.) and a CI job (which sets them in the workflow `env:`) both win, while a bare local run still gets something sensible. Compare `force="true"`, which overrides — and note that neither attribute touches `$_SERVER`, which is why the `tests/bootstrap.php` pins exist (see the caveat below).
+There is no "default only" form of `<env>` to fall back on. PHPUnit's schema allows `name`, `value`, `verbatim` and `force`; a `default="true"` attribute is not in it, and PHPUnit 12 reports it as a configuration validation warning. A plain `<env>` already leaves an existing `getenv()` value alone in PHPUnit itself, but craft-pest's `InstallsCraft::loadPhpunitXmlEnvironmentVariables()` then sets every `<env>` entry into `putenv()`, `$_ENV` and `$_SERVER` unconditionally, so under craft-pest each entry is an override whatever its attributes. A DDEV shell (which exports `CRAFT_DB_SERVER` etc.) and a CI job (which sets them in the workflow `env:`) already supply the coordinates; leave them out and both work.
 
 The corollary on the CI side: the workflow supplies the connection coordinates in its own `env:` block, and they flow through untouched. See `ci.md` (Database service).
 

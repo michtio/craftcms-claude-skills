@@ -1,6 +1,6 @@
 ---
 name: craft-pest
-description: "Testing Craft CMS 5 plugins and modules with Pest: test isolation, database safety, and the markhuot/craft-pest-core harness. ALWAYS load when writing, running, fixing, or reviewing tests for a Craft plugin or module, and whenever a suite touches a real Craft install. Covers opt-in rollback, tests/Pest.php + tests/bootstrap.php wiring, phpunit.xml.dist <env> pins (DB name, table prefix, connection, CRAFT_ENVIRONMENT against server-scoped locks), why --configuration= defeats isolation, fail-closed DB guards, installing the plugin under test, timezone pinning, per-test site fixtures, idempotent Install migrations, stale service caches, audit sinks, queue stubs, factories, HTTP/DB assertions, CI jobs."
+description: "Testing Craft CMS 5 plugins and modules with Pest: test isolation, database safety, and the markhuot/craft-pest-core harness. ALWAYS load when writing, running, fixing, or reviewing tests for a Craft plugin or module, and whenever a suite touches a real Craft install. Covers opt-in rollback, tests/Pest.php + tests/bootstrap.php wiring, phpunit.xml.dist <env> pins (DB name, table prefix, CRAFT_ENVIRONMENT against server-scoped locks), why --configuration= defeats isolation, fail-closed DB guards, installing the plugin under test, timezone pinning, per-test site fixtures, idempotent Install migrations, stale service caches, audit sinks, queue stubs, factories, HTTP/DB assertions, CI jobs."
 when_to_use: "Triggers on: Pest, pestphp, craft-pest-core, RefreshesDatabase, InstallsCraft, vendor/bin/pest, composer test, ddev craft pest, db_test, CRAFT_DB_DATABASE, BusyResourceException, GET_LOCK, Entry::factory(), assertDatabaseHas, createIndexIfMissing, UserPermissions::reset(), TestCaseAlreadyInUse, cookieValidationKey with --filter, 'too many keys', 'tests pollute the database', 'passes alone but fails in the suite', 'two suites deadlock', 'datetimes off by hours in tests', flaky order-dependent test, no CI Pest job. Do NOT trigger for front-end/JS testing or PHP style analysis."
 allowed-tools: "Bash(sh ${CLAUDE_SKILL_DIR}/scripts/craft-version.sh)"
 ---
@@ -98,7 +98,10 @@ Run this against any plugin suite you inherit, write, or review. Each line has f
 | `CRAFT_ENVIRONMENT` pinned uniquely per plugin | `phpunit.xml.dist` | Suites share server-scoped `GET_LOCK` names — `BusyResourceException`/deadlocks even across separate databases |
 | `date_default_timezone_set('UTC')` **after** app creation | `tests/bootstrap.php` | Datetimes shift by the install's UTC offset |
 | Same pins present as `<env>` entries | `phpunit.xml.dist` | Correct-invocation path has no pins |
-| DB name + table prefix forced; coordinates `default="true"` | `phpunit.xml.dist` | A forced local hostname breaks CI runners |
+| DB name + table prefix pinned; no connection coordinates, no `default=` | `phpunit.xml.dist` | A pinned local hostname breaks CI runners |
+| `DB_DSN` pinned (`dbname=db_test`) when `config/db.php` reads it | `tests/bootstrap.php` | The DSN wins: suite runs against the dev database |
+| Guards that need `Craft::$app` in `beforeEach()` | `tests/Pest.php` | Top-level code runs before Craft boots: "Class "Craft" not found" |
+| Deploys run `composer install --no-dev` | deploy workflow | craft-pest-core boots in production and attaches behaviors |
 | `Install::safeUp()` guarded with `createIndexIfMissing()` / `Db::findForeignKey()` | `src/migrations/Install.php` | Duplicate keys accumulate to MySQL's 64-per-table cap |
 | Sites created per-test and deleted in `afterEach()` | tests, `tests/Pest.php` | Durable sites mutate the shared test database |
 | Suite invoked from the plugin's own root | `composer test`, CI, DDEV | `<env>` pins silently ignored |
@@ -125,7 +128,7 @@ Read the reference file(s) your task needs — each costs input tokens on every 
 - "Tests pollute a shared playground install" → `shared-state.md`
 - "`Install.php` changes aren't reaching the test database" → `shared-state.md` (Schema drift)
 - "Expiry/date assertions fail intermittently, or datetimes come back hours off" → `isolation.md` (Pin the process timezone)
-- "Suite connects fine locally but can't reach the database on CI" → `isolation.md` (Force the database name, default everything else) + `ci.md`
+- "Suite connects fine locally but can't reach the database on CI" → `isolation.md` (Pin the database name, leave connection coordinates out) + `ci.md`
 - "Install fails with too many keys / duplicate indexes piling up" → `shared-state.md` (Install migrations must be idempotent)
 - "Set up a multi-site test / my test site's queries ignore siteId" → `craft-state.md` (Site fixtures) + the `craftcms` skill's `architecture.md`
 - "My fixture-cleanup sweep isn't deleting anything / fixtures leak into a shared install" → `craft-state.md` (Prefix-matching sweeps)
@@ -142,7 +145,7 @@ Read the reference file(s) your task needs — each costs input tokens on every 
 
 | Reference | Scope |
 |-----------|-------|
-| `references/isolation.md` | Database isolation: `tests/bootstrap.php`, process timezone, `phpunit.xml.dist` (force the DB name, default the connection coordinates), `RefreshesDatabase`, `InstallsCraft` boot vs plugin install, invocation paths, ambient-state assumptions (editions, counts, pre-existing fixtures) |
+| `references/isolation.md` | Database isolation: `tests/bootstrap.php`, process timezone, `phpunit.xml.dist` (pin the DB name, leave connection coordinates out), `RefreshesDatabase`, `InstallsCraft` boot vs plugin install, invocation paths, ambient-state assumptions (editions, counts, pre-existing fixtures) |
 | `references/craft-state.md` | Craft internals that bite in tests: permission-tree memoization, login/session gates, UTC fixture timestamps, muting audit/event surfaces, per-test site fixtures, component swapping and stale service caches, queue stubs, project-config writes |
 | `references/patterns.md` | Writing the tests: Pest vs Codeception, pure unit tests, what a green suite does not prove, factories, HTTP, queue, database assertions, multi-site, mocking Craft services, console commands, events, file/test conventions |
 | `references/shared-state.md` | Suites that run against a shared or long-lived install: restore-what-you-found, `Install.php` vs migration drift in the test DB, idempotent `Install` migrations, self-seeding, request-IP fixtures |
