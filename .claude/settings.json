@@ -1,6 +1,6 @@
 {
   "statusLine": {
     "type": "command",
-    "command": ".claude/statusline.sh"
+    "command": "bash -c 'f=\"${CLAUDE_PROJECT_DIR:-$PWD}/.claude/statusline.sh\"; [ -x \"$f\" ] || f=\"$HOME/.claude/statusline.sh\"; [ -x \"$f\" ] && exec \"$f\"'"
   }
 }
