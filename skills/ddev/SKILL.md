@@ -131,6 +131,8 @@ Composer scripts auto-run `craft up` after install/update:
 
 So `ddev craft up` (migrations plus project config) auto-runs after `ddev composer install/update`.
 
+Queue worker: a `web_extra_daemons` entry, never a `post-start` `exec` (it blocks `ddev start`): read `references/queue-workers.md`; if missing, stop and report it.
+
 ## Add-ons
 
 ```bash

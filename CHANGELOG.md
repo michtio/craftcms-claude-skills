@@ -1,8 +1,25 @@
 # Changelog
 
-## Unreleased
+## 1.37.0 -- 
+
+### Highlights
+
+- New: Reviews of Composer updates now read every changelog entry and the code of extended packages.
+- New: References for the Social Login plugin and for running Craft's queue worker in DDEV.
+- Improved: Agents start with less context, and builds first check that the installed pack is current.
+- Fixed: Test setup no longer recommends an env attribute that PHPUnit does not support.
+
+### Skills
+
+- Added `craftcms/references/dependency-updates.md` for reviewing a Composer lock diff: every changed package, every changelog entry, and the code diff of packages the project extends.
+- Added the Social Login plugin reference, covering custom resource owners, Force Activation and blocking password access for SSO-only users.
+- Added a `ddev` reference for running Craft's queue worker as a `web_extra_daemons` entry.
+- Fixed a bug where `craft-pest` recommended `default="true"` on `<env>` entries, which PHPUnit does not support and craft-pest overrides.
+- `craft-pest` now covers sites that read `DB_DSN`, guards that need Craft, real login tests and deploying without dev packages.
 
 ### Agents
+
+- `craft-code-reviewer` now reviews Composer lock changes package by package, including the code diff of packages the project extends.
 
 - Stated the house rules in every skill and agent: no attribution or co-author trailers, no em dashes, US spelling.
 - Lowered agent startup context: end-of-run steps and browser debugging load when reached, and `craft-site-builder` loads `craft-content-modeling` only for content-model work.

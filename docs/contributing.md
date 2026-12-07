@@ -125,6 +125,10 @@ If you add, remove, or rename a reference file:
 2. Update any task routing examples that reference the file
 3. If the line count changed significantly, update the README's skill description
 
+### House rules scope
+
+Every skill and agent file states the house rules. "No model or vendor names" covers skill, agent and reference files; the routing docs (`docs/agents.md` and the README agent table) name the model each agent runs on, because users need it.
+
 ## Skill Frontmatter
 
 Every `skills/*/SKILL.md` opens with a YAML frontmatter block, and it's checked before every release:

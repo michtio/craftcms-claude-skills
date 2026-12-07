@@ -141,7 +141,7 @@ See [docs/prompt-guide.md](docs/prompt-guide.md) for 40+ prompts organized by ta
 | `craft-php-guidelines` | Plugin | PHPDocs, section headers, naming, class organization, ECS/PHPStan. 6 reference files. |
 | `craft-content-modeling` | Site | Sections, entry types, fields, Matrix, relations, eager loading, entrification. Reuse-first field workflow. 7 reference files. |
 | `craft-site` | Site | Atomic design, component patterns, routing, Vite, auth flows, search, feeds, headless, template caching. 20 reference files. |
-| `craft-plugins` | Plugin References | Name-routed index of third-party plugin guidance (config, Twig/PHP API, migrations, deployment, pitfalls), discoverable from any task altitude. 24 plugin references. |
+| `craft-plugins` | Plugin References | Name-routed index of third-party plugin guidance (config, Twig/PHP API, migrations, deployment, pitfalls), discoverable from any task altitude. 25 plugin references. |
 | `craft-twig-guidelines` | Site | Variable naming, null handling, whitespace, include isolation, Craft helpers, `collect()`. |
 | `craft-garnish` | Plugin | Garnish CP JavaScript: class system, UI widgets, drag system, ARIA/focus, Craft.* pattern. 5 reference files. |
 | `craft-pest` | Plugin | Testing with Pest and `markhuot/craft-pest-core`: database isolation (rollback is opt-in, env overrides are cwd-bound), factories, HTTP/queue/DB assertions, Craft internals that bite in tests, shared-install hygiene, CI test jobs. 5 reference files. |
@@ -173,10 +173,10 @@ Agents build feature by feature (vertical slices), not layer by layer. Tests are
 
 ### Plugin Reference Library
 
-24 Craft plugins with detailed configuration, Twig/PHP API, and common pitfalls — indexed and name-routed by the `craft-plugins` skill, so they surface from front-end, PHP, migration, and deployment tasks alike:
+25 Craft plugins with detailed configuration, Twig/PHP API, and common pitfalls, indexed and name-routed by the `craft-plugins` skill, so they surface from front-end, PHP, migration, and deployment tasks alike:
 
 <details>
-<summary>View all 24 plugin references</summary>
+<summary>View all 25 plugin references</summary>
 
 | Plugin | Author | Key Surface |
 |--------|--------|-------------|
@@ -204,6 +204,7 @@ Agents build feature by feature (vertical slices), not layer by layer. Tests are
 | Imager-X | spacecatninja | Advanced image transforms, named presets, effects |
 | Vite | nystudio107 | Asset loading (`craft.vite.*`), critical CSS, dev server, manifest |
 | Warp | craftpulse | Passwordless auth: magic links, one-time codes, passkeys, sessions |
+| Social Login | verbb | OAuth and SSO sign-in, custom resource owners, SSO-only users |
 
 </details>
 

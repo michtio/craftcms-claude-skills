@@ -26,3 +26,4 @@ symbol	CategoryGroup	craft\models\CategoryGroup predates Craft 5; 5.12.0 added a
 symbol	isValueEmpty()	Field::isValueEmpty() predates Craft 5; 5.7.11 added BaseLinkType::isValueEmpty()
 symbol	ExpressionInterface	yii\db\ExpressionInterface; 5.1.0 added craft\db\ExpressionInterface
 symbol	isEmpty()	generic method name; 5.6.11 added BaseTextConditionRule::isEmpty()
+line	skills/craft-plugins/references/social-login.md	^\s+'userGroups' =>	Social Login plugin setting, not the Craft 5.12 symbol

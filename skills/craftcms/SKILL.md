@@ -88,6 +88,7 @@ Read only what the task needs; multiple files often apply. **The full task index
 | Conditions framework: custom condition rules, registration | `references/conditions.md` | 2.3K |
 | Email: system messages, programmatic sending, templates, events | `references/email.md` | 2.4K |
 | Deployment: pipeline, project-config/write safely, zero-downtime, CI/CD, rollback | `references/deployment.md` | 2.5K |
+| Dependency updates: lock diff review, changelogs, code diff of extended packages, plugin schemaVersion in project config | `references/dependency-updates.md` | 1.4K |
 | Drafts & revisions: provisional drafts, autosave, applying, merge | `references/drafts-revisions.md` | 2.5K |
 | Upgrading 5.11 to 5.12.5 [5.12+]: behaviour changes, plugin-code changes, deploy steps | `references/upgrade-5.12.md` | 2.1K |
 
