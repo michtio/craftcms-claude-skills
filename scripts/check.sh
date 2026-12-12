@@ -164,6 +164,7 @@ gate      "profile schema (valid fixture)" python3 scripts/profile_check.py eval
 must_fail "profile self-test (missing version)" python3 scripts/profile_check.py evals/fixtures/profile/invalid-missing-version.json
 must_fail "profile self-test (gate_tests enum)" python3 scripts/profile_check.py evals/fixtures/profile/invalid-gate-tests-enum.json
 must_fail "profile self-test (builder without command)" python3 scripts/profile_check.py evals/fixtures/profile/invalid-builder-no-command.json
+must_fail "profile self-test (builder name outside the pattern)" python3 scripts/profile_check.py evals/fixtures/profile/invalid-builder-bad-name.json
 must_fail "profile self-test (negative timeout)" python3 scripts/profile_check.py evals/fixtures/profile/invalid-negative-timeout.json
 must_fail "profile self-test (NaN timeout)" python3 scripts/profile_check.py evals/fixtures/profile/invalid-timeout-nan.json
 must_fail "profile self-test (setup.steps not a list)" python3 scripts/profile_check.py evals/fixtures/profile/invalid-setup-steps-not-list.json

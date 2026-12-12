@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.38.0 -- 
+
+### Highlights
+
+- Fixed: The profile schema now refuses a builder name that the build would skip.
+
+### Setup
+
+- Fixed a bug where the profile schema accepted a builder `name` outside `^[A-Za-z0-9._-]{1,64}$`, which the gated build then skipped.
+
 ## 1.37.0 -- 2026-12-07
 
 ### Highlights

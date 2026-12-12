@@ -6,17 +6,19 @@ Usage: python3 scripts/profile_check.py [--schema <file>] <file>...
 Exit 0 when every file is valid, 1 when one is invalid (messages name the
 key), 2 on a usage error or a schema that uses an unsupported keyword. Standard library only. Implements the subset of JSON
 Schema 2020-12 the schema uses: type, const, enum, required, properties,
-items, exclusiveMinimum. Unknown keys are never rejected.
+items, exclusiveMinimum, pattern. A pattern is searched as JSON Schema does (unanchored,
+`$` only at the very end of the string). Unknown keys are never rejected.
 """
 
 import json
+import re
 import sys
 from pathlib import Path
 
 SCHEMA = Path(__file__).resolve().parent.parent / "schema" / "skills-profile.schema.json"
 USAGE = "usage: profile_check.py [--schema <file>] <file>..."
 ANNOTATIONS = {"$schema", "$id", "title", "description"}
-SUPPORTED = {"type", "const", "enum", "required", "properties", "items", "exclusiveMinimum"}
+SUPPORTED = {"type", "const", "enum", "required", "properties", "items", "exclusiveMinimum", "pattern"}
 TYPES = {"object", "array", "string", "boolean", "integer", "number", "null"}
 
 
@@ -49,6 +51,29 @@ def vet(schema, path="schema"):
             raise SchemaError(f"{path}.required: must be a list")
         elif kw == "enum" and not isinstance(val, list):
             raise SchemaError(f"{path}.enum: must be a list")
+        elif kw == "pattern":
+            try:
+                pattern_re(val)
+            except (TypeError, re.error) as e:
+                raise SchemaError(f"{path}.pattern: not a usable regular expression: {e}")
+
+
+def pattern_re(pattern):
+    """Compile a JSON Schema pattern so `$` matches only at the very end, as in ECMA-262."""
+    out, i, in_class = [], 0, False
+    while i < len(pattern):
+        c = pattern[i]
+        if c == "\\":
+            out.append(pattern[i:i + 2])
+            i += 2
+            continue
+        if c == "[":
+            in_class = True
+        elif c == "]":
+            in_class = False
+        out.append(r"\Z" if c == "$" and not in_class else c)
+        i += 1
+    return re.compile("".join(out))
 
 
 def type_ok(value, name):
@@ -85,6 +110,9 @@ def check(value, schema, path, errors):
     if "exclusiveMinimum" in schema and type_ok(value, "number") \
             and value <= schema["exclusiveMinimum"]:
         errors.append(f"{where}: must be greater than {schema['exclusiveMinimum']}")
+    if "pattern" in schema and isinstance(value, str) \
+            and not pattern_re(schema["pattern"]).search(value):
+        errors.append(f"{where}: must match {schema['pattern']}")
     if isinstance(value, float) and (value != value or value in (float("inf"), float("-inf"))):
         errors.append(f"{where}: NaN and Infinity are not valid")
     if isinstance(value, dict):
