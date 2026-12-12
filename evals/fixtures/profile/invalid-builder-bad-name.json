@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "builders": [
+    {
+      "name": "local first; rm -rf",
+      "command": "./scripts/build-local.sh"
+    }
+  ]
+}

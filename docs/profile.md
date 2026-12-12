@@ -30,7 +30,7 @@ Unknown keys are kept and ignored, at every level. `version` is the only key who
 | `managed_by` | object | Informational. `tool` and `version` of the team tool that wrote the file. |
 | `gate_tests` | `locked` or `builder-written` | Who writes the gate tests. `locked`: a separate gate writer writes them and they are locked before the build. `builder-written`: the builder writes its own tests. |
 | `builders` | list | Outside builders, tried in the order listed. Each item has `name`, `command` and `timeout_minutes`. |
-| `builders[].name` | string, required | A label for the builder. Never a model or vendor name in the pack's own files. |
+| `builders[].name` | string, required | A label for the builder: 1 to 64 letters, digits, dots, underscores or hyphens (`^[A-Za-z0-9._-]{1,64}$`). Never a model or vendor name in the pack's own files. |
 | `builders[].command` | string, required | The command to run. It is called as `<command> <brief-file> <handback-file>`, and only after the user says yes to the printed list of builder commands. |
 | `builders[].timeout_minutes` | number above 0 | Minutes to wait before the run counts as failed. |
 | `setup.steps` | list | Extra setup steps, in order. Each item has `name` and `command`. They run after the generated files exist, and only after the user says yes to the printed list. |

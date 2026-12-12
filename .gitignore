@@ -39,3 +39,9 @@ TASKS.md
 # Temp
 *.log
 *.tmp
+
+# Skill gaps found in client work (internal)
+skill-gaps.md
+
+# Specs and research for unreleased work (internal)
+internal-docs/

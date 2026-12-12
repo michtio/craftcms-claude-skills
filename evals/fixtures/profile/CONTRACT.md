@@ -19,6 +19,7 @@ beyond `scripts/check.sh`).
 | `invalid-missing-version.json` | `version` |
 | `invalid-gate-tests-enum.json` | `gate_tests` |
 | `invalid-builder-no-command.json` | `command` |
+| `invalid-builder-bad-name.json` | `builders[0].name` |
 | `invalid-negative-timeout.json` | `timeout_minutes` |
 | `invalid-setup-steps-not-list.json` | `setup.steps` |
 

@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
 #
-# Bump the version across every manifest site in one pass, plus stamp the
-# CHANGELOG date for the matching heading.
+# Bump the version across every manifest site in one pass, stamp the
+# CHANGELOG date for the matching heading, and move every unbuilt Should
+# requirement to ROADMAP.md with its issue.
 #
-#   scripts/release.sh <version>
+#   scripts/release.sh <version> [--shoulds FILE] [--dry-run]
 #
 #   scripts/release.sh 1.3.1
+#   scripts/release.sh 1.3.1 --shoulds /tmp/shoulds.txt --dry-run
 #
 # This script ONLY edits files. It does NOT commit, tag, or push — review
 # the diff yourself before publishing. The companion workflow at
@@ -25,6 +27,24 @@
 #                                                 (not just bumped — these drift independently
 #                                                 of the version number)
 #   - CHANGELOG.md                              → date stamp on the matching ## X.Y.Z heading
+#   - ROADMAP.md                                → one row per unbuilt Should under `## Unbuilt Shoulds`
+#
+# Unbuilt Shoulds (rule: the spec-driven-development skill, "Tracking what is
+# not built"; each is a `future-feature` issue). They come from --shoulds FILE,
+# one per line `R<n> | <title> | <issue url>` (blank and `#` lines ignored), or
+# else from a scan of internal-docs/specs/*/prd.md: a requirement
+# `- **R<n>** <text>` holding `(SHOULD)` and a back-link `(not built in <x>: #<n>)`
+# or `(not built in <x>: <issue url>)`; `#<n>` resolves against the GitHub origin
+# remote. Each becomes a row `| <R id> | <title> | <issue url> | <version> |`
+# (the section is added at the end when missing, ROADMAP.md created when
+# absent). A Should whose issue url is already in ROADMAP.md is skipped, so is a
+# repeat; with none to add, ROADMAP.md is left alone. scripts/release_shoulds.py
+# reads and checks them before any edit: an unreadable --shoulds file exits 66,
+# a malformed line or a `#<n>` back-link without a GitHub origin exits 65.
+#
+# --dry-run runs every check, prints one `would move: <R id> | <title> | <issue url>`
+# line per Should it would add, and changes no file. --shoulds without a file,
+# an unknown option or a second version exits 64.
 #
 # Note on the sponsorship ASCII box: trailing whitespace pads the right border to a
 # fixed width. Patch/minor bumps that stay the same character width (e.g. 1.4.6 → 1.4.7)
@@ -52,13 +72,35 @@
 
 set -euo pipefail
 
-if [ "$#" -ne 1 ]; then
-  echo "Usage: scripts/release.sh <version>" >&2
+usage() {
+  echo "Usage: scripts/release.sh <version> [--shoulds FILE] [--dry-run]" >&2
   echo "Example: scripts/release.sh 1.3.1" >&2
   exit 64
-fi
+}
 
-VERSION="$1"
+VERSION=""
+SHOULDS=""
+DRY_RUN=0
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    --shoulds)
+      if [ "$#" -lt 2 ] || [ -z "$2" ]; then usage; fi
+      SHOULDS="$2"
+      shift 2
+      ;;
+    --dry-run)
+      DRY_RUN=1
+      shift
+      ;;
+    -*) usage ;;
+    *)
+      if [ -n "$VERSION" ]; then usage; fi
+      VERSION="$1"
+      shift
+      ;;
+  esac
+done
+if [ -z "$VERSION" ]; then usage; fi
 
 # Validate semver shape — major.minor.patch with optional -prerelease.
 if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[A-Za-z0-9.-]+)?$ ]]; then
@@ -98,6 +140,30 @@ if ! sh "$REPO_ROOT/scripts/check.sh"; then
   exit 65
 fi
 echo
+
+# The unbuilt Shoulds, read and checked before any edit. The new ROADMAP.md goes
+# to a temporary file and is moved into place after the other edits.
+ROADMAP_NEW="$(mktemp)"
+trap 'rm -f "$ROADMAP_NEW"' EXIT
+ORIGIN_URL="$(git -C "$REPO_ROOT" remote get-url origin 2>/dev/null || true)"
+DRY_FLAG=()
+if [ "$DRY_RUN" -eq 1 ]; then
+  DRY_FLAG=(--dry-run)
+  echo "Release $VERSION (dry run)"
+else
+  echo "Release $VERSION"
+fi
+SHOULDS_STATUS=0
+"$PYTHON3" -I "$REPO_ROOT/scripts/release_shoulds.py" --root "$REPO_ROOT" --version "$VERSION" \
+  --out "$ROADMAP_NEW" --shoulds "$SHOULDS" --origin "$ORIGIN_URL" ${DRY_FLAG[@]+"${DRY_FLAG[@]}"} || SHOULDS_STATUS=$?
+if [ "$SHOULDS_STATUS" -ne 0 ]; then
+  exit "$SHOULDS_STATUS"
+fi
+
+if [ "$DRY_RUN" -eq 1 ]; then
+  echo "Dry run: no file was changed."
+  exit 0
+fi
 
 PLUGIN_JSON="$REPO_ROOT/.claude-plugin/plugin.json"
 MARKETPLACE_JSON="$REPO_ROOT/.claude-plugin/marketplace.json"
@@ -233,7 +299,15 @@ else
   echo "  warn: no '## ${VERSION}' heading found in CHANGELOG.md — add the entry before tagging." >&2
 fi
 
-CURRENT_BRANCH="$(git -C "$REPO_ROOT" rev-parse --abbrev-ref HEAD)"
+if [ -s "$ROADMAP_NEW" ]; then
+  echo "Adding the unbuilt Shoulds above to ROADMAP.md"
+  roadmap_tmp="$(mktemp "$REPO_ROOT/.ROADMAP.md.XXXXXX")"
+  cat "$ROADMAP_NEW" > "$roadmap_tmp"
+  chmod 644 "$roadmap_tmp"
+  mv "$roadmap_tmp" "$REPO_ROOT/ROADMAP.md" || { rm -f "$roadmap_tmp"; exit 1; }
+fi
+
+CURRENT_BRANCH="$(git -C "$REPO_ROOT" rev-parse --abbrev-ref HEAD 2>/dev/null || echo '<branch>')"
 
 echo
 echo "Before tagging, refresh the Craft data (symbol map, minimum safe version, version table, source index):"
@@ -245,10 +319,10 @@ echo "  python3 evals/release_evals.py"
 echo "  python3 evals/scenario_check.py                   # when a listing changed: the real-life routing scenarios"
 echo
 echo "Done. Review the diff:"
-echo "  git diff -- .claude-plugin/ CHANGELOG.md skills/craft-project-setup/references/attribution-and-upgrades.md"
+echo "  git diff -- .claude-plugin/ CHANGELOG.md ROADMAP.md skills/craft-project-setup/references/attribution-and-upgrades.md"
 echo
 echo "Then commit, tag, push (on branch ${CURRENT_BRANCH}):"
-echo "  git add .claude-plugin/ CHANGELOG.md skills/craft-project-setup/references/attribution-and-upgrades.md"
+echo "  git add .claude-plugin/ CHANGELOG.md ROADMAP.md skills/craft-project-setup/references/attribution-and-upgrades.md"
 echo "  git commit -m 'chore(release): v$VERSION'"
 echo "  git tag -a v$VERSION -m 'v$VERSION'"
 echo "  git push origin ${CURRENT_BRANCH} v$VERSION"
