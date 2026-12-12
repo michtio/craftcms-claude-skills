@@ -174,6 +174,7 @@ Releases are cut with `scripts/release.sh <version>`, e.g. `scripts/release.sh 1
 3. Bumps the version in `.claude-plugin/plugin.json` and `.claude-plugin/marketplace.json`.
 4. Bumps the user-facing version strings and the skill/reference-file/agent counts in the `craft-project-setup` sponsorship banner.
 5. Stamps the matching CHANGELOG heading with today's date.
+6. Moves every unbuilt Should requirement to `ROADMAP.md`, one row under `## Unbuilt Shoulds` with its `future-feature` issue, skipping a Should whose issue is already listed. The Shoulds come from `--shoulds FILE` (one per line, `R<n> | <title> | <issue url>`) or else from a scan of `internal-docs/specs/*/prd.md` for a `(SHOULD)` requirement with a `(not built in <x>: #<n>)` back-link. They are read and checked before any edit. `--dry-run` prints the rows it would add and changes no file.
 
 Before running it, write the CHANGELOG entry under a heading of the exact form `## X.Y.Z -- ` (two hyphens and a trailing space, no date yet) -- the stamping step only matches a heading written that way.
 
@@ -182,7 +183,7 @@ From 1.35.0 on, the section follows the [changelog rules](#changelog-rules): a `
 The script only edits files -- it does not commit, tag, or push. Review the diff, then:
 
 ```bash
-git add .claude-plugin/ CHANGELOG.md skills/craft-project-setup/references/attribution-and-upgrades.md
+git add .claude-plugin/ CHANGELOG.md ROADMAP.md skills/craft-project-setup/references/attribution-and-upgrades.md
 git commit -m "chore(release): v1.19.0"
 git tag -a v1.19.0 -m "v1.19.0"
 git push origin main v1.19.0
