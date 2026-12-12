@@ -301,7 +301,10 @@ fi
 
 if [ -s "$ROADMAP_NEW" ]; then
   echo "Adding the unbuilt Shoulds above to ROADMAP.md"
-  cat "$ROADMAP_NEW" > "$REPO_ROOT/ROADMAP.md"
+  roadmap_tmp="$(mktemp "$REPO_ROOT/.ROADMAP.md.XXXXXX")"
+  cat "$ROADMAP_NEW" > "$roadmap_tmp"
+  chmod 644 "$roadmap_tmp"
+  mv "$roadmap_tmp" "$REPO_ROOT/ROADMAP.md" || { rm -f "$roadmap_tmp"; exit 1; }
 fi
 
 CURRENT_BRANCH="$(git -C "$REPO_ROOT" rev-parse --abbrev-ref HEAD 2>/dev/null || echo '<branch>')"

@@ -59,7 +59,7 @@ def vet(schema, path="schema"):
 
 
 def pattern_re(pattern):
-    """Compile a JSON Schema pattern so `$` matches only at the very end, as in ECMA-262."""
+    """Compile a JSON Schema pattern so `$` matches only at the very end, and `\\d \\w \\s` are ASCII-only, as in ECMA-262."""
     out, i, in_class = [], 0, False
     while i < len(pattern):
         c = pattern[i]
@@ -73,7 +73,7 @@ def pattern_re(pattern):
             in_class = False
         out.append(r"\Z" if c == "$" and not in_class else c)
         i += 1
-    return re.compile("".join(out))
+    return re.compile("".join(out), re.ASCII)
 
 
 def type_ok(value, name):

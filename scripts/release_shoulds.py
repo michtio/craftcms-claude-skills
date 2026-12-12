@@ -17,7 +17,7 @@ without --dry-run and with at least one, writes the whole new ROADMAP.md to --ou
 its other edits). With nothing to add, --out stays empty.
 
 Exit 0 done; 64 usage; 65 a malformed Shoulds line (file and line number named) or a
-`#<n>` back-link without a GitHub origin; 66 an unreadable Shoulds file. Ported from
+`#<n>` back-link without a GitHub origin; 66 an unreadable or non-UTF-8 Shoulds file, prd.md or ROADMAP.md. Ported from
 the team's release script (its Shoulds step), as the Laravel pack ships it. Python 3.9+,
 standard library only.
 """
@@ -61,7 +61,11 @@ def scanned_shoulds(root: Path, origin: str) -> list:
     base = github_base(origin)
     for prd in sorted(root.glob("internal-docs/specs/*/prd.md")):
         blocks, cur = [], None
-        for line in prd.read_text(encoding="utf-8").splitlines():
+        try:
+            prd_text = prd.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError) as error:
+            raise Refusal(f"cannot read {prd}: {error}".splitlines()[0], 66)
+        for line in prd_text.splitlines():
             m = REQ_START.match(line)
             if m:
                 cur = [m.group(1), m.group(2)]
@@ -114,7 +118,10 @@ def listed(url: str, text: str) -> bool:
 def new_roadmap(roadmap: str, moves: list, version: str) -> str:
     eol = "\r\n" if "\r\n" in roadmap else "\n"
     rows = [f"| {rid} | {title} | {url} | {version} |" for rid, title, url in moves]
-    lines = roadmap.splitlines()
+    ends = roadmap.endswith(eol)
+    lines = roadmap.split(eol)
+    if ends:
+        lines.pop()
     stripped = [line.rstrip() for line in lines]
     if HEADING in stripped:
         start = stripped.index(HEADING)
@@ -139,7 +146,7 @@ def new_roadmap(roadmap: str, moves: list, version: str) -> str:
         lines += ["", HEADING, "",
                   "Should requirements not built when a release was cut, each tracked by its `future-feature` issue.",
                   "", "| Requirement | Title | Issue | Release |", "|---|---|---|---|", *rows]
-    return eol.join(lines) + eol
+    return eol.join(lines) + (eol if ends or not roadmap else "")
 
 
 def main(argv=None) -> int:
@@ -166,7 +173,11 @@ def main(argv=None) -> int:
     if path.is_symlink():
         print(f"error: {path} is a symlink; the release never writes through one. Replace it with the file.", file=sys.stderr)
         return 65
-    roadmap = path.read_bytes().decode("utf-8") if path.exists() else "# Roadmap\n"
+    try:
+        roadmap = path.read_bytes().decode("utf-8") if path.exists() else "# Roadmap\n"
+    except (OSError, UnicodeDecodeError) as error:
+        print(f"error: cannot read {path}: {error}".splitlines()[0], file=sys.stderr)
+        return 66
     moves = []
     for rid, title, url in candidates:
         if listed(url, roadmap) or any(url == m[2] for m in moves):
