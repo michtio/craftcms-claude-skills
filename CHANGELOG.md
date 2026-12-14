@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.39.0 -- 
+
+### Highlights
+
+- New: A guide for building a Craft site from an approved static HTML prototype.
+
+### Skills
+
+- Added `craft-site/references/building-from-a-static-reference.md`, mapping a prototype extraction onto templates, routes, components, fields, seed content, translations and Tailwind tokens.
+- Added a copy-in Twig helper to `craft-site` that prints the prototype's `data-component` and `data-variant` markers only while `devMode` is on.
+
 ## 1.38.0 -- 2026-12-12
 
 ### Highlights
