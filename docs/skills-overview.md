@@ -61,8 +61,8 @@ Content architecture for Craft CMS 5. Covers section types (Single, Channel, Str
 ## craft-site
 
 **Track:** Site Development
-**Reference files:** 19 core references (plugin references moved to the `craft-plugins` skill)
-**SKILL.md:** 186 lines
+**Reference files:** 21 core references (plugin references moved to the `craft-plugins` skill)
+**SKILL.md:** 122 lines
 
 Front-end Twig development with atomic design patterns. Covers the full site template surface: atoms, molecules, organisms, the props/extends/block pattern, layout chains, view routing, content builders, image presets, Tailwind CSS conventions (named-key collections, brand tokens, utilities prop), JavaScript boundaries (Alpine/DataStar/Vue decision tree), Vite build chain, multi-site patterns (language switchers, hreflang), front-end authentication (login, registration, password reset, profile editing), search, feeds (RSS, Atom, JSON Feed, XML sitemap), headless/hybrid patterns (GraphQL API, preview tokens, Next.js/Nuxt/Astro), and third-party integration (GTM, analytics, CMP).
 
