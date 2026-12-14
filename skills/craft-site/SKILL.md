@@ -88,6 +88,7 @@ Read the relevant reference file(s) for your task. Multiple files often apply to
 - "Create an RSS feed" / "XML sitemap" (XML Sitemap) / "JSON Feed" (JSON Feed) → read `feeds.md`
 - "Headless Craft with Next.js" / "fix GraphQL preview tokens" / "consume Craft GraphQL from a front-end framework" → read `headless.md`; members logging in to a headless front end → `headless.md` (Signed-In Members over OAuth)
 - "Use entry.render() for reusable card components" / "set up `_partials/` templates" / "render Matrix blocks with partials" → read `element-partials.md`; "use `{% render %}` / why is `loop` defined in my partial" → `element-partials.md` (The `{% render %}` Tag)
+- "Build the site from a static HTML prototype" / "add `data-component` markers for a fidelity check" → read `building-from-a-static-reference.md`
 - "Ship example templates with a plugin (bundle + install command)" / "fluent render/tag builder (`craft.<handle>.thing().render()`)" → read `example-templates.md`
 
 | Reference | Scope |
@@ -112,6 +113,7 @@ Read the relevant reference file(s) for your task. Multiple files often apply to
 | `references/headless.md` | headlessMode, GraphQL schemas and tokens, members over OAuth with `currentUser` [5.12+], CORS, preview tokens, Next.js/Nuxt/Astro |
 | `references/element-partials.md` | Element partials: entry.render(), `{% render %}` tag and collection `render()` [5.12+], _partials/ directory, template lookup, custom variables, eager loading in partials |
 | `references/example-templates.md` | Plugin example-template bundles and install command, fluent `craft.<handle>.<thing>({...}).render()` BaseTag builders, progressive enhancement |
+| `references/building-from-a-static-reference.md` | Static HTML prototype to site: screens, states, components, data shapes and seed content, texts, tokens, `devMode` marker helper |
 
 ### Plugin References
 
