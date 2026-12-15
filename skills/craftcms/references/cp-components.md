@@ -1,9 +1,11 @@
 # CP Components — Widgets, Utilities, Slideouts, Ajax
 
-Standalone CP component types: dashboard widgets, utility pages, slideout editors, ajax endpoints, and alerts. For CP templates, form macros, settings pages, and navigation, see `cp.md`.
+Core components to reuse before building your own, component selects, and standalone CP component types: dashboard widgets, utility pages, slideout editors, ajax endpoints, and alerts. For CP templates, form macros, settings pages, and navigation, see `cp.md`.
 
 ## Contents
 
+- Reuse Craft's own components first — what core already ships, and when custom UI is justified
+- Component Select — chip pickers for sections and other components, showing handles
 - Utility Pages — Utility class, template, registration
 - Dashboard Widgets — Widget class, settings/body templates, registration
 - Slideout Editors — automatic behavior, customization, programmatic triggering
@@ -13,6 +15,126 @@ Standalone CP component types: dashboard widgets, utility pages, slideout editor
 - Spinner — loading indicator markup and variants
 - Modals — CP modal markup, shade classes, and the missing Craft.confirm()
 - CP Alerts and Notices — system-wide alerts, flash messages
+
+## Reuse Craft's own components first
+
+Before designing CP UI, check whether core already ships it, and reuse it with Craft's own actions and JavaScript:
+
+| Need | Reuse |
+|---|---|
+| Ordered list of items, each with its own settings | The field layout designer (`fields.md` → "Reusing the Field Layout Designer") |
+| Pick sections, entry types, sites or other components | `forms.componentSelectField` (Component Select below) |
+| Pick elements | `forms.elementSelectField` |
+| A setting that may be an env var or alias | `forms.autosuggestField` with `suggestEnvVars: true` (`cp.md`) |
+| Tabs, slideouts, modals, admin tables | `cp.md` → Tabbed Settings Pages; Slideout Editors, Modals and VueAdminTable below |
+
+Build custom UI (Garnish, Vue) only for something none of these covers, and state the reason in the plan. A look-alike of a core component has to copy its keyboard handling, accessibility, translations and future fixes by hand.
+
+## Component Select
+
+`forms.componentSelectField` renders a chip picker for any `craft\base\Chippable` component. With `showHandles: true` a chip shows the handle under the label, but only for a component that implements `craft\base\Grippable`. `craft\models\Section` is `Chippable` but not `Grippable` (`craftcms/cms` 5.12.6), so section chips show no handle. A small wrapper fixes that: [5.3+]
+
+```php
+// src/models/SectionChip.php
+namespace myplugin\models;
+
+use Craft;
+use craft\base\Chippable;
+use craft\base\Grippable;
+use craft\models\Section;
+
+/**
+ * Section chip with a handle, for component selects.
+ *
+ * @author Your Name
+ * @since 1.0.0
+ */
+final class SectionChip implements Chippable, Grippable
+{
+    // Public Methods
+    // =========================================================================
+
+    /**
+     * @author Your Name
+     * @since 1.0.0
+     */
+    public function __construct(private readonly Section $section)
+    {
+    }
+
+    /**
+     * @inheritdoc
+     * @author Your Name
+     */
+    public static function get(string|int $id): ?static
+    {
+        $section = Craft::$app->getEntries()->getSectionById((int)$id);
+
+        return $section ? new static($section) : null;
+    }
+
+    /**
+     * @inheritdoc
+     * @author Your Name
+     */
+    public function getId(): ?int
+    {
+        return $this->section->id;
+    }
+
+    /**
+     * @inheritdoc
+     * @author Your Name
+     */
+    public function getUiLabel(): string
+    {
+        return $this->section->getUiLabel();
+    }
+
+    /**
+     * @inheritdoc
+     * @author Your Name
+     */
+    public function getHandle(): ?string
+    {
+        return $this->section->handle;
+    }
+}
+```
+
+Build the chips in the controller and pass them to the template:
+
+```php
+// src/controllers/SettingsController.php, in actionEdit()
+$options = array_map(
+    fn(Section $section): SectionChip => new SectionChip($section),
+    Craft::$app->getEntries()->getAllSections(),
+);
+$selected = array_values(array_filter(array_map(
+    fn(string|int $id): ?SectionChip => SectionChip::get($id),
+    $settings->sectionIds,
+)));
+
+return $this->renderTemplate('my-plugin/settings/_edit', [
+    'settings' => $settings,
+    'sectionOptions' => $options,
+    'selectedSections' => $selected,
+]);
+```
+
+```twig
+{{ forms.componentSelectField({
+    label: 'Sections'|t('my-plugin'),
+    name: 'sectionIds[]',
+    options: sectionOptions,
+    values: selectedSections,
+    showHandles: true,
+}) }}
+```
+
+On Craft 5.9 and later the template can build the options itself with Twig's `create()` [5.9+]: `craft.app.entries.getAllSections()|map(s => create('myplugin\\models\\SectionChip', [s]))`. Before 5.9 there is no `create()`, so build them in PHP as above. The wrapper is not `Iconic`, so its chips show no section icon; implement `Iconic` and return `$this->section->getIcon()` if you want it.
+
+The static `get()` is part of `Chippable`: the picker's JavaScript posts the class and id to `app/render-components`, which calls `$type::get($id)` to render a newly picked chip. Name the input with `[]`, as core's section edit page does for its entry type select; the posted value is the list of ids, or an empty string when nothing is picked.
 
 ## Utility Pages
 

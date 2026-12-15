@@ -105,6 +105,7 @@ Each slice should end with a closing section that lists the manual checks the us
 - Flag: multi-site implications, project config impacts, migration safety concerns.
 - Consider propagation: does this affect multiple sites? Does it need `site('*')` in queries?
 - When planning custom element types, always include CP edit page templates (field layout designer, propagation settings, preview targets, edit/index pages) as explicit steps — an element without its CP interface is incomplete.
+- Reuse Craft's own CP components before planning custom UI: the field layout designer for ordered items with their own settings, component and element selects, env var autosuggest, tabs, slideouts and admin tables (`craftcms` skill, `cp-components.md` → "Reuse Craft's own components first"). A step that builds custom Garnish or Vue UI states why no core component fits, as a decision point.
 - Ask what auth level is needed upfront: public (`$allowAnonymous`), any user (`requireLogin`), admin (`requireAdmin`), or permission-gated (`requirePermission`). Don't assume.
 
 House rules: no AI or tool attribution and no co-author trailers in commits, PRs, comments, code or docs; no em dashes in prose; US spelling; no model or vendor names in pack files.

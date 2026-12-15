@@ -7,10 +7,10 @@
 - L27-42 **Common Pitfalls**
 - L43-474 **CP Templates**: form macros, editable tables, tabbed settings, reserved DOM IDs, template routing fallback, VueAdminTable
 - L475-531 **CP Navigation**
-- L532-890 **Settings Pages**: settings model, env var support, config-file override warnings (configWarning pattern), keeping settings inside the plugin's CP section, split settings pages and partial saves (savePluginSettings footgun, scripts, locked inputs)
-- L891-1154 **Form Macros Reference**: lightswitch vs checkbox, copytext, money, buttons + modifier classes, inner sidebar nav (`_includes/nav.twig`)
-- L1155-1191 **Permissions**
-- L1192-1372 **Read-Only Mode (allowAdminChanges)**: controller setup, template patterns, disabled fields
+- L532-897 **Settings Pages**: settings model, env var support, config-file override warnings (configWarning pattern), keeping settings inside the plugin's CP section, split settings pages and partial saves (savePluginSettings footgun, scripts, locked inputs)
+- L898-1161 **Form Macros Reference**: lightswitch vs checkbox, copytext, money, buttons + modifier classes, inner sidebar nav (`_includes/nav.twig`)
+- L1162-1198 **Permissions**
+- L1199-1379 **Read-Only Mode (allowAdminChanges)**: controller setup, template patterns, disabled fields
 <!-- /contents -->
 
 CP templates, form macros, navigation, settings pages, permissions, and read-only mode. For controller patterns (CRUD, webhooks, API, routing), see `controllers.md`. For standalone components (widgets, utilities, slideouts, ajax), see `cp-components.md`. For visual patterns (tri-state controls, CSS variables, condition builders, asset bundles), see `cp-ui-patterns.md`. For building an element index (sources, columns, actions, sort options — `defineSources()`, `defineTableAttributes()`, `defineDefaultTableAttributes()`, `attributeHtml()`, `defineActions()`, `defineSortOptions()`), see `element-index.md`.
@@ -657,7 +657,7 @@ Cost is one line per field plus the shared macros. `warning:` accepting `null`/`
 
 For tabs, multi-section layouts, or actions beyond save, override `getSettingsResponse()` to redirect to a route you own, register CP URL rules, render a template that extends `_layouts/cp` directly, and own the save flow in a controller.
 
-**Plugin class:**
+**Plugin class:** [5.6+]
 
 ```php
 public bool $hasCpSettings = true;
@@ -669,7 +669,14 @@ public function getSettingsResponse(): mixed
         UrlHelper::cpUrl('my-plugin/settings')
     );
 }
+
+public function getReadOnlySettingsResponse(): mixed
+{
+    return $this->getSettingsResponse();
+}
 ```
+
+Override both responses [5.6+]. With `allowAdminChanges` off, `PluginsController::actionEditPluginSettings()` calls `getReadOnlySettingsResponse()`, not `getSettingsResponse()`; without the second override, `settings/plugins/my-plugin` renders the default settings page with disabled inputs instead of your screen. Your own controller then renders the read-only state (Read-Only Mode below).
 
 `$hasReadOnlyCpSettings = true` is required as soon as you override `getSettingsResponse()`. The base `Plugin::init()` only auto-flips this flag when the default `getSettingsResponse()` is in use — overriding it makes Craft treat the override as the source of truth and stop guessing. Without the explicit declaration, the CP nav link to your settings disappears when `allowAdminChanges = false`. See `references/cp.md` Read-Only Mode section for the broader allowAdminChanges access path.
 
@@ -795,7 +802,7 @@ The pieces (most are already shown above — this ties them together):
   {% set crumbs = [{ label: 'My Plugin'|t('my-plugin'), url: url('my-plugin') }] %}
   ```
 - **Subnav points at your route.** The `Settings` item in `getCpNavItem()`'s subnav uses `'url' => 'my-plugin/settings'` — **never** `'settings/plugins/my-plugin'` (that jumps back to the global screen and out of the section).
-- **One canonical location.** Override `getSettingsResponse()` to redirect the global entry into the section (shown above), so `settings/plugins/<handle>` and your section land on the same page.
+- **One canonical location.** Override `getSettingsResponse()` and `getReadOnlySettingsResponse()` [5.6+] to redirect the global entry into the section (shown above), so `settings/plugins/<handle>` and your section land on the same page.
 - **Reuse one fields fragment for both screens.** Keep the actual fields in a shared `_settings` fragment with **bare** names (`name: 'apiUrl'`, not `'settings[apiUrl]'`). Craft's global screen wraps `settingsHtml()` in `namespaceInputs(fn() => …, 'settings')`, so bare names auto-post as `settings[...]` there. On your in-section page, wrap the include yourself so it posts the same shape:
   ```twig
   {% namespace 'settings' %}
