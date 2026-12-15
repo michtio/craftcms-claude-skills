@@ -5,7 +5,7 @@ How to make a plugin's Pest suite run against its own database, install what it 
 ## Contents
 
 - What craft-pest-core actually does at boot
-- Pinning the test database (`tests/bootstrap.php`)
+- Pinning the test database (boot order, `phpunit.xml.dist` parsing, `config/db.php` guard, `tests/bootstrap.php`)
 - Pin the process timezone *after* the app is created
 - `phpunit.xml.dist` — the second half of the belt-and-braces (force the DB name, default the coordinates)
 - One MySQL server, many suites: pin `CRAFT_ENVIRONMENT` too
@@ -31,9 +31,52 @@ Two things follow from this that matter more than anything in the README:
 
 **It never installs the plugin under test.** There is no step that calls `installPlugin()`. Craft gets installed; *your* plugin does not. If the plugin's tables and settings exist at all, it's because either (a) the database already had them, or (b) the plugin appears in a project config that `applyExternalChanges()` applied. Neither is something a plugin repo should rely on.
 
-## Pinning the test database (`tests/bootstrap.php`)
+## Pinning the test database
 
-Craft resolves its database from `CRAFT_DB_*` env vars via `App::env()`, which reads `$_SERVER` first, then `$_ENV`, then `getenv()`. So the pin must be set in **all three**, and it must happen **before Craft boots**.
+### The boot order decides which pins count
+
+Pest runs `InstallsCraft::handleArguments()` (the `<env>` entries, the boot and the install above) before PHPUnit loads `tests/bootstrap.php`: Pest's `Kernel::handle()` calls the argument plugins first, then PHPUnit's `Application::run()`, which loads the bootstrap (`pestphp/pest` 3.8, craft-pest-core 3.2.2). So the first database connection, the install, pending migrations and the project config apply all use whatever the outer environment and the `<env>` entries supply. Pins and guards in `tests/bootstrap.php` act only after that.
+
+Two things act before the first connection:
+
+1. The `<env>` entries in `phpunit.xml.dist`, when the file parses (next section).
+2. A guard in `config/db.php` in the directory the suite runs from. craft-pest sets `CRAFT_BASE_PATH` to `getcwd()`, and Craft reads `config/db.php` when it opens the first connection.
+
+### `phpunit.xml.dist` must parse
+
+`loadPhpunitXmlEnvironmentVariables()` reads the file with `simplexml_load_file()` and returns without a word when parsing fails. A double hyphen inside an XML comment is enough to make the file invalid. No `<env>` pin is loaded, and Craft boots and installs against the dev database. Because craft-pest boots Craft from a Pest plugin, even `vendor/bin/pest --version` does that.
+
+- Run `xmllint --noout phpunit.xml.dist` before the first run and in CI (`ci.md`).
+- Keep `--` out of XML comments.
+- Keep the `config/db.php` guard below: it does not depend on the XML.
+
+### The early guard: `config/db.php`
+
+```php
+<?php
+// config/db.php in the suite's root (the plugin root for a plugin repo).
+// Craft reads it before its first connection, so this runs before craft-pest
+// installs anything. Craft merges CRAFT_DB_* env overrides after this file,
+// so check the env values, not only what this file returns.
+use craft\helpers\App;
+
+if (defined('YII_ENV_TEST') && YII_ENV_TEST) {
+    $database = App::env('CRAFT_DB_DATABASE');
+    $dsn = App::env('CRAFT_DB_DSN') ?? App::env('CRAFT_DB_URL');
+
+    if ($database !== 'db_test' || ($dsn !== null && !str_contains($dsn, 'db_test'))) {
+        throw new RuntimeException("Tests resolved database '{$database}', expected 'db_test'.");
+    }
+}
+
+return [];
+```
+
+craft-pest defines `YII_ENV_TEST` before Craft loads, so the check never runs outside the suite. In a site whose `config/db.php` already returns settings, put the check at the top and keep its `return`. When the file builds the connection from another variable (`DB_DSN`, below), check that variable too.
+
+### Second layer: `tests/bootstrap.php`
+
+Craft resolves its database from `CRAFT_DB_*` env vars via `App::env()`, which reads `$_SERVER` first, then `$_ENV`, then `getenv()`. The bootstrap pins set all three, so every connection after the bootstrap uses the test database:
 
 ```php
 <?php
@@ -41,8 +84,9 @@ Craft resolves its database from `CRAFT_DB_*` env vars via `App::env()`, which r
 
 require_once dirname(__DIR__) . '/vendor/autoload.php';
 
-// Pin the test database BEFORE Craft boots. $_SERVER first: App::env() reads it
-// ahead of $_ENV/getenv(), and DDEV exports CRAFT_DB_* into $_SERVER, so setting
+// Runs after craft-pest has booted and installed Craft: this pin covers the
+// tests, not the install. $_SERVER first: App::env() reads it ahead of
+// $_ENV/getenv(), and DDEV exports CRAFT_DB_* into $_SERVER, so setting
 // only putenv() leaves the DDEV value winning.
 $pins = [
     'CRAFT_DB_DATABASE' => 'db_test',
@@ -57,13 +101,13 @@ foreach ($pins as $name => $value) {
 
 Point Pest at it with `bootstrap="tests/bootstrap.php"` in `phpunit.xml.dist`.
 
-Why this file *and* the XML `<env>` entries: the bootstrap works regardless of how the suite is invoked (it's a plain `require`), while the `<env>` entries are what `InstallsCraft` reads on the correct-invocation path. Belt and braces — either one alone leaves a hole.
+Why this file *and* the XML `<env>` entries *and* `config/db.php`: the `<env>` entries and the `config/db.php` guard are the only ones that reach the first connection and the install; the bootstrap pins and guard cover the tests themselves and catch an invocation path where the earlier pins did not take, but they cannot undo an install that already ran.
 
-**When `config/db.php` reads a DSN, pin the DSN.** Some sites build the connection from one variable, for example `'dsn' => App::env('DB_DSN')`. A DSN wins over the separate database setting, so pinning `CRAFT_DB_DATABASE` changes nothing and the suite runs against the dev database. Pin that variable instead, with `dbname=db_test` in it (`mysql:host=db;port=3306;dbname=db_test`), in the bootstrap pins and as an `<env>` entry, and make the guard below check the database the connection actually uses.
+**When `config/db.php` reads a DSN, pin the DSN.** Some sites build the connection from one variable, for example `'dsn' => App::env('DB_DSN')`. A DSN wins over the separate database setting, so pinning `CRAFT_DB_DATABASE` changes nothing and the suite runs against the dev database. Pin that variable instead, with `dbname=db_test` in it (`mysql:host=db;port=3306;dbname=db_test`), as an `<env>` entry and in the bootstrap pins, and make the guards check the database the connection actually uses.
 
 **Create the database first.** Nothing in this chain creates it: `ddev mysql -e 'CREATE DATABASE IF NOT EXISTS db_test'`.
 
-**Then make the guard fail closed.** Pins can be bypassed (a new invocation path, a CI runner with different env precedence, a refactored bootstrap), and the failure mode is silent writes to a live install — one real suite had been quietly writing to a development database *and running `migrate/up` through the tool under test*. Add a hard assertion to `tests/bootstrap.php` after the pins, before anything else runs:
+**Then make the guard fail closed.** Pins can be bypassed (a new invocation path, a CI runner with different env precedence, a refactored bootstrap), and the failure mode is silent writes to a live install: one real suite had been quietly writing to a development database *and running `migrate/up` through the tool under test*. The `config/db.php` guard above is the one that runs before the install. Add a second, hard assertion to `tests/bootstrap.php` after the pins, so the tests themselves never run against the wrong database:
 
 ```php
 // Fail closed: refuse to run against anything but the test database.
@@ -117,9 +161,8 @@ Every `DateTime` built after that point is constructed in that zone. Craft store
 Pin UTC **after** app creation, so your pin wins rather than being overwritten:
 
 ```php
-// tests/bootstrap.php — after the app is created, not before
-
-$app = require dirname(__DIR__) . '/vendor/craftcms/cms/bootstrap/console.php';
+// tests/bootstrap.php: under craft-pest the app already exists when this
+// file runs (see the boot order above), so no bootstrap require is needed.
 
 // Craft's init just called date_default_timezone_set() from system.timeZone,
 // which is America/Los_Angeles on a fresh install. Re-pin so DateTimes built in

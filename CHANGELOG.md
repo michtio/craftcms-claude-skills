@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.39.1 -- 
+
+### Highlights
+
+- Fixed: Test setup no longer lets a Pest suite install Craft into the development database.
+- Fixed: Plugin settings guidance now keeps locked and unposted settings in project config.
+
+- Fixed a bug where `craft-pest` said the `tests/bootstrap.php` pins apply before Craft boots, while craft-pest installs Craft before that file loads.
+- Added an early `config/db.php` database guard to `craft-pest`, the only guard that runs before craft-pest installs Craft.
+- Added an `xmllint` check of `phpunit.xml.dist` to `craft-pest`, because craft-pest skips a file that does not parse without a warning.
+- Fixed a bug where the `craft-pest` timezone example built a second Craft app in `tests/bootstrap.php`.
+- `craftcms` now covers settings that `savePluginSettings()` drops when a script passes some keys or a locked input is not posted.
+
 ## 1.39.0 -- 2026-12-14
 
 ### Highlights
