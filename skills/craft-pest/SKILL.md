@@ -93,13 +93,14 @@ Run this against any plugin suite you inherit, write, or review. Each line has f
 | Check | Where | Failure if missing |
 |-------|-------|--------------------|
 | `RefreshesDatabase` bound alongside `TestCase` | `tests/Pest.php` | Every write commits permanently |
-| `CRAFT_DB_DATABASE` pinned before Craft boots | `tests/bootstrap.php` | Suite runs against the dev database |
+| `CRAFT_DB_DATABASE` as `<env>` and in the bootstrap | `phpunit.xml.dist`, `tests/bootstrap.php` | Dev database used |
+| XML parses: `xmllint --noout` | CI | Silent skip, no pins |
+| Early guard: DB name, DSN, URL | `config/db.php` | Bootstrap runs after the install |
 | Fail-closed DB guard that **throws** (never `exit(1)`) | `tests/bootstrap.php` | `exit(1)` hands the shell 0 under Pest — guard fails open on CI |
 | `CRAFT_ENVIRONMENT` pinned uniquely per plugin | `phpunit.xml.dist` | Suites share server-scoped `GET_LOCK` names — `BusyResourceException`/deadlocks even across separate databases |
 | `date_default_timezone_set('UTC')` **after** app creation | `tests/bootstrap.php` | Datetimes shift by the install's UTC offset |
-| Same pins present as `<env>` entries | `phpunit.xml.dist` | Correct-invocation path has no pins |
 | DB name + table prefix pinned; no connection coordinates, no `default=` | `phpunit.xml.dist` | A pinned local hostname breaks CI runners |
-| `DB_DSN` pinned (`dbname=db_test`) when `config/db.php` reads it | `tests/bootstrap.php` | The DSN wins: suite runs against the dev database |
+| `DB_DSN` pinned (`dbname=db_test`) when `config/db.php` reads it | `phpunit.xml.dist` | The DSN wins: suite runs against the dev database |
 | Guards that need `Craft::$app` in `beforeEach()` | `tests/Pest.php` | Top-level code runs before Craft boots: "Class "Craft" not found" |
 | Deploys run `composer install --no-dev` | deploy workflow | craft-pest-core boots in production and attaches behaviors |
 | `Install::safeUp()` guarded with `createIndexIfMissing()` / `Db::findForeignKey()` | `src/migrations/Install.php` | Duplicate keys accumulate to MySQL's 64-per-table cap |

@@ -97,7 +97,16 @@ The suite needs a MySQL (or Postgres) service and the test database to exist bef
 
 The env vars here are the *outer* environment, and they are what supplies the **connection coordinates**: `CRAFT_DB_SERVER: 127.0.0.1` is correct for a GitHub Actions service container and wrong inside DDEV. That division of labour only works if the suite's `phpunit.xml.dist` leaves those variables out: craft-pest applies every `<env>` entry as an override, so a local hostname there (`value="db"`) beats this block and the job can't connect. See `isolation.md` (Pin the database name, leave connection coordinates out). If you find yourself adding an `/etc/hosts` alias so `db` resolves on the runner, fix the `<env>` entry instead.
 
-The suite still decides its own **database name**: the `phpunit.xml.dist` pin and `tests/bootstrap.php` apply on top, and the bootstrap pins win (set last, before Craft boots), which is the behavior you want.
+The suite still decides its own **database name**: the `phpunit.xml.dist` `<env>` pin overrides this block before Craft boots and installs, and the `tests/bootstrap.php` pins apply on top for the tests. Validate the XML before the suite runs, because craft-pest skips a file that does not parse without a word and the install then uses this block's database:
+
+```yaml
+      - name: Validate phpunit.xml.dist
+        run: |
+          command -v xmllint >/dev/null || sudo apt-get install -y libxml2-utils
+          xmllint --noout phpunit.xml.dist
+```
+
+See `isolation.md` (The boot order decides which pins count).
 
 `CRAFT_SECURITY_KEY` must be set to something or Craft's install will generate one per run; a fixed dummy value keeps runs comparable.
 
