@@ -61,7 +61,7 @@ Read only what the task needs; multiple files often apply. **The full task index
 | Plugin vs module differences, module template-root/translation/console registration | `references/plugin-vs-module.md` | 0.6K |
 | Controllers: CP CRUD, webhooks, API endpoints, action routing, authorization | `references/controllers.md` | 3.9K |
 | CP templates, form macros, settings pages, navigation, permissions, read-only mode | `references/cp.md` | 7.2K |
-| CP components: widgets, utility pages, slideouts, ajax, editable tables, modals, alerts | `references/cp-components.md` | 1.8K |
+| CP components: reuse core first, component selects, widgets, utility pages, slideouts, ajax, editable tables, modals, alerts | `references/cp-components.md` | 5.8K |
 | CP UI patterns: tri-state controls, status indicators, CSS tokens, condition builders, asset bundles, edit-screen sidebar/toolbar | `references/cp-ui-patterns.md` | 3.4K |
 | Migrations, Install.php, foreign keys, indexes, idempotency | `references/migrations.md` | 3.9K |
 | Queue jobs: BaseJob, TTR, retry, progress, batch jobs, site context | `references/queue-jobs.md` | 4.2K |
@@ -69,7 +69,7 @@ Read only what the task needs; multiple files often apply. **The full task index
 | Debugging, performance, profiling, Xdebug, logging | `references/debugging.md` | 4.6K |
 | PHPStan, ECS, Rector, CI, review checklist | `references/quality.md` | 3.5K |
 | Testing: pointer to `craft-pest` + Codeception basics | `references/testing.md` | 0.6K |
-| Field types, native fields, field layout UI elements, FieldLayoutBehavior | `references/fields.md` | 3.6K |
+| Field types, native fields, field layout UI elements, reusing the field layout designer, FieldLayoutBehavior | `references/fields.md` | 5.7K |
 | Events: registration, EVENT_DEFINE_RULES, custom events, behaviors, Twig extensions, utilities, widgets, filesystems | `references/events.md` | 4.4K |
 | GraphQL: auth, tokens, types, queries, mutations, directives, resolvers | `references/graphql.md` | 8.4K |
 | Plugin Vite: CP asset bundles, HMR, TypeScript, Vue | `references/plugin-vite.md` | 2.7K |

@@ -22,6 +22,7 @@
 - [Native Fields](#native-fields)
 - [UI Elements](#ui-elements)
 - [Field-Layout UI Elements Reference](#field-layout-ui-elements-reference)
+- [Reusing the Field Layout Designer](#reusing-the-field-layout-designer)
 - [FieldLayoutBehavior](#fieldlayoutbehavior)
 - [Validation](#validation)
 - [Search Keywords](#search-keywords)
@@ -270,6 +271,52 @@ Both events pass a `DefineFieldLayoutFieldsEvent`. For the full registration eve
 ### Suppressing the condition builders
 
 Every field-layout component inherits the Visibility/Editability condition-builder UI from `FieldLayoutComponent`. The sanctioned way to remove it on a custom component is overriding `protected function conditional(): bool` to return `false` (`base/FieldLayoutComponent.php:124` — both `hasSettings()` and `conditionalSettingsHtml()` [5.7+] consult it). Don't hide the builders with CSS or strip them out of the settings markup.
+
+## Reusing the Field Layout Designer
+
+For an ordered list of items in plugin settings where each item has its own settings, reuse Craft's field layout designer instead of building a look-alike (`cp-components.md` → "Reuse Craft's own components first"). It needs no plugin JavaScript. Verified against Craft 5.12.6.
+
+**Render it with `Cp::fieldLayoutDesignerHtml()`, one fixed tab and no UI elements library:**
+
+```php
+use craft\helpers\Cp;
+
+echo Cp::fieldLayoutDesignerHtml($layout, [
+    'customizableTabs' => false, // one tab, no add/rename/reorder
+    'customizableUi' => false,   // hides the UI elements library (headings, tips, rules)
+    'pretendTabName' => Craft::t('my-plugin', 'Items'),
+]);
+```
+
+**Give the layout a type of its own:** `new FieldLayout(['type' => ItemLayoutType::class])`, where `ItemLayoutType` is an empty `Element` subclass you don't register. The designer calls static methods on it (`hasThumbs()`, `createCondition()`), so it must be a real class; unregistered, it brings no element index, sources or native fields, and your event handler can recognize the layout.
+
+**Supply the library with `FieldLayout::EVENT_DEFINE_CUSTOM_FIELDS`.** The event's `$fields` is `BaseField[][]` keyed by group name, and it starts with every custom field on the site. Replace it for your layout type:
+
+```php
+Event::on(FieldLayout::class, FieldLayout::EVENT_DEFINE_CUSTOM_FIELDS, function(DefineFieldLayoutCustomFieldsEvent $event) {
+    /** @var FieldLayout $layout */
+    $layout = $event->sender;
+    if ($layout->type !== ItemLayoutType::class) {
+        return;
+    }
+    $event->fields = [
+        Craft::t('my-plugin', 'Items') => [new FeedItem(['layout' => $layout]), new LinkItem(['layout' => $layout])],
+    ];
+});
+```
+
+Each item is a `BaseField` subclass with its own `settingsHtml()`, implementing the abstract `attribute()` (its key) and `inputHtml()` (it can return `null`: no element form renders the item). Override `conditional()` to return `false` (see [Suppressing the condition builders](#suppressing-the-condition-builders)), or every item shows Visibility and Editability builders that mean nothing here.
+
+**Settings slideouts work through Craft's own actions.** The designer posts to `fields/render-layout-component-settings` to render an item's settings and `fields/apply-layout-element-settings` to apply them, building the item from the posted layout config and its `type`. Your controller has nothing to add, but `FieldsController::beforeAction()` calls `requireAdmin()` for both actions, which also requires `allowAdminChanges`. So the designer works only for admins on an environment that allows admin changes, even when your settings page itself is gated by a `manage-settings` permission. Elsewhere, render it read-only with `'disabled' => true`.
+
+**Declare posted item properties as `?string`.** The slideout's values go through `Model::__construct()`, which runs `Typecast::properties()`: an `int` property turns `'abc'` into `0`, so a bad value can't be reported. Take the string, validate it in `defineRules()`, and convert it where you use it.
+
+**Save it** with `Craft::$app->getFields()->assembleLayoutFromPost()` and store `$layout->getConfig()` in your settings. The config has no `type`, and `getConfig()` returns `null` for an empty layout, so rebuild it with the type added back:
+
+```php
+$config = $this->getSettings()->itemLayout ?? [];
+$layout = FieldLayout::createFromConfig(['type' => ItemLayoutType::class] + $config);
+```
 
 ## FieldLayoutBehavior
 

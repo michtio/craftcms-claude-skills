@@ -10,24 +10,24 @@
 - L88-150 **Architecture: One Element Class with Native Structure**: default to Structure for hierarchies, code-only field layouts, native fields for plugin attributes
 - L151-183 **Static Configuration Methods**: displayName, hasTitles, hasUris, hasDrafts, etc.
 - L184-245 **Element Save Lifecycle (15 steps)**: beforeSave, afterSave, afterPropagate
-- L246-423 **Attributes, Field Values, and Mass Assignment**: native vs custom, safe rules, CP save chain, silent drop trap, field value storage (`elements_sites.content` JSON), setting relation fields via the element API
-- L424-451 **Element Query — `beforePrepare()`**: beforePrepare()
-- L452-478 **Status from Dates**
-- L479-520 **Authorization**: canView, canSave, canDelete + 5 more
-- L521-606 **Deletion Blockers [5.10+]**: DeletionBlockerInterface, EVENT_DEFINE_DELETION_BLOCKERS, bulk reassignment
-- L607-653 **Drafts and Revisions**
-- L654-699 **Field Layouts**: getFieldLayout, defineFieldLayouts
-- L700-730 **URI/Routing**
-- L731-754 **Searchable Attributes**
-- L755-817 **Propagation**: getSupportedSites, Assets in Custom volumes [5.12+] (`new Asset()` siteId, asset lookups)
-- L818-825 **Nested Element Queries**
-- L826-991 **CP Edit Pages**: getCpEditUrl, elements/edit route, asCpScreen, slide-outs, extending User edit screens
-- L992-1040 **Preview Targets**: previewTargets, EVENT_REGISTER_PREVIEW_TARGETS
-- L1041-1049 **Rendering Elements [5.12+]**
-- L1050-1071 **Eager Loading**: eagerLoadingMap
-- L1072-1115 **Generated Fields [5.8+]**: computed values saved on elements
-- L1116-1139 **Soft Delete and Garbage Collection**: Gc::EVENT_RUN, delete-for-site soft deletes [changed 5.12]
-- L1140-1164 **Element Events Reference**: ~40 events
+- L246-441 **Attributes, Field Values, and Mass Assignment**: native vs custom, safe rules, CP save chain, silent drop trap, field value storage (`elements_sites.content` JSON), setting relation fields via the element API
+- L442-469 **Element Query — `beforePrepare()`**: beforePrepare()
+- L470-496 **Status from Dates**
+- L497-538 **Authorization**: canView, canSave, canDelete + 5 more
+- L539-624 **Deletion Blockers [5.10+]**: DeletionBlockerInterface, EVENT_DEFINE_DELETION_BLOCKERS, bulk reassignment
+- L625-671 **Drafts and Revisions**
+- L672-717 **Field Layouts**: getFieldLayout, defineFieldLayouts
+- L718-748 **URI/Routing**
+- L749-772 **Searchable Attributes**
+- L773-835 **Propagation**: getSupportedSites, Assets in Custom volumes [5.12+] (`new Asset()` siteId, asset lookups)
+- L836-843 **Nested Element Queries**
+- L844-1009 **CP Edit Pages**: getCpEditUrl, elements/edit route, asCpScreen, slide-outs, extending User edit screens
+- L1010-1058 **Preview Targets**: previewTargets, EVENT_REGISTER_PREVIEW_TARGETS
+- L1059-1067 **Rendering Elements [5.12+]**
+- L1068-1089 **Eager Loading**: eagerLoadingMap
+- L1090-1133 **Generated Fields [5.8+]**: computed values saved on elements
+- L1134-1157 **Soft Delete and Garbage Collection**: Gc::EVENT_RUN, delete-for-site soft deletes [changed 5.12]
+- L1158-1182 **Element Events Reference**: ~40 events
 <!-- /contents -->
 
 ## Documentation
@@ -291,6 +291,10 @@ Custom fields:      setFieldValuesFromRequest('fields') → setFieldValue() per 
 
 The native path goes through Yii2's mass assignment, which filters by safe attributes. The custom field path bypasses mass assignment entirely — it iterates editable fields from the field layout and calls `setFieldValueFromRequest()` for each, which normalizes via `$field->normalizeValueFromRequest()`.
 
+### Field edit conditions guard requests only [5.7+]
+
+A custom field's edit conditions in the field layout (the user condition and the element condition) are checked by `CustomField::editable()`. The edit form shows a field the current user may not edit as static, and `setFieldValuesFromRequest()` loops over `fieldLayoutFields(editableOnly: true)`, so a CP or front-end post skips it. `setFieldValue()` then `saveElement()` never checks it, so a service, queue job, console command or migration can set an admin-only field. When a field must stay admin-only everywhere, enforce it with `EVENT_DEFINE_RULES` on the element class (`events.md` → "Validation Rules on Core Elements From a Module"). A field type's own `getElementValidationRules()` and its `required` setting don't help: `Element::afterValidate()` reads fields from `getEditableCustomFieldElements()` [5.9.4+], so it skips every field the current user may not edit, and in a console command or queue job there is no user, so every field with a user edit condition is skipped.
+
 ### The safe attribute gate
 
 Yii2's `setAttributes()` (called with `$safeOnly = true` by default) only assigns attributes returned by `safeAttributes()`. An attribute is "safe" for a scenario if **any** validation rule includes it for that scenario.
@@ -390,6 +394,20 @@ Craft::$app->getElements()->saveElement($entry);
 **Multi-site:** when the `relations` rows have `sourceSiteId = NULL` the field is non-translatable — one `saveElement()` on the canonical entry propagates the value (content + relations) to all sites. A per-row `sourceSiteId` means a site-specific value (the field localizes relations).
 
 **Verify:** after the save/migration, `entry.myField` renders on a cache-busted request with no manual `clear-caches` — `saveElement()` plus the deploy's edge purge handle invalidation. Verified against `craftcms/cms` 5.10.5.
+
+### Setting a Matrix field value
+
+A Matrix value set with `setFieldValue()` is a full replacement unless it uses the `entries`, `blocks` or `sortOrder` key. A row left out is soft-deleted when the owner saves. `Matrix::normalizeValue()` reads these shapes (`craftcms/cms` 5.12.6, `_createEntriesFromSerializedData()`):
+
+| Value | Result on save |
+|---|---|
+| `[$id1 => [], $id2 => []]` | Keeps those rows in that order, unchanged; deletes every other row |
+| `[$id1 => ['fields' => ['body' => 'New']], $id2 => []]` | Same, and edits `body` on the first row |
+| `[$id1, $id2]` (a plain list of ids) | Keeps nothing: deletes every row, because the keys `0` and `1` match no row, and an id is not row data |
+| `['entries' => [$id => ['fields' => ['body' => 'New']]]]` | Edits one row; without `sortOrder` it keeps every existing row in its current order |
+| `['sortOrder' => [$id2, $id1], 'entries' => []]` | Reorders; a row left out of `sortOrder` is deleted |
+
+A new row needs a key that is not an existing id and the entry type handle: `['new1' => ['type' => 'textBlock', 'fields' => ['body' => 'Hi']]]`. In the `entries` form, list the new key in `sortOrder` with the existing ids, or it is dropped. To read the current value in this shape, `$field->serializeValue($entry->getFieldValue('blocks'), $entry)` returns rows keyed by id with `type`, `enabled` and `fields`. Test fixtures and scripts that pass a plain list of ids delete every row without an error.
 
 ### Native fields in the field layout
 

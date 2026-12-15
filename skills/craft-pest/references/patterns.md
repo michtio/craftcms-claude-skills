@@ -16,6 +16,7 @@ Factories, HTTP, queue, database assertions, multi-site, mocking, console comman
 - HTTP testing
 - Queue testing
 - Database assertions
+- Asserting that code throws
 - Multi-site testing
 - Mocking Craft services
 - Console command testing
@@ -307,6 +308,47 @@ expect($exists)->toBeTrue();
 ```
 
 Always give count assertions a filtering condition that matches only test-created rows (`isolation.md` → Scope every count assertion).
+
+## Asserting that code throws
+
+Give `toThrow()` a concrete exception class. Up to Pest 5.3, `toThrow()` treats a string as a class only when `class_exists()` is true, which is false for an interface. Then `toThrow(Throwable::class)` checks that the exception message contains the word "Throwable", and `->not->toThrow(Throwable::class)` passes even when the code throws, as long as the message lacks that word. Pest 5.4.0 accepts interfaces; craft-pest-core 3.2.2 allows Pest 2 to 4, so every craft-pest suite has the old behavior. The same applies to `->throws()` on a test, to the closure form `toThrow(fn (Throwable $e) => ...)` (the type-hint goes through the same check), and to any interface (`Psr\Container\ContainerExceptionInterface`).
+
+```php
+expect(fn () => $service->import($bad))->toThrow(InvalidArgumentException::class); // a class: checked as a type
+expect(fn () => $service->import($bad))->toThrow(InvalidArgumentException::class, 'Missing handle'); // plus a message substring
+```
+
+When any throwable counts, or the type is an interface, use a helper that returns a bool:
+
+```php
+// tests/Pest.php
+function throws(callable $callback): bool
+{
+    try {
+        $callback();
+    } catch (Throwable) {
+        return true;
+    }
+
+    return false;
+}
+
+expect(throws(fn () => $service->import($bad)))->toBeTrue();
+```
+
+A gate test commits only its own file, so define the helper in that file when `tests/Pest.php` has none (wrap it in `if (!function_exists('throws'))`).
+
+For an interface type, catch it and assert on the caught object:
+
+```php
+$caught = null;
+try {
+    $container->get('missing');
+} catch (ContainerExceptionInterface $e) {
+    $caught = $e;
+}
+expect($caught)->toBeInstanceOf(ContainerExceptionInterface::class);
+```
 
 ## Multi-site testing
 

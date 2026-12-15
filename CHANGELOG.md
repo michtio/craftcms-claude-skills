@@ -1,5 +1,29 @@
 # Changelog
 
+## 1.40.0 -- 
+
+### Highlights
+
+- Fixed: Gate commits no longer pick up files another agent has staged.
+- Fixed: Custom plugin settings pages now also replace the read-only settings page.
+- New: Guidance on reusing Craft's own control panel components, including the field layout designer.
+- Improved: Matrix values, field edit conditions and throw assertions are now documented.
+
+### Skills
+
+- Added `craftcms` guidance on reusing core CP components, including the field layout designer, before building custom UI. ([#120](https://github.com/michtio/craftcms-claude-skills/pull/120))
+- Added a component select example to `craftcms` that shows section handles on chips. ([#120](https://github.com/michtio/craftcms-claude-skills/pull/120))
+- Added the Matrix field value shapes to `craftcms`, including the plain list of ids that deletes every row. ([#120](https://github.com/michtio/craftcms-claude-skills/pull/120))
+- `craftcms` now states that field edit conditions apply only to request-driven saves, not to `setFieldValue()` in code. ([#120](https://github.com/michtio/craftcms-claude-skills/pull/120))
+- Fixed a bug where the `craftcms` custom settings page example showed the default settings page when `allowAdminChanges` is off. ([#120](https://github.com/michtio/craftcms-claude-skills/pull/120))
+- Added `craft-pest` guidance on asserting that code throws, since `toThrow()` misreads an interface before Pest 5.4.0. ([#120](https://github.com/michtio/craftcms-claude-skills/pull/120))
+
+### Agents
+
+- Fixed a bug where `craft-gate-writer` committed files another agent had staged along with its gate tests. ([#120](https://github.com/michtio/craftcms-claude-skills/pull/120))
+- `craft-gate-writer` now gives `toThrow()` a concrete exception class. ([#120](https://github.com/michtio/craftcms-claude-skills/pull/120))
+- `craft-planner` now reuses core CP components before planning custom UI, and states why when it does not. ([#120](https://github.com/michtio/craftcms-claude-skills/pull/120))
+
 ## 1.39.1 -- 2026-12-15
 
 ### Highlights
