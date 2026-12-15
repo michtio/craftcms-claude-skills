@@ -82,5 +82,26 @@ class PartialSettingsSave77(unittest.TestCase):
         self.assertIsNone(re.search(r"get\(['\"]plugins\.[^'\"]*\.settings['\"], true\)", text))
 
 
+class ReviewFindings118(unittest.TestCase):
+    """Review of #118: what tests/bootstrap.php can and cannot do once Craft is booted."""
+
+    def test_bootstrap_guard_checks_the_live_connection(self):
+        text = read(ISOLATION)
+        # The old guard read App::env() right after pinning it: always true.
+        self.assertIsNone(re.search(r"\$db = App::env\('CRAFT_DB_DATABASE'\);\nif \(\$db !== 'db_test'\)", text))
+        self.assertRegex(text, r"// tests/bootstrap\.php[\s\S]{0,500}SELECT DATABASE\(\)")
+
+    def test_plugin_install_example_lives_in_the_bootstrap(self):
+        text = read(ISOLATION)
+        self.assertNotIn("// tests/Pest.php (or the tail of a custom bootstrap)", text)
+        self.assertRegex(text, r"// tests/bootstrap\.php[^\n]*\n[\s\S]{0,700}installPlugin\(\$handle\)")
+
+    def test_dsn_pin_reaches_the_install(self):
+        self.assertRegex(read(PEST_SKILL), r"\| `DB_DSN` pinned[^\n]*\| `phpunit\.xml\.dist`")
+
+    def test_locked_input_snippet_uses_a_named_plugin_class(self):
+        self.assertNotIn("// src/Plugin.php", read(CP))
+
+
 if __name__ == "__main__":
     unittest.main()
