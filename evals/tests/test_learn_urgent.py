@@ -76,8 +76,10 @@ class PartialSettingsSave77(unittest.TestCase):
 
     def test_scripts_merge_over_the_stored_settings(self):
         text = read(CP)
-        self.assertRegex(text, r"getProjectConfig\(\)->get\(\"plugins\.\{\$handle\}\.settings\", true\)"
-                               r"|getProjectConfig\(\)->get\('plugins\.my-plugin\.settings', true\)")
+        # The working config (default second argument), not the YAML files:
+        # ProjectConfig::get($path, true) reads the external config at 5.12.6.
+        self.assertRegex(text, r"getProjectConfig\(\)->get\('plugins\.my-plugin\.settings'\)")
+        self.assertIsNone(re.search(r"get\(['\"]plugins\.[^'\"]*\.settings['\"], true\)", text))
 
 
 if __name__ == "__main__":
