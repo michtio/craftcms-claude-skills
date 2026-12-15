@@ -122,5 +122,31 @@ class ReuseCpComponents113(unittest.TestCase):
             self.assertRegex(text, needle)
 
 
+class ReviewFindings120(unittest.TestCase):
+    """Review of #120: field-type rules, designer access and storage, create() version."""
+
+    def test_edit_condition_fix_is_element_rules_only(self):
+        text = read(ELEMENTS)
+        # afterValidate() runs a field type's rules only for editable fields (Element.php:3061).
+        self.assertNotIn("or the field type's `getElementValidationRules()`", text)
+        self.assertRegex(text, r"getEditableCustomFieldElements\(\)[^\n]{0,300}skip")
+        self.assertRegex(text, r"### Field edit conditions guard requests only \[5\.7\+\]")
+
+    def test_designer_rebuild_keeps_the_type(self):
+        text = read(FIELDS)
+        self.assertRegex(text, r"createFromConfig\(\['type' => ItemLayoutType::class\] \+ \$config\)")
+        self.assertRegex(text, r"getConfig\(\)[^\n]{0,200}`null`")
+
+    def test_designer_needs_admin_changes(self):
+        text = read(FIELDS)
+        self.assertRegex(text, r"requireAdmin\(\)[^\n]{0,300}allowAdminChanges")
+        self.assertRegex(text, r"'disabled' => true")
+
+    def test_twig_create_is_tagged(self):
+        text = read(CP_COMPONENTS)
+        self.assertRegex(text, r"`create\(\)`[^\n]{0,200}\[5\.9\+\]")
+        self.assertNotIn("selectedSectionChips", text)
+
+
 if __name__ == "__main__":
     unittest.main()
