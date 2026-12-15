@@ -100,7 +100,7 @@ Run this against any plugin suite you inherit, write, or review. Each line has f
 | `CRAFT_ENVIRONMENT` pinned uniquely per plugin | `phpunit.xml.dist` | Suites share server-scoped `GET_LOCK` names — `BusyResourceException`/deadlocks even across separate databases |
 | `date_default_timezone_set('UTC')` **after** app creation | `tests/bootstrap.php` | Datetimes shift by the install's UTC offset |
 | DB name + table prefix pinned; no connection coordinates, no `default=` | `phpunit.xml.dist` | A pinned local hostname breaks CI runners |
-| `DB_DSN` pinned (`dbname=db_test`) when `config/db.php` reads it | `tests/bootstrap.php` | The DSN wins: suite runs against the dev database |
+| `DB_DSN` pinned (`dbname=db_test`) when `config/db.php` reads it | `phpunit.xml.dist` | The DSN wins: suite runs against the dev database |
 | Guards that need `Craft::$app` in `beforeEach()` | `tests/Pest.php` | Top-level code runs before Craft boots: "Class "Craft" not found" |
 | Deploys run `composer install --no-dev` | deploy workflow | craft-pest-core boots in production and attaches behaviors |
 | `Install::safeUp()` guarded with `createIndexIfMissing()` / `Db::findForeignKey()` | `src/migrations/Install.php` | Duplicate keys accumulate to MySQL's 64-per-table cap |

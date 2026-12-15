@@ -11,6 +11,8 @@
 - Added an early `config/db.php` database guard to `craft-pest`, the only guard that runs before craft-pest installs Craft. ([#118](https://github.com/michtio/craftcms-claude-skills/pull/118))
 - Added an `xmllint` check of `phpunit.xml.dist` to `craft-pest`, because craft-pest skips a file that does not parse without a warning. ([#118](https://github.com/michtio/craftcms-claude-skills/pull/118))
 - Fixed a bug where the `craft-pest` timezone example built a second Craft app in `tests/bootstrap.php`. ([#118](https://github.com/michtio/craftcms-claude-skills/pull/118))
+- Fixed a bug where the `craft-pest` bootstrap guard checked the value it had just pinned, not the open database connection. ([#118](https://github.com/michtio/craftcms-claude-skills/pull/118))
+- Fixed a bug where the `craft-pest` example installed the plugin under test from `tests/Pest.php`, which loads before Craft boots. ([#118](https://github.com/michtio/craftcms-claude-skills/pull/118))
 - `craftcms` now covers settings that `savePluginSettings()` drops when a script passes some keys or a locked input is not posted. ([#118](https://github.com/michtio/craftcms-claude-skills/pull/118))
 
 ## 1.39.0 -- 2026-12-14

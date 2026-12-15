@@ -1,6 +1,6 @@
 # Database Isolation
 
-How to make a plugin's Pest suite run against its own database, install what it needs, and not depend on what happens to be lying around. Verified against `markhuot/craft-pest-core` 3.2.2 and `craftcms/cms` 5.10.12.
+How to make a plugin's Pest suite run against its own database, install what it needs, and not depend on what happens to be lying around. Verified against `markhuot/craft-pest-core` 3.2.2 and `craftcms/cms` 5.10.12; the boot order and the `config/db.php` guard against `pestphp/pest` 3.8.4 and `craftcms/cms` 5.12.6.
 
 ## Contents
 
@@ -46,7 +46,7 @@ Two things act before the first connection:
 
 `loadPhpunitXmlEnvironmentVariables()` reads the file with `simplexml_load_file()` and returns without a word when parsing fails. A double hyphen inside an XML comment is enough to make the file invalid. No `<env>` pin is loaded, and Craft boots and installs against the dev database. Because craft-pest boots Craft from a Pest plugin, even `vendor/bin/pest --version` does that.
 
-- Run `xmllint --noout phpunit.xml.dist` before the first run and in CI (`ci.md`).
+- Run `xmllint --noout phpunit.xml.dist` before the first run and in CI (`ci.md`). In DDEV, `ddev exec php -r 'exit(simplexml_load_file("phpunit.xml.dist") === false ? 1 : 0);'` runs the same parse craft-pest does.
 - Keep `--` out of XML comments.
 - Keep the `config/db.php` guard below: it does not depend on the XML.
 
@@ -72,57 +72,36 @@ if (defined('YII_ENV_TEST') && YII_ENV_TEST) {
 return [];
 ```
 
-craft-pest defines `YII_ENV_TEST` before Craft loads, so the check never runs outside the suite. In a site whose `config/db.php` already returns settings, put the check at the top and keep its `return`. When the file builds the connection from another variable (`DB_DSN`, below), check that variable too.
+craft-pest defines `YII_ENV_TEST` before Craft loads, so the check never runs outside the suite. In a site whose `config/db.php` already returns settings, put the check at the top and keep its `return`. When the file builds the connection from another variable (`DB_DSN`, below), check that variable too. In a plugin repo, add `/config export-ignore` to `.gitattributes` so the guard does not ship in the package.
 
 ### Second layer: `tests/bootstrap.php`
 
-Craft resolves its database from `CRAFT_DB_*` env vars via `App::env()`, which reads `$_SERVER` first, then `$_ENV`, then `getenv()`. The bootstrap pins set all three, so every connection after the bootstrap uses the test database:
+Under craft-pest this file runs after Craft is booted and installed, with its connection already open. Env pins set here cannot move that connection; they change only what later `App::env()` reads see. What this file can do, because `Craft::$app` exists, is check the live connection once before any test runs:
 
 ```php
 <?php
-// tests/bootstrap.php
-
-require_once dirname(__DIR__) . '/vendor/autoload.php';
-
-// Runs after craft-pest has booted and installed Craft: this pin covers the
-// tests, not the install. $_SERVER first: App::env() reads it ahead of
-// $_ENV/getenv(), and DDEV exports CRAFT_DB_* into $_SERVER, so setting
-// only putenv() leaves the DDEV value winning.
-$pins = [
-    'CRAFT_DB_DATABASE' => 'db_test',
-];
-
-foreach ($pins as $name => $value) {
-    $_SERVER[$name] = $value;
-    $_ENV[$name] = $value;
-    putenv("{$name}={$value}");
+// tests/bootstrap.php: runs after craft-pest has booted and installed Craft.
+// Check the open connection and fail closed. THROW, do not exit(1) (below).
+// PostgreSQL: SELECT current_database()
+$db = Craft::$app->getDb()->createCommand('SELECT DATABASE()')->queryScalar();
+if ($db !== 'db_test') {
+    throw new RuntimeException("Tests connected to '{$db}', expected 'db_test'.");
 }
 ```
 
 Point Pest at it with `bootstrap="tests/bootstrap.php"` in `phpunit.xml.dist`.
 
-Why this file *and* the XML `<env>` entries *and* `config/db.php`: the `<env>` entries and the `config/db.php` guard are the only ones that reach the first connection and the install; the bootstrap pins and guard cover the tests themselves and catch an invocation path where the earlier pins did not take, but they cannot undo an install that already ran.
+Why the XML `<env>` entries *and* `config/db.php` *and* this file: the `<env>` entries and the `config/db.php` guard are the only ones that reach the first connection and the install. This check stops the tests when both of those were bypassed (for example a run from the wrong directory), but it cannot undo an install that already ran.
 
-**When `config/db.php` reads a DSN, pin the DSN.** Some sites build the connection from one variable, for example `'dsn' => App::env('DB_DSN')`. A DSN wins over the separate database setting, so pinning `CRAFT_DB_DATABASE` changes nothing and the suite runs against the dev database. Pin that variable instead, with `dbname=db_test` in it (`mysql:host=db;port=3306;dbname=db_test`), as an `<env>` entry and in the bootstrap pins, and make the guards check the database the connection actually uses.
+**When `config/db.php` reads a DSN, pin the DSN.** Some sites build the connection from one variable, for example `'dsn' => App::env('DB_DSN')`. A DSN wins over the separate database setting, so pinning `CRAFT_DB_DATABASE` changes nothing and the suite runs against the dev database. Pin that variable instead, with `dbname=db_test` in it (`mysql:host=db;port=3306;dbname=db_test`), as an `<env>` entry, and make the `config/db.php` guard check that variable.
 
 **Create the database first.** Nothing in this chain creates it: `ddev mysql -e 'CREATE DATABASE IF NOT EXISTS db_test'`.
 
-**Then make the guard fail closed.** Pins can be bypassed (a new invocation path, a CI runner with different env precedence, a refactored bootstrap), and the failure mode is silent writes to a live install: one real suite had been quietly writing to a development database *and running `migrate/up` through the tool under test*. The `config/db.php` guard above is the one that runs before the install. Add a second, hard assertion to `tests/bootstrap.php` after the pins, so the tests themselves never run against the wrong database:
-
-```php
-// Fail closed: refuse to run against anything but the test database.
-// THROW — do not exit(1). See below.
-$db = App::env('CRAFT_DB_DATABASE');
-if ($db !== 'db_test') {
-    throw new RuntimeException("Tests resolved database '{$db}', expected 'db_test'.");
-}
-```
-
-A wrong database is now a loud one-line failure instead of a polluted install discovered weeks later. Keep the check on the *resolved* value (`App::env()`), not on what you just pinned — the point is to catch the paths where the pin didn't take.
+**Why the guards fail closed.** Pins can be bypassed (a new invocation path, a CI runner with different env precedence, a refactored bootstrap), and the failure mode is silent writes to a live install: one real suite had been quietly writing to a development database *and running `migrate/up` through the tool under test*. A wrong database is a loud one-line failure instead of a polluted install discovered weeks later.
 
 **The guard must throw, not `exit(1)`.** Under Pest, the process's exit status is decided by Pest's own shutdown handling — an `exit(1)` in the bootstrap prints the refusal and then hands the shell **0**. That is a guard that fails open exactly where it matters (CI), which is worse than no guard because it reads as protection. A thrown `RuntimeException` makes PHPUnit report "Error in bootstrap script" and exit non-zero.
 
-**A guard that needs Craft belongs in `beforeEach()`, not at the top of `tests/Pest.php`.** Pest loads `tests/Pest.php` before craft-pest boots Craft, so top-level code there that touches `Craft::$app` (for example to read the connected database name) fails with "Class "Craft" not found". The bootstrap guard above works because it only reads env through `craft\helpers\App`, which the Composer autoloader provides. To check the live connection, do it per test:
+**Nothing that needs Craft goes at the top of `tests/Pest.php`.** Pest loads `tests/Pest.php` before craft-pest boots Craft, so top-level code there that touches `Craft::$app` fails with "Class "Craft" not found". Use `tests/bootstrap.php` (above) or a `beforeEach()` hook. A per-test check also covers a test that swaps the connection:
 
 ```php
 // tests/Pest.php
@@ -264,14 +243,10 @@ SELECT GET_LOCK(SUBSTRING(CONCAT('CraftCMS--production', SHA1('project-config'))
 
 ## Installing the plugin under test
 
-Because `InstallsCraft` won't do it, the bootstrap must — after Craft is booted, before tests run. The practical place is a Pest lifecycle hook or the tail of a custom bootstrap that boots Craft itself. Install dependency plugins first; a plugin whose `Install.php` references another plugin's tables will fail otherwise.
+Because `InstallsCraft` won't do it, `tests/bootstrap.php` must: under craft-pest it runs after Craft is booted and installed and before any test, so put the install after the connection check. Install dependency plugins first; a plugin whose `Install.php` references another plugin's tables will fail otherwise.
 
 ```php
-// tests/Pest.php (or the tail of a custom bootstrap)
-use markhuot\craftpest\test\RefreshesDatabase;
-use markhuot\craftpest\test\TestCase;
-
-uses(TestCase::class, RefreshesDatabase::class)->in(__DIR__);
+// tests/bootstrap.php, after the connection check
 
 // Install dependencies first, then the plugin under test. Idempotent: safe to
 // run on every boot, and required on a fresh test database.

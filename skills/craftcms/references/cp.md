@@ -7,10 +7,10 @@
 - L27-42 **Common Pitfalls**
 - L43-474 **CP Templates**: form macros, editable tables, tabbed settings, reserved DOM IDs, template routing fallback, VueAdminTable
 - L475-531 **CP Navigation**
-- L532-888 **Settings Pages**: settings model, env var support, config-file override warnings (configWarning pattern), keeping settings inside the plugin's CP section, split settings pages and partial saves (savePluginSettings footgun, scripts, locked inputs)
-- L889-1152 **Form Macros Reference**: lightswitch vs checkbox, copytext, money, buttons + modifier classes, inner sidebar nav (`_includes/nav.twig`)
-- L1153-1189 **Permissions**
-- L1190-1370 **Read-Only Mode (allowAdminChanges)**: controller setup, template patterns, disabled fields
+- L532-890 **Settings Pages**: settings model, env var support, config-file override warnings (configWarning pattern), keeping settings inside the plugin's CP section, split settings pages and partial saves (savePluginSettings footgun, scripts, locked inputs)
+- L891-1154 **Form Macros Reference**: lightswitch vs checkbox, copytext, money, buttons + modifier classes, inner sidebar nav (`_includes/nav.twig`)
+- L1155-1191 **Permissions**
+- L1192-1372 **Read-Only Mode (allowAdminChanges)**: controller setup, template patterns, disabled fields
 <!-- /contents -->
 
 CP templates, form macros, navigation, settings pages, permissions, and read-only mode. For controller patterns (CRUD, webhooks, API, routing), see `controllers.md`. For standalone components (widgets, utilities, slideouts, ajax), see `cp-components.md`. For visual patterns (tri-state controls, CSS variables, condition builders, asset bundles), see `cp-ui-patterns.md`. For building an element index (sources, columns, actions, sort options — `defineSources()`, `defineTableAttributes()`, `defineDefaultTableAttributes()`, `attributeHtml()`, `defineActions()`, `defineSortOptions()`), see `element-index.md`.
@@ -858,14 +858,16 @@ The key: load the full settings model first, update only the relevant properties
 - **A locked input.** When a spec requires a config-overridden field to render `disabled` (the default above is warn and stay editable), the disabled input is not posted, so every save removes its stored value from project config. Merging the settings model does not help: for overridden keys the model holds the config file's value (`Plugins::createPlugin()` merges `getConfigFromFile()` over the stored settings), not the stored one. Capture the stored values in `beforeSaveSettings()` and write them back in `afterSaveSettings()`:
 
   ```php
-  // src/Plugin.php
+  // src/MyPlugin.php
+  /** @var array<string, mixed> Stored values of the keys the config file overrides */
   private array $lockedStored = [];
 
   public function beforeSaveSettings(): bool
   {
       $path = "plugins.{$this->handle}.settings";
       $stored = Craft::$app->getProjectConfig()->get($path) ?? [];
-      $locked = array_keys(Craft::$app->getConfig()->getConfigFromFile($this->handle));
+      $file = Craft::$app->getConfig()->getConfigFromFile($this->handle);
+      $locked = is_array($file) ? array_keys($file) : [];
       $this->lockedStored = array_intersect_key($stored, array_flip($locked));
 
       return parent::beforeSaveSettings();
